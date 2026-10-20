@@ -28,6 +28,8 @@ const PHASE_WEIGHTS = {
 };
 const TOTAL_WEIGHT = Object.values(PHASE_WEIGHTS).reduce((a, b) => a + b, 0);
 
+const MAX_POLL_FAILURES_IN_A_ROW = 40;
+
 function computeOverallPercent(state) {
     if (!state) return 0;
     if (state.finished) return state.error ? 0 : 100;
@@ -181,6 +183,7 @@ export default function BackupRestore() {
         const exportJobId = exportJob.jobId;
         let cancelled = false;
         let intervalId;
+        let pollFailuresInARow = 0;
 
         const stopPolling = () => {
             if (intervalId) {
@@ -213,7 +216,8 @@ export default function BackupRestore() {
             try {
                 const res = await api.get(`/api/admin/export/full-backup/zip/status/${exportJobId}`);
                 if (cancelled) return;
-                setExportJob(prev => prev?.jobId === exportJobId ? { ...prev, state: res.data } : prev);
+                pollFailuresInARow = 0;
+                setExportJob(prev => prev?.jobId === exportJobId ? { ...prev, state: res.data, retrying: false } : prev);
                 if (res.data.finished) {
                     stopPolling();
                     if (res.data.error) {
@@ -229,8 +233,21 @@ export default function BackupRestore() {
                 }
             } catch (err) {
                 if (cancelled) return;
+                const status = err.response?.status;
+                const serverUnreachable = !err.response || status >= 500;
+                pollFailuresInARow += 1;
+                if (serverUnreachable && pollFailuresInARow < MAX_POLL_FAILURES_IN_A_ROW) {
+                    setExportJob(prev => prev?.jobId === exportJobId ? { ...prev, retrying: true } : prev);
+                    return;
+                }
                 stopPolling();
-                alert(err.response?.data?.detail || 'Error polling export job.');
+                let message = err.response?.data?.detail || 'Error polling export job.';
+                if (status === 404) {
+                    message = 'The server restarted while generating the backup. Please try again.';
+                } else if (serverUnreachable) {
+                    message = 'The server stopped responding while generating the backup. Please try again.';
+                }
+                setExportJob(prev => prev?.jobId === exportJobId ? { ...prev, retrying: false, error: message } : prev);
                 setExporting(false);
             }
         };
@@ -313,6 +330,7 @@ export default function BackupRestore() {
                         jobState={exportJob?.state}
                         elapsed={exportElapsed}
                         error={exportJob?.error}
+                        retrying={exportJob?.retrying}
                     />
                 )}
             </div>
@@ -491,13 +509,15 @@ function ProgressPanel({ jobState, elapsed }) {
     );
 }
 
-function ExportProgressPanel({ jobState, elapsed, error }) {
+function ExportProgressPanel({ jobState, elapsed, error, retrying }) {
     const current = jobState?.current || 0;
     const total = jobState?.total || 0;
     const percent = total > 0 ? Math.min(99, Math.round((current / total) * 100)) : 0;
     const finished = jobState?.finished;
     const displayPercent = finished && !error ? 100 : percent;
-    const label = jobState?.phase_label || (finished ? (error ? 'Failed' : 'Done') : 'Starting…');
+    const label = retrying
+        ? 'Server not responding, retrying…'
+        : jobState?.phase_label || (finished ? (error ? 'Failed' : 'Done') : 'Starting…');
 
     return (
         <div style={{ marginTop: '1rem' }}>

@@ -625,9 +625,15 @@ Top Family (es. Indo-European)
     └── Group (es. Italian-Romance)
 ```
 
-Drag & drop tra livelli per riordinare. Click su un nome per editarlo, "+" per aggiungere un figlio, cestino per cancellare.
+Tre colonne: le **Top-Families**, le **Subfamilies** della top-family selezionata e i **Groups** della subfamily selezionata. Clic su una voce per vederne i figli nella colonna accanto. In fondo alle prime due colonne, le righe *Unassigned subfamilies* e *Unassigned groups* mostrano le voci senza genitore. La pagina ricorda l'ultima selezione.
 
-⚠ Le tre stringhe `top_level_family`, `family`, `grp` sulle Languages sono una **copia salvata**: vengono ricopiate dal taxonomy quando si salva una lingua. Modificare il taxonomy **non** rinomina automaticamente le stringhe sulle lingue esistenti — ti tocca riaprire e risalvare la lingua per propagare il cambio.
+- **Search**: scrivi parte di un nome e clicca il risultato (o premi Invio per il primo): la pagina apre la colonna giusta ed evidenzia la voce.
+- **+ New** crea una voce; **Edit** la rinomina o le cambia genitore; **Delete** è attivo solo se la voce non ha figli né lingue (passando col mouse sul pulsante grigio si vede il motivo).
+- **Spostare**: trascina una subfamily su una top-family, o un group su una subfamily; trascinala sulla riga *Unassigned* per staccarla. Se la voce ha lingue, viene chiesta conferma.
+- **N lang**: clic per vedere le lingue di quella voce; clic su una lingua per aprirne la scheda.
+- **To assign**: nomi scritti su qualche lingua che non corrispondono a nessuna voce (per esempio arrivati da un import Excel). Per sistemarli crea la voce con **+ New** usando esattamente lo stesso nome: le lingue vengono collegate da sole e il nome sparisce dal riquadro.
+
+ℹ Ogni lingua conserva una copia dei nomi top-family / subfamily / group: è quella usata da filtri, mappa, Tabella A ed export. Rinominare o spostare una voce aggiorna questa copia su tutte le lingue interessate, e ognuna riceve una riga nella **History**. Spostare una voce su *Unassigned* svuota il livello sopra sulle sue lingue (es. una subfamily staccata dalla top-family → le sue lingue restano senza top-family).
 
 ---
 
@@ -935,7 +941,7 @@ La sessione è scaduta. Rifai login. (Le sessioni durano a lungo, quindi capita 
 
 ### Ho cambiato il taxonomy ma le lingue mostrano ancora i vecchi nomi
 
-Le stringhe `top_family`/`family`/`group` sulle lingue sono una copia salvata presa dal taxonomy. Riapri ogni lingua interessata e fai un Save (anche senza cambiare nulla) per propagare i nuovi nomi. Per fare questo in massa: usa l'export Excel, modifica e ri-importa.
+Rinomine e spostamenti fatti nella pagina **Taxonomy** aggiornano le lingue da soli. Se una lingua mostra ancora un nome vecchio, quel nome probabilmente non corrisponde a nessuna voce della tassonomia: lo trovi nel riquadro **To assign** in fondo alla pagina Taxonomy (vedi [sezione 11](#11-solo-admin--taxonomy)).
 
 ---
 

@@ -625,9 +625,15 @@ Top Family (e.g. Indo-European)
     └── Group (e.g. Italian-Romance)
 ```
 
-Drag & drop across levels to reorder. Click a name to edit, "+" to add a child, trash to delete.
+Three columns: the **Top-Families**, the **Subfamilies** of the selected top-family and the **Groups** of the selected subfamily. Click an item to see its children in the next column. At the bottom of the first two columns, the *Unassigned subfamilies* and *Unassigned groups* rows show the items without a parent. The page remembers your last selection.
 
-⚠ The three strings `top_level_family`, `family`, `grp` on Languages are a **stored copy**: they're copied from the taxonomy when the language is saved. Editing the taxonomy **does not** automatically rename the strings on existing languages — you have to reopen and re-save the language to propagate the change.
+- **Search**: type part of a name and click a result (or press Enter for the first one): the page opens the right column and highlights the item.
+- **+ New** creates an item; **Edit** renames it or changes its parent; **Delete** is enabled only when the item has no children and no languages (hover the grey button to see why).
+- **Moving**: drag a subfamily onto a top-family, or a group onto a subfamily; drop it on the *Unassigned* row to detach it. If the item has languages, you are asked to confirm.
+- **N lang**: click to see the languages of that item; click a language to open its page.
+- **To assign**: names written on some languages that match no taxonomy item (for example coming from an Excel import). To fix them, create the item with **+ New** using exactly the same name: the languages are linked automatically and the name leaves the box.
+
+ℹ Each language keeps a copy of its top-family / subfamily / group names: that copy is what filters, the map, TableA and exports use. Renaming or moving an item updates the copy on every affected language, and each one gets a row in **History**. Moving an item to *Unassigned* clears the level above on its languages (e.g. a subfamily detached from its top-family → its languages are left without a top-family).
 
 ---
 
@@ -935,7 +941,7 @@ Your session expired. Just log in again. (Sessions are long-lived, so this happe
 
 ### I changed the taxonomy but languages still show the old names
 
-The `top_family`/`family`/`group` strings on languages are a stored copy taken from the taxonomy. Reopen each affected language and Save (even without changing anything) to propagate the new names. To do this in bulk: use Excel export/import.
+Renames and moves made on the **Taxonomy** page update the languages automatically. If a language still shows an old name, that name most likely matches no taxonomy item: you will find it in the **To assign** box at the bottom of the Taxonomy page (see [section 11](#11-admin-only--taxonomy)).
 
 ---
 

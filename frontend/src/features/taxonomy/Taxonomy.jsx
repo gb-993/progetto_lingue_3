@@ -1,135 +1,189 @@
-import { useEffect, useMemo, useState } from 'react';
-import api from '../../api';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import api, { getApiErrorMessage } from '../../api';
+import ConfirmDialog from '../../components/ConfirmDialog';
+import NoticeToast from '../../components/NoticeToast';
+import usePersistentState from '../../utils/usePersistentState';
 
-const COL_HEADER = 'Indo-European, Niger-Congo, ...';
+const UNASSIGNED = 'unassigned';
+const KIND_LABEL = { top: 'top-family', family: 'subfamily', group: 'group' };
+const KIND_PATH = { top: 'top-families', family: 'families', group: 'groups' };
+
+const sortByName = (arr) =>
+    [...(arr || [])].sort((a, b) =>
+        (a.name || '').localeCompare(b.name || '', undefined, { sensitivity: 'base' })
+    );
+
+const countLabel = (n, singular, plural) => `${n} ${n === 1 ? singular : plural}`;
+const languagesLabel = (n) => countLabel(n, 'language', 'languages');
+
+function deleteBlockReason(kind, item) {
+    const parts = [];
+    if (kind === 'top' && item.families.length > 0) parts.push(countLabel(item.families.length, 'subfamily', 'subfamilies'));
+    if (kind === 'family' && item.groups.length > 0) parts.push(countLabel(item.groups.length, 'group', 'groups'));
+    if (item.language_count > 0) parts.push(languagesLabel(item.language_count));
+    return parts.length > 0 ? `Cannot delete: it still has ${parts.join(' and ')}.` : '';
+}
+
+function moveEffect(kind, parent, languageCount) {
+    const langs = languagesLabel(languageCount);
+    if (parent) return `${langs} will be updated to follow it.`;
+    return kind === 'family'
+        ? `${langs} will lose their top-family.`
+        : `${langs} will lose their subfamily and top-family.`;
+}
 
 export default function Taxonomy() {
     const [tree, setTree] = useState(null);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState('');
+    const [loadError, setLoadError] = useState('');
 
-    const [selectedTopId, setSelectedTopId] = useState(null);    // null = "Unassigned" view
-    const [selectedFamilyId, setSelectedFamilyId] = useState(null);
-    const [expandedGroupId, setExpandedGroupId] = useState(null);
+    const [selectedTopId, setSelectedTopId] = usePersistentState('taxonomy:selectedTop', null);
+    const [selectedFamilyId, setSelectedFamilyId] = usePersistentState('taxonomy:selectedFamily', null);
+    const [openLanguagesKey, setOpenLanguagesKey] = useState(null);
+    const [highlightKey, setHighlightKey] = useState(null);
+    const [search, setSearch] = useState('');
 
     const [modal, setModal] = useState(null);
+    const [dialog, setDialog] = useState(null);
+    const [notice, setNotice] = useState(null);
+    const dismissNotice = useCallback(() => setNotice(null), []);
 
-    const fetchTree = async () => {
-        setLoading(true);
-        try {
-            const res = await api.get('/api/admin/taxonomy/tree');
+    const fetchTree = useCallback(() => api.get('/api/admin/taxonomy/tree')
+        .then(res => {
             setTree(res.data);
-            setError('');
-        } catch (err) {
-            setError(err.response?.data?.detail || 'Could not load taxonomy.');
-        } finally {
-            setLoading(false);
-        }
-    };
+            setLoadError('');
+        })
+        .catch(err => setLoadError(getApiErrorMessage(err, 'Could not load taxonomy.'))), []);
 
-    useEffect(() => { fetchTree(); }, []);
+    useEffect(() => { fetchTree(); }, [fetchTree]);
 
-    const sortByName = (arr) =>
-        [...(arr || [])].sort((a, b) =>
-            (a.name || '').localeCompare(b.name || '', undefined, { sensitivity: 'base' })
-        );
+    useEffect(() => {
+        if (!highlightKey) return undefined;
+        const timer = setTimeout(() => setHighlightKey(null), 2500);
+        return () => clearTimeout(timer);
+    }, [highlightKey]);
 
     const allTops = useMemo(() => sortByName(tree?.top_families), [tree]);
     const orphanFamilies = useMemo(() => sortByName(tree?.orphan_families), [tree]);
     const orphanGroups = useMemo(() => sortByName(tree?.orphan_groups), [tree]);
+    const allFamilies = useMemo(
+        () => sortByName([...allTops.flatMap(t => t.families), ...orphanFamilies]),
+        [allTops, orphanFamilies]
+    );
+    const allGroups = useMemo(
+        () => sortByName([...allFamilies.flatMap(f => f.groups), ...orphanGroups]),
+        [allFamilies, orphanGroups]
+    );
     const unnormalized = tree?.unnormalized || { top_families: [], families: [], groups: [] };
 
-    const familiesOfSelectedTop = useMemo(() => {
-        if (selectedTopId === null) return orphanFamilies;
-        const tf = allTops.find(t => t.id === selectedTopId);
-        return tf ? sortByName(tf.families) : [];
-    }, [selectedTopId, allTops, orphanFamilies]);
+    const topSelection = selectedTopId === UNASSIGNED || allTops.some(t => t.id === selectedTopId)
+        ? selectedTopId
+        : (allTops[0]?.id ?? UNASSIGNED);
+    const selectedTop = allTops.find(t => t.id === topSelection);
+    const familiesOfSelectedTop = topSelection === UNASSIGNED ? orphanFamilies : sortByName(selectedTop?.families);
+    const familySelection = familiesOfSelectedTop.some(f => f.id === selectedFamilyId) ? selectedFamilyId : null;
+    const selectedFamily = familiesOfSelectedTop.find(f => f.id === familySelection);
+    const groupsOfSelectedFamily = familySelection === null ? orphanGroups : sortByName(selectedFamily?.groups);
 
-    const groupsOfSelectedFamily = useMemo(() => {
-        if (selectedFamilyId === null) return orphanGroups;
-        const fam =
-            familiesOfSelectedTop.find(f => f.id === selectedFamilyId) ||
-            allTops.flatMap(t => t.families).find(f => f.id === selectedFamilyId);
-        return fam ? sortByName(fam.groups) : [];
-    }, [selectedFamilyId, familiesOfSelectedTop, allTops, orphanGroups]);
+    const searchResults = useMemo(() => {
+        const query = search.trim().toLowerCase();
+        if (!query) return [];
+        const matches = (item) => item.name.toLowerCase().includes(query);
+        const topName = (id) => allTops.find(t => t.id === id)?.name || 'Unassigned';
+        return [
+            ...allTops.filter(matches).map(item => ({ kind: 'top', item, where: '' })),
+            ...allFamilies.filter(matches).map(item => ({ kind: 'family', item, where: topName(item.top_family_id) })),
+            ...allGroups.filter(matches).map(item => {
+                const family = allFamilies.find(f => f.id === item.family_id);
+                return { kind: 'group', item, where: family ? `${topName(family.top_family_id)} › ${family.name}` : 'Unassigned' };
+            }),
+        ];
+    }, [search, allTops, allFamilies, allGroups]);
 
-    useEffect(() => {
-        if (selectedFamilyId !== null && !familiesOfSelectedTop.find(f => f.id === selectedFamilyId)) {
+    const goTo = ({ kind, item }) => {
+        if (kind === 'top') {
+            setSelectedTopId(item.id);
             setSelectedFamilyId(null);
+        } else if (kind === 'family') {
+            setSelectedTopId(item.top_family_id ?? UNASSIGNED);
+            setSelectedFamilyId(item.id);
+        } else {
+            const family = allFamilies.find(f => f.id === item.family_id);
+            if (family) setSelectedTopId(family.top_family_id ?? UNASSIGNED);
+            setSelectedFamilyId(family ? family.id : null);
         }
-    }, [selectedFamilyId, familiesOfSelectedTop]);
+        setHighlightKey(`${kind}:${item.id}`);
+        setSearch('');
+    };
 
-    const handleDelete = async (kind, id, label) => {
-        const what = kind === 'top' ? 'top-family' : kind === 'family' ? 'subfamily' : 'group';
-        if (!window.confirm(`Delete ${what} "${label}"? Operation will be blocked if it still has children or is referenced by languages.`)) return;
-        const path = kind === 'top' ? `top-families/${id}` : kind === 'family' ? `families/${id}` : `groups/${id}`;
-        try {
-            await api.delete(`/api/admin/taxonomy/${path}`);
-            if (kind === 'top' && selectedTopId === id) setSelectedTopId(null);
-            if (kind === 'family' && selectedFamilyId === id) setSelectedFamilyId(null);
-            fetchTree();
-        } catch (err) {
-            alert(err.response?.data?.detail || 'Error during deletion');
+    const moveItem = (kind, item, newParentId) => {
+        const currentParentId = (kind === 'family' ? item.top_family_id : item.family_id) ?? null;
+        if (currentParentId === newParentId) return;
+        const parent = newParentId === null
+            ? null
+            : (kind === 'family' ? allTops : allFamilies).find(p => p.id === newParentId);
+        const body = kind === 'family'
+            ? { set_top_family: true, top_family_id: newParentId }
+            : { set_family: true, family_id: newParentId };
+        const move = () => api.patch(`/api/admin/taxonomy/${KIND_PATH[kind]}/${item.id}`, body).then(() => fetchTree());
+
+        if (item.language_count === 0) {
+            move().catch(err => setNotice({ type: 'error', text: getApiErrorMessage(err, 'Could not move.') }));
+            return;
         }
+        setDialog({
+            title: `Move ${KIND_LABEL[kind]}?`,
+            message: `Move "${item.name}" ${parent ? `under "${parent.name}"` : 'to Unassigned'}? ${moveEffect(kind, parent, item.language_count)}`,
+            confirmLabel: 'Move',
+            onConfirm: move,
+        });
     };
 
-    const handleMoveFamily = async (familyId, newTopId) => {
-        try {
-            await api.patch(`/api/admin/taxonomy/families/${familyId}`, {
-                set_top_family: true,
-                top_family_id: newTopId,
-            });
-            fetchTree();
-        } catch (err) {
-            alert(err.response?.data?.detail || 'Error');
-        }
+    const dropOnto = (kind, parentId) => (payload) => {
+        const item = (kind === 'family' ? allFamilies : allGroups).find(x => x.id === payload.id);
+        if (item) moveItem(kind, item, parentId);
     };
 
-    const handleMoveGroup = async (groupId, newFamilyId) => {
-        try {
-            await api.patch(`/api/admin/taxonomy/groups/${groupId}`, {
-                set_family: true,
-                family_id: newFamilyId,
-            });
-            fetchTree();
-        } catch (err) {
-            alert(err.response?.data?.detail || 'Error');
-        }
+    const askDelete = (kind, item) => setDialog({
+        title: `Delete ${KIND_LABEL[kind]}?`,
+        message: `Delete "${item.name}"? This cannot be undone.`,
+        confirmLabel: 'Delete',
+        danger: true,
+        onConfirm: () => api.delete(`/api/admin/taxonomy/${KIND_PATH[kind]}/${item.id}`).then(() => fetchTree()),
+    });
+
+    const itemRowProps = (kind, item) => {
+        const key = `${kind}:${item.id}`;
+        return {
+            label: item.name,
+            languages: item.languages,
+            languagesOpen: openLanguagesKey === key,
+            onToggleLanguages: () => setOpenLanguagesKey(prev => (prev === key ? null : key)),
+            highlighted: highlightKey === key,
+            onEdit: () => setModal({ kind, mode: 'edit', entity: item }),
+            onDelete: () => askDelete(kind, item),
+            deleteBlockedReason: deleteBlockReason(kind, item),
+        };
     };
 
-    const handlePromote = async (kind, name, parentId = null) => {
-        const path = kind === 'top' ? 'top-family' : kind;
-        try {
-            await api.post(`/api/admin/taxonomy/promote/${path}`, { name, parent_id: parentId });
-            fetchTree();
-        } catch (err) {
-            alert(err.response?.data?.detail || 'Error');
-        }
-    };
-
-    // drag & drop: cambia il parent, non l'ordine
-
-    const handleDropMoveFamilyUnderTop = (familyId, topId) => {
-        if (!familyId) return;
-        handleMoveFamily(familyId, topId);
-    };
-
-    const handleDropMoveGroupUnderFamily = (groupId, familyId) => {
-        if (!groupId) return;
-        handleMoveGroup(groupId, familyId);
-    };
-
-    if (loading) return <div className="container">Loading...</div>;
-    if (error) return <div className="container alert alert-error">{error}</div>;
+    if (!tree) {
+        return loadError
+            ? <div className="container alert alert-error">{loadError}</div>
+            : <div className="container">Loading...</div>;
+    }
 
     return (
         <div className="container">
             <header className="dashboard-hero">
                 <h1>Taxonomy</h1>
                 <p className="muted dashboard-copy">
-                    Click an item to view its children. Drag to reassign its parent. Renaming updates all linked languages.
+                    Click an item to view its children. Drag a subfamily or group onto a new parent to move it, or use Edit. Renaming or moving an item updates its languages.
                 </p>
             </header>
+
+            {loadError && <div className="alert alert-error" style={{ marginBottom: '1rem' }}>{loadError}</div>}
+
+            <SearchBox value={search} onChange={setSearch} results={searchResults} onPick={goTo} />
 
             <div className="taxonomy-columns" style={{
                 display: 'grid',
@@ -140,195 +194,174 @@ export default function Taxonomy() {
             }}>
                 <Column
                     title="Top-Families"
-                    hint={COL_HEADER}
                     onAdd={() => setModal({ kind: 'top', mode: 'new' })}
                     items={allTops}
                     renderItem={(tf) => (
                         <Row
                             key={tf.id}
-                            active={selectedTopId === tf.id}
+                            {...itemRowProps('top', tf)}
+                            meta={`${tf.families.length} sub`}
+                            active={topSelection === tf.id}
                             onClick={() => { setSelectedTopId(tf.id); setSelectedFamilyId(null); }}
-                            label={tf.name}
-                            badge={`${tf.families.length} sub · ${tf.language_count} lang`}
-                            onEdit={() => setModal({ kind: 'top', mode: 'edit', entity: tf })}
-                            onDelete={() => handleDelete('top', tf.id, tf.name)}
-                            onDropPayload={(payload) => {
-                                if (payload.kind === 'family') {
-                                    handleDropMoveFamilyUnderTop(payload.id, tf.id);
-                                }
-                            }}
+                            onDropPayload={dropOnto('family', tf.id)}
                             acceptKinds={['family']}
                         />
                     )}
                     footer={
                         <Row
-                            active={selectedTopId === null}
-                            onClick={() => { setSelectedTopId(null); setSelectedFamilyId(null); }}
                             label={<em>Unassigned subfamilies</em>}
-                            badge={`${orphanFamilies.length}`}
+                            meta={`${orphanFamilies.length}`}
                             muted
-                            // drop qui = toglie il parent
-                            onDropPayload={(payload) => {
-                                if (payload.kind === 'family') handleDropMoveFamilyUnderTop(payload.id, null);
-                            }}
+                            active={topSelection === UNASSIGNED}
+                            onClick={() => { setSelectedTopId(UNASSIGNED); setSelectedFamilyId(null); }}
+                            onDropPayload={dropOnto('family', null)}
                             acceptKinds={['family']}
                         />
                     }
                 />
 
                 <Column
-                    title={selectedTopId === null
+                    title={topSelection === UNASSIGNED
                         ? 'Unassigned Subfamilies'
-                        : `Subfamilies of "${allTops.find(t => t.id === selectedTopId)?.name || ''}"`}
-                    hint="Romance, Celtic, ..."
+                        : `Subfamilies of "${selectedTop?.name || ''}"`}
                     onAdd={() => setModal({
                         kind: 'family', mode: 'new',
-                        defaultTop: selectedTopId,
+                        defaultTop: topSelection === UNASSIGNED ? null : topSelection,
                     })}
                     items={familiesOfSelectedTop}
-                    emptyText={selectedTopId === null
+                    emptyText={topSelection === UNASSIGNED
                         ? 'No unassigned subfamilies.'
                         : 'No subfamilies under this top-family yet.'}
                     renderItem={(f) => (
                         <Row
                             key={f.id}
-                            active={selectedFamilyId === f.id}
+                            {...itemRowProps('family', f)}
+                            meta={`${f.groups.length} grp`}
+                            active={familySelection === f.id}
                             onClick={() => setSelectedFamilyId(f.id)}
-                            label={f.name}
-                            badge={`${f.groups.length} grp · ${f.language_count} lang`}
-                            onEdit={() => setModal({ kind: 'family', mode: 'edit', entity: f })}
-                            onDelete={() => handleDelete('family', f.id, f.name)}
-                            extra={
-                                <MoveSelect
-                                    value={f.top_family_id ?? ''}
-                                    options={[
-                                        { value: '', label: '— Unassigned —' },
-                                        ...allTops.map(t => ({ value: t.id, label: t.name })),
-                                    ]}
-                                    onChange={(v) => handleMoveFamily(f.id, v === '' ? null : Number(v))}
-                                />
-                            }
                             dragKind="family"
                             dragId={f.id}
-                            onDropPayload={(payload) => {
-                                if (payload.kind === 'group') {
-                                    handleDropMoveGroupUnderFamily(payload.id, f.id);
-                                }
-                            }}
+                            onDropPayload={dropOnto('group', f.id)}
                             acceptKinds={['group']}
                         />
                     )}
+                    footer={
+                        <Row
+                            label={<em>Unassigned groups</em>}
+                            meta={`${orphanGroups.length}`}
+                            muted
+                            active={familySelection === null}
+                            onClick={() => setSelectedFamilyId(null)}
+                            onDropPayload={dropOnto('group', null)}
+                            acceptKinds={['group']}
+                        />
+                    }
                 />
 
                 <Column
-                    title={selectedFamilyId === null
+                    title={familySelection === null
                         ? 'Unassigned Groups'
-                        : `Groups of "${
-                            allTops.flatMap(t => t.families).find(f => f.id === selectedFamilyId)?.name
-                            || orphanFamilies.find(f => f.id === selectedFamilyId)?.name
-                            || ''
-                        }"`}
-                    hint="Italian, Spanish, ..."
+                        : `Groups of "${selectedFamily?.name || ''}"`}
                     onAdd={() => setModal({
                         kind: 'group', mode: 'new',
-                        defaultFamily: selectedFamilyId,
+                        defaultFamily: familySelection,
                     })}
                     items={groupsOfSelectedFamily}
-                    emptyText={selectedFamilyId === null
+                    emptyText={familySelection === null
                         ? 'No unassigned groups.'
                         : 'No groups under this subfamily yet.'}
                     renderItem={(g) => {
-                        const hasLangs = (g.languages?.length ?? 0) > 0;
-                        const isExpanded = expandedGroupId === g.id;
+                        const rowProps = itemRowProps('group', g);
                         return (
                             <Row
                                 key={g.id}
-                                label={
-                                    <>
-                                        {hasLangs && (
-                                            <span style={{ marginRight: '0.3rem', color: 'var(--text-muted)', fontSize: '0.7rem' }}>
-                                                {isExpanded ? '▾' : '▸'}
-                                            </span>
-                                        )}
-                                        {g.name}
-                                    </>
-                                }
-                                badge={`${g.language_count} lang`}
-                                onClick={hasLangs ? () => setExpandedGroupId(isExpanded ? null : g.id) : undefined}
-                                onEdit={() => setModal({ kind: 'group', mode: 'edit', entity: g })}
-                                onDelete={() => handleDelete('group', g.id, g.name)}
-                                extra={
-                                    <MoveSelect
-                                        value={g.family_id ?? ''}
-                                        options={[
-                                            { value: '', label: '— Unassigned —' },
-                                            ...allTops.flatMap(t =>
-                                                t.families.map(f => ({ value: f.id, label: `${t.name} · ${f.name}` }))
-                                            ),
-                                            ...orphanFamilies.map(f => ({ value: f.id, label: `(no top) · ${f.name}` })),
-                                        ]}
-                                        onChange={(v) => handleMoveGroup(g.id, v === '' ? null : Number(v))}
-                                    />
-                                }
+                                {...rowProps}
+                                onClick={g.languages.length > 0 ? rowProps.onToggleLanguages : undefined}
                                 dragKind="group"
                                 dragId={g.id}
-                                expandedContent={isExpanded && hasLangs ? (
-                                    <ul style={{
-                                        listStyle: 'none', margin: '0.3rem 0 0 0', padding: '0.3rem 0 0 0',
-                                        borderTop: '1px solid var(--border)',
-                                        display: 'flex', flexDirection: 'column', gap: '0.15rem',
-                                    }}>
-                                        {g.languages.map(l => (
-                                            <li key={l.id} style={{
-                                                display: 'flex', justifyContent: 'space-between',
-                                                gap: '0.5rem', fontSize: '0.78rem', padding: '0.1rem 0.2rem',
-                                            }}>
-                                                <span>{l.name_full}</span>
-                                                {l.isocode && (
-                                                    <span className="muted" style={{ fontSize: '0.7rem', whiteSpace: 'nowrap' }}>
-                                                        {l.isocode}
-                                                    </span>
-                                                )}
-                                            </li>
-                                        ))}
-                                    </ul>
-                                ) : null}
                             />
                         );
                     }}
                 />
             </div>
 
-            <UnnormalizedSection
-                data={unnormalized}
-                allTops={allTops}
-                allFamilies={[
-                    ...allTops.flatMap(t => t.families),
-                    ...orphanFamilies,
-                ]}
-                onPromote={handlePromote}
-            />
+            <UnnormalizedSection data={unnormalized} />
 
             {modal && (
                 <EntityModal
                     modal={modal}
                     allTops={allTops}
-                    allFamilies={[...allTops.flatMap(t => t.families), ...orphanFamilies]}
+                    allFamilies={allFamilies}
+                    unnormalized={unnormalized}
                     onClose={() => setModal(null)}
                     onSaved={() => { setModal(null); fetchTree(); }}
                 />
+            )}
+
+            {dialog && <ConfirmDialog config={dialog} onClose={() => setDialog(null)} />}
+            <NoticeToast notice={notice} onClose={dismissNotice} />
+        </div>
+    );
+}
+
+function SearchBox({ value, onChange, results, onPick }) {
+    const hasQuery = value.trim() !== '';
+
+    const handleKeyDown = (e) => {
+        if (e.key === 'Enter' && results.length > 0) {
+            e.preventDefault();
+            onPick(results[0]);
+        }
+        if (e.key === 'Escape') onChange('');
+    };
+
+    return (
+        <div className="card" style={{ padding: '0.6rem 0.75rem', marginBottom: 'var(--form-grid-gap, 1rem)' }}>
+            <input
+                type="search"
+                value={value}
+                onChange={(e) => onChange(e.target.value)}
+                onKeyDown={handleKeyDown}
+                placeholder="Search top-families, subfamilies and groups…"
+                aria-label="Search taxonomy"
+                style={{ width: '100%', padding: 'var(--form-input-pad, 0.5rem)' }}
+            />
+            {hasQuery && results.length === 0 && (
+                <p className="muted small" style={{ margin: '0.5rem 0 0 0' }}>No matches.</p>
+            )}
+            {hasQuery && results.length > 0 && (
+                <ul style={{
+                    listStyle: 'none', margin: '0.5rem 0 0 0', padding: 0,
+                    display: 'flex', flexDirection: 'column', gap: '0.2rem',
+                    maxHeight: '240px', overflowY: 'auto',
+                }}>
+                    {results.map(r => (
+                        <li key={`${r.kind}:${r.item.id}`}>
+                            <button
+                                type="button"
+                                className="btn btn--small"
+                                onClick={() => onPick(r)}
+                                style={{ width: '100%', display: 'flex', justifyContent: 'space-between', gap: '0.5rem', textAlign: 'left' }}
+                            >
+                                <strong>{r.item.name}</strong>
+                                <span className="muted" style={{ fontSize: '0.72rem' }}>
+                                    {KIND_LABEL[r.kind]}{r.where ? ` · ${r.where}` : ''}
+                                </span>
+                            </button>
+                        </li>
+                    ))}
+                </ul>
             )}
         </div>
     );
 }
 
-function Column({ title, hint, onAdd, items, renderItem, footer, emptyText }) {
+function Column({ title, onAdd, items, renderItem, footer, emptyText }) {
     return (
         <div className="card" style={{ padding: '0.75rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
                 <div>
                     <h3 style={{ margin: 0, fontSize: '0.95rem' }}>{title}</h3>
-                    <div className="muted small" style={{ fontSize: '0.7rem' }}>{hint}</div>
                 </div>
                 <button className="btn btn--small btn--primary" onClick={onAdd} title="Add">+ New</button>
             </div>
@@ -350,11 +383,20 @@ function Column({ title, hint, onAdd, items, renderItem, footer, emptyText }) {
     );
 }
 
-function Row({ label, badge, onClick, onEdit, onDelete, active, extra, muted, dragKind, dragId, onDropPayload, acceptKinds, expandedContent }) {
+function Row({
+    label, meta, languages, languagesOpen, onToggleLanguages, onClick, onEdit, onDelete, deleteBlockedReason,
+    active, highlighted, muted, dragKind, dragId, onDropPayload, acceptKinds,
+}) {
     const [isDragOver, setIsDragOver] = useState(false);
+    const rowRef = useRef(null);
 
     const draggable = !!dragKind && dragId !== undefined;
     const dropTarget = !!onDropPayload;
+    const languageCount = languages?.length ?? 0;
+
+    useEffect(() => {
+        if (highlighted) rowRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }, [highlighted]);
 
     const handleDragStart = (e) => {
         if (!draggable) return;
@@ -388,8 +430,14 @@ function Row({ label, badge, onClick, onEdit, onDelete, active, extra, muted, dr
         } catch { /* noop */ }
     };
 
+    const toggleLanguages = (e) => {
+        e.stopPropagation();
+        onToggleLanguages();
+    };
+
     return (
         <div
+            ref={rowRef}
             onClick={onClick}
             draggable={draggable}
             onDragStart={draggable ? handleDragStart : undefined}
@@ -404,10 +452,12 @@ function Row({ label, badge, onClick, onEdit, onDelete, active, extra, muted, dr
                 padding: '0.4rem 0.5rem',
                 border: isDragOver
                     ? '2px dashed #3b82f6'
-                    : active ? '1px solid var(--brand)' : '1px solid var(--border)',
+                    : (active || highlighted) ? '1px solid var(--brand)' : '1px solid var(--border)',
                 background: isDragOver
                     ? 'rgba(59,130,246,0.15)'
                     : active ? 'rgba(59,130,246,0.08)' : 'transparent',
+                boxShadow: highlighted ? '0 0 0 3px rgba(59,130,246,0.35)' : 'none',
+                transition: 'box-shadow 0.3s',
                 borderRadius: '5px',
                 cursor: onClick ? (draggable ? 'grab' : 'pointer') : (draggable ? 'grab' : 'default'),
             }}
@@ -417,43 +467,78 @@ function Row({ label, badge, onClick, onEdit, onDelete, active, extra, muted, dr
                     {draggable && <span style={{ color: 'var(--text-muted)', marginRight: '0.3rem', userSelect: 'none' }}>⋮⋮</span>}
                     {label}
                 </span>
-                <span className="muted" style={{ fontSize: '0.7rem', whiteSpace: 'nowrap' }}>{badge}</span>
+                <span className="muted" style={{ fontSize: '0.7rem', whiteSpace: 'nowrap' }}>
+                    {meta}
+                    {languages && meta && ' · '}
+                    {languages && (languageCount > 0 ? (
+                        <button
+                            type="button"
+                            onClick={toggleLanguages}
+                            title={languagesOpen ? 'Hide languages' : 'Show languages'}
+                            style={{
+                                background: 'none', border: 'none', padding: 0, font: 'inherit',
+                                color: 'var(--link)', cursor: 'pointer', textDecoration: 'underline',
+                            }}
+                        >
+                            {languageCount} lang {languagesOpen ? '▾' : '▸'}
+                        </button>
+                    ) : '0 lang')}
+                </span>
             </div>
-            {(onEdit || onDelete || extra) && (
+            {(onEdit || onDelete) && (
                 <div
                     onClick={(e) => e.stopPropagation()}
-                    style={{
-                        display: 'flex',
-                        gap: '0.3rem',
-                        alignItems: 'center',
-                        flexWrap: 'wrap',
-                        justifyContent: extra ? 'flex-start' : 'flex-end',
-                    }}
+                    style={{ display: 'flex', gap: '0.3rem', alignItems: 'center', justifyContent: 'flex-end' }}
                 >
-                    {extra}
                     {onEdit && <button className="btn btn--small" onClick={onEdit} style={{ fontSize: '0.72rem' }}>Edit</button>}
-                    {onDelete && <button className="btn btn--small btn--danger" onClick={onDelete} style={{ fontSize: '0.72rem', color: 'var(--brand)' }}>Delete</button>}
+                    {onDelete && (
+                        <span title={deleteBlockedReason || undefined}>
+                            <button
+                                className="btn btn--small btn--danger"
+                                onClick={onDelete}
+                                disabled={!!deleteBlockedReason}
+                                style={{ fontSize: '0.72rem', color: 'var(--brand)' }}
+                            >
+                                Delete
+                            </button>
+                        </span>
+                    )}
                 </div>
             )}
-            {expandedContent}
+            {languagesOpen && languageCount > 0 && <LanguageList languages={languages} />}
         </div>
     );
 }
 
-function MoveSelect({ value, options, onChange }) {
+function LanguageList({ languages }) {
     return (
-        <select
-            value={value}
-            onChange={(e) => onChange(e.target.value)}
-            style={{ fontSize: '0.72rem', padding: '0.15rem 0.3rem', flex: 1, minWidth: 0 }}
-            title="Move under..."
+        <ul
+            onClick={(e) => e.stopPropagation()}
+            style={{
+                listStyle: 'none', margin: '0.3rem 0 0 0', padding: '0.3rem 0 0 0',
+                borderTop: '1px solid var(--border)',
+                display: 'flex', flexDirection: 'column', gap: '0.15rem',
+                maxHeight: '220px', overflowY: 'auto',
+            }}
         >
-            {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-        </select>
+            {languages.map(l => (
+                <li key={l.id} style={{
+                    display: 'flex', justifyContent: 'space-between',
+                    gap: '0.5rem', fontSize: '0.78rem', padding: '0.1rem 0.2rem',
+                }}>
+                    <Link to={`/languages/${l.id}/edit`} draggable={false}>{l.name_full}</Link>
+                    {l.isocode && (
+                        <span className="muted" style={{ fontSize: '0.7rem', whiteSpace: 'nowrap' }}>
+                            {l.isocode}
+                        </span>
+                    )}
+                </li>
+            ))}
+        </ul>
     );
 }
 
-function UnnormalizedSection({ data, allTops, allFamilies, onPromote }) {
+function UnnormalizedSection({ data }) {
     const totalUnnorm =
         data.top_families.length + data.families.length + data.groups.length;
 
@@ -470,56 +555,18 @@ function UnnormalizedSection({ data, allTops, allFamilies, onPromote }) {
         <div className="card" style={{ padding: '0.75rem 1rem' }}>
             <h3 style={{ margin: '0 0 0.4rem 0', fontSize: '1rem' }}>To assign ({totalUnnorm})</h3>
             <p className="muted small" style={{ marginTop: 0 }}>
-                These names appear as plain text on existing languages but no taxonomy entity matches them yet. Promote them to create the entity (you can choose the parent on the spot).
+                These names are written on some languages, but no taxonomy entry has exactly that name.
+                Create the entry with <strong>+ New</strong> using the same name: the languages are linked to it automatically.
             </p>
 
-            <UnnormGroup
-                title="Top-Families"
-                rows={data.top_families}
-                renderActions={(row) => (
-                    <button
-                        className="btn btn--small btn--primary"
-                        onClick={() => onPromote('top', row.name)}
-                    >
-                        Promote → top-family
-                    </button>
-                )}
-            />
-
-            <UnnormGroup
-                title="Subfamilies"
-                rows={data.families}
-                renderActions={(row) => (
-                    <PromoteWithParent
-                        label="Promote → subfamily under"
-                        options={[
-                            { value: '', label: '— Unassigned —' },
-                            ...allTops.map(t => ({ value: t.id, label: t.name })),
-                        ]}
-                        onPromote={(parentId) => onPromote('family', row.name, parentId)}
-                    />
-                )}
-            />
-
-            <UnnormGroup
-                title="Groups"
-                rows={data.groups}
-                renderActions={(row) => (
-                    <PromoteWithParent
-                        label="Promote → group under"
-                        options={[
-                            { value: '', label: '— Unassigned —' },
-                            ...allFamilies.map(f => ({ value: f.id, label: f.name })),
-                        ]}
-                        onPromote={(parentId) => onPromote('group', row.name, parentId)}
-                    />
-                )}
-            />
+            <UnnormGroup title="Top-Families" rows={data.top_families} />
+            <UnnormGroup title="Subfamilies" rows={data.families} />
+            <UnnormGroup title="Groups" rows={data.groups} />
         </div>
     );
 }
 
-function UnnormGroup({ title, rows, renderActions }) {
+function UnnormGroup({ title, rows }) {
     if (!rows || rows.length === 0) return null;
     return (
         <div style={{ marginTop: '0.6rem' }}>
@@ -528,16 +575,12 @@ function UnnormGroup({ title, rows, renderActions }) {
                 {rows.map(r => (
                     <div key={r.name} style={{
                         border: '1px dashed var(--border)', borderRadius: '5px',
-                        padding: '0.4rem 0.5rem', display: 'flex', flexDirection: 'column', gap: '0.3rem',
+                        padding: '0.4rem 0.5rem', display: 'flex', justifyContent: 'space-between',
+                        alignItems: 'center', gap: '0.5rem',
                         background: 'var(--pill-warn-bg)', color: 'var(--text)',
                     }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
-                            <span style={{ fontWeight: 600, fontSize: '0.85rem' }}>{r.name}</span>
-                            <span className="muted" style={{ fontSize: '0.7rem' }}>{r.language_count} lang</span>
-                        </div>
-                        <div onClick={(e) => e.stopPropagation()}>
-                            {renderActions(r)}
-                        </div>
+                        <span style={{ fontWeight: 600, fontSize: '0.85rem' }}>{r.name}</span>
+                        <span className="muted" style={{ fontSize: '0.7rem' }}>{r.language_count} lang</span>
                     </div>
                 ))}
             </div>
@@ -545,82 +588,59 @@ function UnnormGroup({ title, rows, renderActions }) {
     );
 }
 
-function PromoteWithParent({ label, options, onPromote }) {
-    const [val, setVal] = useState('');
-    return (
-        <div style={{ display: 'flex', gap: '0.3rem', alignItems: 'center' }}>
-            <select
-                value={val}
-                onChange={(e) => setVal(e.target.value)}
-                style={{ flex: 1, fontSize: '0.72rem', padding: '0.15rem 0.3rem', minWidth: 0 }}
-            >
-                {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-            </select>
-            <button
-                className="btn btn--small btn--primary"
-                style={{ fontSize: '0.72rem', whiteSpace: 'nowrap' }}
-                onClick={() => onPromote(val === '' ? null : Number(val))}
-                title={label}
-            >
-                Promote
-            </button>
-        </div>
-    );
-}
-
-function EntityModal({ modal, allTops, allFamilies, onClose, onSaved }) {
+function EntityModal({ modal, allTops, allFamilies, unnormalized, onClose, onSaved }) {
     const isEdit = modal.mode === 'edit';
     const e = modal.entity;
+    const parentField = modal.kind === 'family' ? 'top_family_id' : modal.kind === 'group' ? 'family_id' : null;
+    const originalParentId = isEdit && parentField ? (e[parentField] ?? '') : '';
 
     const [name, setName] = useState(isEdit ? e.name : '');
     const [parentId, setParentId] = useState(() => {
-        if (isEdit) {
-            if (modal.kind === 'family') return e.top_family_id ?? '';
-            if (modal.kind === 'group') return e.family_id ?? '';
-        } else {
-            if (modal.kind === 'family') return modal.defaultTop ?? '';
-            if (modal.kind === 'group') return modal.defaultFamily ?? '';
-        }
-        return '';
+        if (!parentField) return '';
+        if (isEdit) return originalParentId;
+        return (modal.kind === 'family' ? modal.defaultTop : modal.defaultFamily) ?? '';
     });
     const [saving, setSaving] = useState(false);
     const [err, setErr] = useState('');
 
-    const kindLabel = modal.kind === 'top' ? 'top-family' : modal.kind === 'family' ? 'subfamily' : modal.kind;
-    const title = isEdit ? `Edit ${kindLabel}` : `New ${kindLabel}`;
+    const title = `${isEdit ? 'Edit' : 'New'} ${KIND_LABEL[modal.kind]}`;
+    const trimmedName = name.trim();
 
-    const hasParent = modal.kind !== 'top';
     const parentOptions = modal.kind === 'family'
         ? [{ value: '', label: '— Unassigned —' }, ...allTops.map(t => ({ value: t.id, label: t.name }))]
         : modal.kind === 'group'
             ? [{ value: '', label: '— Unassigned —' }, ...allFamilies.map(f => ({ value: f.id, label: f.name }))]
             : [];
 
+    const pendingNames = modal.kind === 'top' ? unnormalized.top_families
+        : modal.kind === 'family' ? unnormalized.families
+            : unnormalized.groups;
+    const willChangeLanguages = isEdit && (trimmedName !== e.name || String(parentId) !== String(originalParentId));
+    const linkedCount = isEdit ? 0 : (pendingNames.find(r => r.name === trimmedName)?.language_count ?? 0);
+    const impact = willChangeLanguages && e.language_count > 0
+        ? `${languagesLabel(e.language_count)} will be updated.`
+        : linkedCount > 0
+            ? `${languagesLabel(linkedCount)} already use this name and will be linked to it.`
+            : '';
+
     const handleSave = async (ev) => {
         ev.preventDefault();
         setSaving(true);
         setErr('');
         try {
-            const path = modal.kind === 'top' ? 'top-families' : modal.kind === 'family' ? 'families' : 'groups';
+            const body = { name: trimmedName };
+            if (parentField) {
+                body[parentField] = parentId === '' ? null : Number(parentId);
+                if (isEdit) body[modal.kind === 'family' ? 'set_top_family' : 'set_family'] = true;
+            }
             if (isEdit) {
-                const body = { name: name.trim() };
-                if (modal.kind === 'family') {
-                    body.set_top_family = true;
-                    body.top_family_id = parentId === '' ? null : Number(parentId);
-                } else if (modal.kind === 'group') {
-                    body.set_family = true;
-                    body.family_id = parentId === '' ? null : Number(parentId);
-                }
-                await api.patch(`/api/admin/taxonomy/${path}/${e.id}`, body);
+                await api.patch(`/api/admin/taxonomy/${KIND_PATH[modal.kind]}/${e.id}`, body);
             } else {
-                const body = { name: name.trim() };
-                if (modal.kind === 'family') body.top_family_id = parentId === '' ? null : Number(parentId);
-                if (modal.kind === 'group') body.family_id = parentId === '' ? null : Number(parentId);
-                await api.post(`/api/admin/taxonomy/${path}`, body);
+                await api.post(`/api/admin/taxonomy/${KIND_PATH[modal.kind]}`, body);
             }
             onSaved();
         } catch (e2) {
-            setErr(e2.response?.data?.detail || 'Error');
+            setErr(getApiErrorMessage(e2, 'Could not save.'));
         } finally {
             setSaving(false);
         }
@@ -639,11 +659,12 @@ function EntityModal({ modal, allTops, allFamilies, onClose, onSaved }) {
                             value={name}
                             onChange={(ev) => setName(ev.target.value)}
                             required
+                            maxLength={255}
                             style={{ width: '100%', padding: 'var(--form-input-pad, 0.5rem)' }}
                         />
                     </div>
 
-                    {hasParent && (
+                    {parentField && (
                         <div style={{ marginBottom: 'var(--form-field-mb, 1rem)' }}>
                             <label style={{ fontWeight: 'bold', display: 'block', marginBottom: '0.3rem' }}>
                                 {modal.kind === 'family' ? 'Top-Family' : 'Subfamily'}
@@ -660,11 +681,13 @@ function EntityModal({ modal, allTops, allFamilies, onClose, onSaved }) {
                         </div>
                     )}
 
+                    {impact && <p className="muted small" style={{ margin: '0 0 0.75rem 0' }}>{impact}</p>}
+
                     {err && <div className="alert alert-error" style={{ marginBottom: '0.75rem' }}>{err}</div>}
 
                     <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end' }}>
                         <button type="button" className="btn" onClick={onClose} disabled={saving}>Cancel</button>
-                        <button type="submit" className="btn btn--primary" disabled={saving}>
+                        <button type="submit" className="btn btn--primary" disabled={saving || trimmedName === ''}>
                             {saving ? 'Saving...' : 'Save'}
                         </button>
                     </div>

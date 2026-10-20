@@ -3,6 +3,24 @@ import { useNavigate, useParams, Link } from 'react-router-dom';
 import api from '../../api';
 import usePresence from '../../utils/usePresence';
 
+function idByName(items, name) {
+    if (!name) return '';
+    return items.find(item => item.name === name)?.id ?? '';
+}
+
+function withTaxonomyChoice(prev, top, fam, grp) {
+    const sameId = (a, b) => String(a ?? '') === String(b ?? '');
+    return {
+        ...prev,
+        top_family_id: top,
+        family_id: fam,
+        group_id: grp,
+        top_level_family: sameId(top, prev.top_family_id) ? prev.top_level_family : '',
+        family: sameId(fam, prev.family_id) ? prev.family : '',
+        grp: sameId(grp, prev.group_id) ? prev.grp : '',
+    };
+}
+
 export default function LanguageForm() {
     const { id } = useParams();
     const navigate = useNavigate();
@@ -40,14 +58,17 @@ export default function LanguageForm() {
 
                 if (isEditMode) {
                     const langRes = await api.get(`/api/admin/languages/${id}`);
+                    const tree = taxRes.data;
+                    const treeFamilies = [...tree.top_families.flatMap(topFamily => topFamily.families), ...tree.orphan_families];
+                    const treeGroups = [...treeFamilies.flatMap(family => family.groups), ...(tree.orphan_groups || [])];
                     setFormData({
                         ...langRes.data,
                         latitude: langRes.data.latitude ?? '',
                         longitude: langRes.data.longitude ?? '',
                         assigned_user_id: langRes.data.assigned_user_id ?? '',
-                        top_family_id: langRes.data.top_family_id ?? '',
-                        family_id: langRes.data.family_id ?? '',
-                        group_id: langRes.data.group_id ?? '',
+                        top_family_id: langRes.data.top_family_id ?? idByName(tree.top_families, langRes.data.top_level_family),
+                        family_id: langRes.data.family_id ?? idByName(treeFamilies, langRes.data.family),
+                        group_id: langRes.data.group_id ?? idByName(treeGroups, langRes.data.grp),
                     });
                     setOriginalId(langRes.data.id || '');
                 }
@@ -111,7 +132,7 @@ export default function LanguageForm() {
             nextFam = '';
             nextGrp = '';
         }
-        setFormData(prev => ({ ...prev, top_family_id: newTop, family_id: nextFam, group_id: nextGrp }));
+        setFormData(prev => withTaxonomyChoice(prev, newTop, nextFam, nextGrp));
     };
 
     // la top segue la family
@@ -126,7 +147,7 @@ export default function LanguageForm() {
             const grpObj = allGroups.find(group => group.id === currentGrp);
             if (grpObj && grpObj.family_id !== newFamNum) nextGrp = '';
         }
-        setFormData(prev => ({ ...prev, family_id: newFam, top_family_id: newTop === null ? '' : newTop, group_id: nextGrp }));
+        setFormData(prev => withTaxonomyChoice(prev, newTop === null ? '' : newTop, newFam, nextGrp));
     };
 
     // family e top seguono il group
@@ -143,12 +164,12 @@ export default function LanguageForm() {
                 if (famObj && famObj.top_family_id !== null) nextTop = famObj.top_family_id;
             }
         }
-        setFormData(prev => ({
-            ...prev,
-            group_id: newGrp,
-            family_id: nextFam === null ? '' : nextFam,
-            top_family_id: nextTop === null ? '' : nextTop,
-        }));
+        setFormData(prev => withTaxonomyChoice(
+            prev,
+            nextTop === null ? '' : nextTop,
+            nextFam === null ? '' : nextFam,
+            newGrp,
+        ));
     };
 
     const handleSubmit = async (e) => {
@@ -184,7 +205,7 @@ export default function LanguageForm() {
         }
         if (formData.family && !formData.family_id) {
             const found = allFamilies.find(family => family.name === formData.family);
-            if (!found) messages.push(`Family "${formData.family}" is not in the taxonomy yet`);
+            if (!found) messages.push(`Subfamily "${formData.family}" is not in the taxonomy yet`);
         }
         if (formData.grp && !formData.group_id) {
             const found = allGroups.find(group => group.name === formData.grp);
@@ -278,7 +299,7 @@ export default function LanguageForm() {
                                 </select>
                             </div>
                             <div>
-                                <label style={{ display: 'block', fontWeight: 600, fontSize: '0.85rem' }}>Family</label>
+                                <label style={{ display: 'block', fontWeight: 600, fontSize: '0.85rem' }}>Subfamily</label>
                                 <select
                                     value={formData.family_id}
                                     onChange={handleFamilyChange}
@@ -302,7 +323,7 @@ export default function LanguageForm() {
                                     <option value="">— None —</option>
                                     {groupsForSelect.map(group => (
                                         <option key={group.id} value={group.id}>
-                                            {group._famName ? `${group.name}` : `${group.name} (no family)`}
+                                            {group._famName ? `${group.name}` : `${group.name} (no subfamily)`}
                                         </option>
                                     ))}
                                 </select>
@@ -313,7 +334,7 @@ export default function LanguageForm() {
                             <div className="alert alert-warning" style={{ marginTop: '0.6rem', padding: '0.4rem 0.6rem', fontSize: '0.78rem' }}>
                                 <strong>Heads up:</strong>{' '}
                                 {unknownTaxonomyWarnings.join('; ')}.
-                                Promote them in <Link to="/admin/taxonomy">/admin/taxonomy</Link> or pick replacements above.
+                                Create them in <Link to="/admin/taxonomy">Taxonomy</Link> with exactly the same name, or pick replacements above.
                             </div>
                         )}
                     </div>

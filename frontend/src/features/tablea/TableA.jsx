@@ -33,11 +33,6 @@ async function readBlobError(err, fallback) {
 const sectionTitleStyle = { fontSize: '0.8rem', fontWeight: 900, color: 'var(--text)', textTransform: 'uppercase', marginBottom: 'var(--form-field-mb, 1rem)', borderBottom: '1px solid var(--border)', display: 'block', paddingBottom: '0.25rem' };
 const toSelectOptions = (values) => (values || []).map(value => ({ value, label: value }));
 
-// risposte su parametri azzerati
-const EMPTY_ORPHANS = { count: 0, languages: [], parameters: [] };
-
-const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
-
 export default function TableA() {
     const [view, setView] = usePersistentState('tablea:view', 'params');
 
@@ -64,7 +59,7 @@ export default function TableA() {
 
     const [selectedRows, setSelectedRows] = useState([]);
 
-    const [matrixData, setMatrixData] = useState({ languages: [], rows: [], orphan_answers: EMPTY_ORPHANS });
+    const [matrixData, setMatrixData] = useState({ languages: [], rows: [] });
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
 
@@ -139,7 +134,7 @@ export default function TableA() {
         setError('');
         try {
             if (langSelectionEmpty) {
-                setMatrixData({ languages: [], rows: [], orphan_answers: EMPTY_ORPHANS });
+                setMatrixData({ languages: [], rows: [] });
                 return;
             }
             const payload = {
@@ -652,35 +647,6 @@ export default function TableA() {
             )}
 
             {error && <div className="alert alert-error" style={{ marginBottom: 'var(--form-field-mb, 1rem)' }}>{error}</div>}
-
-            {view === 'questions' && matrixData.orphan_answers?.count > 0 && (
-                <div className="alert alert-warning" style={{ marginBottom: 'var(--form-field-mb, 1rem)' }}>
-                    <div>
-                        <strong>
-                            {matrixData.orphan_answers.count.toLocaleString('en-US')} answer
-                            {matrixData.orphan_answers.count === 1 ? '' : 's'} in this selection belong to
-                            parameters neutralised by an implicational condition.
-                        </strong>
-                        <div style={{ marginTop: '0.35rem' }}>
-                            The Questions view shows raw answers and does not apply implicational
-                            neutralisation, so these answers are counted both in the table below and in every
-                            computation started from this page (distances, dendrograms, cluster map, PCA,
-                            Mantel). In the Parameters view the same cells are <code>0</code> and are skipped,
-                            which is why the two views can return different distances for the languages
-                            involved.
-                        </div>
-                        <div className="small" style={{ marginTop: '0.35rem' }}>
-                            Affects {plural(matrixData.orphan_answers.languages.length, 'language')} and{' '}
-                            {plural(matrixData.orphan_answers.parameters.length, 'parameter')}.
-                            {matrixData.orphan_answers.languages.length <= 12
-                                && matrixData.orphan_answers.parameters.length <= 12 && (
-                                <> Languages: {matrixData.orphan_answers.languages.join(', ')} &mdash;{' '}
-                                Parameters: {matrixData.orphan_answers.parameters.join(', ')}</>
-                            )}
-                        </div>
-                    </div>
-                </div>
-            )}
 
             <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
                 <div style={{

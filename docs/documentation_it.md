@@ -113,6 +113,7 @@ I **router** delegano alla logica di business presente in [backend/services/](ba
 - `services/backup_service.py`, `services/parameter_backup_service.py` — snapshot di lingue e parametri
 - `services/migration_import.py` — import del bundle ZIP dal sito vecchio
 - `services/versioning.py` — registra `EntityVersion` per audit
+- `services/taxonomy_sync.py` — riallinea le lingue dopo modifiche alla tassonomia
 
 ---
 
@@ -536,7 +537,7 @@ Per le 5 entità più centrali ecco le **invarianti** importanti, che le tabelle
 #### `Language` ([models.py:31-76](backend/models.py#L31-L76))
 
 - `id` è una **stringa** di max 10 caratteri (es. `ITA`, `LATC`), case-insensitive nelle query (vedi pattern `func.lower(Language.id) == lang_id.lower()` in [compilation.py](backend/routers/compilation.py)).
-- I tre campi `top_level_family`, `family`, `grp` sono **stringhe denormalizzate**, parallele alle FK `top_family_id`/`family_id`/`group_id`. Tenute sincronizzate al save di [LanguageForm.jsx](frontend/src/features/languages/LanguageForm.jsx). Le stringhe restano la fonte di verità per filtri e export, le FK servono per il modulo "Taxonomy" (CRUD gerarchico).
+- I tre campi `top_level_family`, `family`, `grp` sono **stringhe denormalizzate**, parallele alle FK `top_family_id`/`family_id`/`group_id`. Tenute sincronizzate al save della lingua ([LanguageForm.jsx](frontend/src/features/languages/LanguageForm.jsx) → `resolve_taxonomy` in [languages.py](backend/routers/languages.py)) e dalla pagina Taxonomy: creazione, rinomina e spostamento di una voce riallineano stringhe e FK delle lingue interessate tramite [services/taxonomy_sync.py](backend/services/taxonomy_sync.py), con una riga `EntityVersion` per ogni lingua il cui nome cambia. Le stringhe restano la fonte di verità per filtri e export, le FK servono alle tendine della scheda lingua.
 - `status` segue il workflow `pending → waiting_for_approval → approved/rejected → (reopen) pending`. Vedi §9.
 - `updated_at` è bumpato automaticamente da SQLAlchemy a ogni UPDATE della riga `Language`. **Cambi alle answers non aggiornano questo campo.**
 
@@ -681,7 +682,7 @@ CRUD motivations + collegamento a `QuestionAllowedMotivation`.
 
 ### `/api/admin/taxonomy` ([routers/taxonomy.py](backend/routers/taxonomy.py))
 
-CRUD gerarchia top-family > family > group. Drag & drop in [Taxonomy.jsx](frontend/src/features/taxonomy/Taxonomy.jsx).
+CRUD gerarchia top-family > family > group. Drag & drop in [Taxonomy.jsx](frontend/src/features/taxonomy/Taxonomy.jsx). Creazione, rinomina e spostamento riallineano le lingue ([services/taxonomy_sync.py](backend/services/taxonomy_sync.py)); `GET /tree` restituisce anche le lingue di ogni voce e i nomi "To assign".
 
 ### `/api/glossary` + `/api/admin/glossary` ([routers/glossary.py](backend/routers/glossary.py))
 
@@ -960,6 +961,7 @@ Test attuali coprono:
 - `test_excel_import.py` — round-trip Excel, gestione errori
 - `test_excel_export.py` — generazione XLSX
 - `test_backup_restore.py` — backup + restore di submission
+- `test_taxonomy.py` — tassonomia: spostamenti, rinomine, History, nomi, tendine della scheda lingua
 
 ⚠ **Debt noto** ([Bug 7](#15-debt-tecnico-noto)): 5 test in `test_excel_import.py` cercano stringhe italiane (`"non esiste"`, `"errore upstream"`, `"Sintassi"`) ma il codice produce stringhe inglesi. Da riallineare.
 

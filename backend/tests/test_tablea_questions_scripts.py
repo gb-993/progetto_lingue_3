@@ -12,8 +12,6 @@ from routers.tablea import (
     ClusterMapRequest,
     _get_filtered_data,
     _get_symbol_data,
-    _orphan_answers_report,
-    get_tablea_matrix,
     export_distances_txt,
     export_geo_distances_zip,
     export_dendrograms_png,
@@ -244,32 +242,10 @@ def _seed_implication(db):
     db.commit()
 
 
-def test_orphan_answers_detected(db_session):
+def test_params_view_shows_neutralised_parameter_as_zero(db_session):
     """Solo AAA ha risposto a un parametro che l'implicazione azzera."""
     _seed_implication(db_session)
     # P2 di AAA è davvero '0'
     _, rows = _get_symbol_data(db_session, TableAFilterRequest(view="params"))
     p2 = next(r for r in rows if r["id"] == "P2")
     assert p2["cells"] == ["0", "+", "0"]
-
-    rep = _orphan_answers_report(db_session, ["AAA", "BBB", "CCC"], ["P1_01", "P2_01"])
-    assert rep["count"] == 1
-    assert rep["languages"] == ["AAA"]
-    assert rep["parameters"] == ["P2"]
-
-
-def test_orphan_answers_exposed_only_in_questions_view(db_session):
-    _seed_implication(db_session)
-
-    q = get_tablea_matrix(TableAFilterRequest(view="questions"), db_session)
-    assert q["orphan_answers"]["count"] == 1
-    assert q["orphan_answers"]["languages"] == ["AAA"]
-
-    p = get_tablea_matrix(TableAFilterRequest(view="params"), db_session)
-    assert p["orphan_answers"] == {"count": 0, "languages": [], "parameters": []}
-
-
-def test_orphan_answers_none_when_no_implication(db_session):
-    _seed_questions(db_session)
-    res = get_tablea_matrix(TableAFilterRequest(view="questions"), db_session)
-    assert res["orphan_answers"]["count"] == 0

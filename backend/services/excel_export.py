@@ -5,9 +5,11 @@ from datetime import datetime
 import io
 import json
 import os
+import warnings
 import zipfile
 
 from openpyxl import Workbook
+from openpyxl.cell import WriteOnlyCell
 from openpyxl.styles import Font, Alignment, PatternFill
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.table import Table, TableStyleInfo
@@ -127,11 +129,7 @@ def _style_table(ws, name: str, n_cols: int, widths: List[int]):
         return
     ref = f"A1:{get_column_letter(n_cols)}{ws.max_row}"
     tbl = Table(displayName=name, ref=ref)
-    tbl.tableStyleInfo = TableStyleInfo(
-        name="TableStyleMedium2",
-        showFirstColumn=False, showLastColumn=False,
-        showRowStripes=True, showColumnStripes=False,
-    )
+    tbl.tableStyleInfo = _table_style()
     ws.add_table(tbl)
     ws.freeze_panes = "A2"
     for idx, w in enumerate(widths, start=1):
@@ -140,9 +138,65 @@ def _style_table(ws, name: str, n_cols: int, widths: List[int]):
         ws.column_dimensions[get_column_letter(idx)].width = w
 
 
+def _table_style() -> TableStyleInfo:
+    return TableStyleInfo(
+        name="TableStyleMedium2",
+        showFirstColumn=False, showLastColumn=False,
+        showRowStripes=True, showColumnStripes=False,
+    )
+
+
 def _bold_header_row(ws, n_cols: int):
     for i in range(1, n_cols + 1):
         ws.cell(row=1, column=i).font = _BOLD_WHITE
+
+
+_DB_BATCH_SIZE = 500
+
+
+class _StreamedTable:
+    def __init__(self, wb: Workbook, title: str, table_name: str,
+                 headers: List[str], widths: List[int]):
+        self._ws = wb.create_sheet(title)
+        self._table_name = table_name
+        self._headers = headers
+        self._data_rows = 0
+        for idx, width in enumerate(widths[:len(headers)], start=1):
+            self._ws.column_dimensions[get_column_letter(idx)].width = width
+
+    def __enter__(self) -> "_StreamedTable":
+        return self
+
+    def append(self, row: list) -> None:
+        if self._data_rows == 0:
+            self._ws.freeze_panes = "A2"
+            self._append_header()
+        self._ws.append(row)
+        self._data_rows += 1
+
+    def _append_header(self) -> None:
+        cells = []
+        for header in self._headers:
+            cell = WriteOnlyCell(self._ws, value=header)
+            cell.font = _BOLD_WHITE
+            cells.append(cell)
+        self._ws.append(cells)
+
+    def __exit__(self, exc_type, exc, tb) -> None:
+        if exc_type is not None:
+            return
+        if self._data_rows == 0:
+            self._append_header()
+            return
+        ref = f"A1:{get_column_letter(len(self._headers))}{self._data_rows + 1}"
+        table = Table(displayName=self._table_name, ref=ref)
+        table.tableStyleInfo = _table_style()
+        table._initialise_columns()
+        for column, header in zip(table.tableColumns, self._headers):
+            column.name = header
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            self._ws.add_table(table)
 
 
 def _pretty_qc_from_status(status: Optional[str]) -> str:
@@ -760,77 +814,66 @@ def build_site_content_workbook(db: Session) -> Workbook:
 
 def build_submissions_workbook(db: Session) -> Workbook:
     """5 sheet: Submissions (master) + 4 figlie con FK su Submission ID."""
-    wb = Workbook()
-    wb.remove(wb.active)
+    wb = Workbook(write_only=True)
 
     user_email = _user_email_map(db)
 
-    ws = wb.create_sheet("Submissions")
-    ws.append(SUBMISSIONS_HEADERS)
-    _bold_header_row(ws, len(SUBMISSIONS_HEADERS))
-    for s in db.query(models.Submission).order_by(models.Submission.id).all():
-        ws.append([
-            s.id,
-            s.language_id,
-            user_email.get(s.submitted_by_id, "") if s.submitted_by_id else "",
-            _xlsx_sanitize(s.submitted_at),
-            s.note or "",
-        ])
-    _style_table(ws, "Submissions", len(SUBMISSIONS_HEADERS), [10, 14, 26, 18, 30])
+    with _StreamedTable(wb, "Submissions", "Submissions", SUBMISSIONS_HEADERS,
+                        [10, 14, 26, 18, 30]) as ws:
+        for s in db.query(models.Submission).order_by(models.Submission.id).yield_per(_DB_BATCH_SIZE):
+            ws.append([
+                s.id,
+                s.language_id,
+                user_email.get(s.submitted_by_id, "") if s.submitted_by_id else "",
+                _xlsx_sanitize(s.submitted_at),
+                s.note or "",
+            ])
 
-    ws = wb.create_sheet("SubmissionAnswers")
-    ws.append(SUBMISSION_ANSWERS_HEADERS)
-    _bold_header_row(ws, len(SUBMISSION_ANSWERS_HEADERS))
-    for sa in (
-        db.query(models.SubmissionAnswer)
-        .order_by(models.SubmissionAnswer.submission_id, models.SubmissionAnswer.id)
-        .all()
-    ):
-        ws.append([sa.id, sa.submission_id, sa.question_code, sa.response_text or "", sa.comments or ""])
-    _style_table(ws, "SubmissionAnswers", len(SUBMISSION_ANSWERS_HEADERS), [10, 14, 14, 14, 30])
+    with _StreamedTable(wb, "SubmissionAnswers", "SubmissionAnswers", SUBMISSION_ANSWERS_HEADERS,
+                        [10, 14, 14, 14, 30]) as ws:
+        for sa in (
+            db.query(models.SubmissionAnswer)
+            .order_by(models.SubmissionAnswer.submission_id, models.SubmissionAnswer.id)
+            .yield_per(_DB_BATCH_SIZE)
+        ):
+            ws.append([sa.id, sa.submission_id, sa.question_code, sa.response_text or "", sa.comments or ""])
 
-    ws = wb.create_sheet("SubmissionExamples")
-    ws.append(SUBMISSION_EXAMPLES_HEADERS)
-    _bold_header_row(ws, len(SUBMISSION_EXAMPLES_HEADERS))
-    for se in (
-        db.query(models.SubmissionExample)
-        .order_by(models.SubmissionExample.submission_id, models.SubmissionExample.id)
-        .all()
-    ):
-        ws.append([
-            se.id, se.submission_id, se.question_code,
-            se.textarea or "", se.transliteration or "",
-            se.gloss or "", se.translation or "", se.reference or "",
-            "TEST" if se.is_test else "",
-        ])
-    _style_table(ws, "SubmissionExamples", len(SUBMISSION_EXAMPLES_HEADERS), [10, 14, 14, 36, 22, 22, 26, 24, 8])
+    with _StreamedTable(wb, "SubmissionExamples", "SubmissionExamples", SUBMISSION_EXAMPLES_HEADERS,
+                        [10, 14, 14, 36, 22, 22, 26, 24, 8]) as ws:
+        for se in (
+            db.query(models.SubmissionExample)
+            .order_by(models.SubmissionExample.submission_id, models.SubmissionExample.id)
+            .yield_per(_DB_BATCH_SIZE)
+        ):
+            ws.append([
+                se.id, se.submission_id, se.question_code,
+                se.textarea or "", se.transliteration or "",
+                se.gloss or "", se.translation or "", se.reference or "",
+                "TEST" if se.is_test else "",
+            ])
 
-    ws = wb.create_sheet("SubmissionAnswerMotivations")
-    ws.append(SUBMISSION_ANSWER_MOTIVATIONS_HEADERS)
-    _bold_header_row(ws, len(SUBMISSION_ANSWER_MOTIVATIONS_HEADERS))
-    for sam in (
-        db.query(models.SubmissionAnswerMotivation)
-        .order_by(models.SubmissionAnswerMotivation.submission_id, models.SubmissionAnswerMotivation.id)
-        .all()
-    ):
-        ws.append([sam.id, sam.submission_id, sam.question_code, sam.motivation_code, sam.motivation_label or ""])
-    _style_table(ws, "SubmissionAnswerMotivations", len(SUBMISSION_ANSWER_MOTIVATIONS_HEADERS), [10, 14, 14, 16, 30])
+    with _StreamedTable(wb, "SubmissionAnswerMotivations", "SubmissionAnswerMotivations",
+                        SUBMISSION_ANSWER_MOTIVATIONS_HEADERS, [10, 14, 14, 16, 30]) as ws:
+        for sam in (
+            db.query(models.SubmissionAnswerMotivation)
+            .order_by(models.SubmissionAnswerMotivation.submission_id, models.SubmissionAnswerMotivation.id)
+            .yield_per(_DB_BATCH_SIZE)
+        ):
+            ws.append([sam.id, sam.submission_id, sam.question_code, sam.motivation_code, sam.motivation_label or ""])
 
-    ws = wb.create_sheet("SubmissionParams")
-    ws.append(SUBMISSION_PARAMS_HEADERS)
-    _bold_header_row(ws, len(SUBMISSION_PARAMS_HEADERS))
-    for sp in (
-        db.query(models.SubmissionParam)
-        .order_by(models.SubmissionParam.submission_id, models.SubmissionParam.id)
-        .all()
-    ):
-        ws.append([
-            sp.id, sp.submission_id, sp.parameter_id,
-            sp.value_orig or "", "Yes" if sp.warning_orig else "No",
-            sp.value_eval or "", "Yes" if sp.warning_eval else "No",
-            _xlsx_sanitize(sp.evaluated_at),
-        ])
-    _style_table(ws, "SubmissionParams", len(SUBMISSION_PARAMS_HEADERS), [10, 14, 14, 12, 12, 12, 12, 18])
+    with _StreamedTable(wb, "SubmissionParams", "SubmissionParams", SUBMISSION_PARAMS_HEADERS,
+                        [10, 14, 14, 12, 12, 12, 12, 18]) as ws:
+        for sp in (
+            db.query(models.SubmissionParam)
+            .order_by(models.SubmissionParam.submission_id, models.SubmissionParam.id)
+            .yield_per(_DB_BATCH_SIZE)
+        ):
+            ws.append([
+                sp.id, sp.submission_id, sp.parameter_id,
+                sp.value_orig or "", "Yes" if sp.warning_orig else "No",
+                sp.value_eval or "", "Yes" if sp.warning_eval else "No",
+                _xlsx_sanitize(sp.evaluated_at),
+            ])
 
     apply_excel_citation(wb)
     return wb
@@ -838,61 +881,54 @@ def build_submissions_workbook(db: Session) -> Workbook:
 
 def build_parameter_submissions_workbook(db: Session) -> Workbook:
     """3 sheet: ParameterSubmissions (master) + Questions + AllowedMotivations."""
-    wb = Workbook()
-    wb.remove(wb.active)
+    wb = Workbook(write_only=True)
     user_email = _user_email_map(db)
 
-    ws = wb.create_sheet("ParameterSubmissions")
-    ws.append(PARAMETER_SUBMISSIONS_HEADERS)
-    _bold_header_row(ws, len(PARAMETER_SUBMISSIONS_HEADERS))
-    for ps in db.query(models.ParameterSubmission).order_by(models.ParameterSubmission.id).all():
-        ws.append([
-            ps.id, ps.parameter_id, ps.parameter_name or "",
-            user_email.get(ps.submitted_by_id, "") if ps.submitted_by_id else "",
-            _xlsx_sanitize(ps.submitted_at), ps.note or "",
-            ps.short_description or "", ps.long_description or "",
-            ps.implicational_condition or "",
-            ps.description_of_the_implicational_condition or "",
-            "Yes" if ps.is_active else "No",
-            ps.position if ps.position is not None else "",
-            ps.schema or "", ps.param_type or "", ps.level_of_comparison or "",
-        ])
-    _style_table(ws, "ParameterSubmissions", len(PARAMETER_SUBMISSIONS_HEADERS),
-                 [8, 10, 24, 26, 18, 24, 30, 30, 22, 30, 10, 10, 14, 14, 18])
+    with _StreamedTable(wb, "ParameterSubmissions", "ParameterSubmissions", PARAMETER_SUBMISSIONS_HEADERS,
+                        [8, 10, 24, 26, 18, 24, 30, 30, 22, 30, 10, 10, 14, 14, 18]) as ws:
+        for ps in (
+            db.query(models.ParameterSubmission)
+            .order_by(models.ParameterSubmission.id)
+            .yield_per(_DB_BATCH_SIZE)
+        ):
+            ws.append([
+                ps.id, ps.parameter_id, ps.parameter_name or "",
+                user_email.get(ps.submitted_by_id, "") if ps.submitted_by_id else "",
+                _xlsx_sanitize(ps.submitted_at), ps.note or "",
+                ps.short_description or "", ps.long_description or "",
+                ps.implicational_condition or "",
+                ps.description_of_the_implicational_condition or "",
+                "Yes" if ps.is_active else "No",
+                ps.position if ps.position is not None else "",
+                ps.schema or "", ps.param_type or "", ps.level_of_comparison or "",
+            ])
 
-    ws = wb.create_sheet("Questions")
-    ws.append(PARAMETER_SUBMISSION_QUESTIONS_HEADERS)
-    _bold_header_row(ws, len(PARAMETER_SUBMISSION_QUESTIONS_HEADERS))
-    for psq in (
-        db.query(models.ParameterSubmissionQuestion)
-        .order_by(models.ParameterSubmissionQuestion.submission_id,
-                  models.ParameterSubmissionQuestion.id)
-        .all()
-    ):
-        ws.append([
-            psq.id, psq.submission_id, psq.question_code, psq.text or "",
-            psq.template_type or "", psq.instruction or "",
-            psq.instruction_yes or "", psq.instruction_no or "",
-            psq.example_yes or "", psq.help_info or "",
-            "Yes" if psq.is_stop_question else "No",
-            "Yes" if psq.is_active else "No",
-        ])
-    _style_table(ws, "ParamSubmissionQuestions", len(PARAMETER_SUBMISSION_QUESTIONS_HEADERS),
-                 [8, 10, 14, 36, 14, 24, 24, 24, 24, 24, 12, 10])
+    with _StreamedTable(wb, "Questions", "ParamSubmissionQuestions", PARAMETER_SUBMISSION_QUESTIONS_HEADERS,
+                        [8, 10, 14, 36, 14, 24, 24, 24, 24, 24, 12, 10]) as ws:
+        for psq in (
+            db.query(models.ParameterSubmissionQuestion)
+            .order_by(models.ParameterSubmissionQuestion.submission_id,
+                      models.ParameterSubmissionQuestion.id)
+            .yield_per(_DB_BATCH_SIZE)
+        ):
+            ws.append([
+                psq.id, psq.submission_id, psq.question_code, psq.text or "",
+                psq.template_type or "", psq.instruction or "",
+                psq.instruction_yes or "", psq.instruction_no or "",
+                psq.example_yes or "", psq.help_info or "",
+                "Yes" if psq.is_stop_question else "No",
+                "Yes" if psq.is_active else "No",
+            ])
 
-    ws = wb.create_sheet("AllowedMotivations")
-    ws.append(PARAMETER_SUBMISSION_ALLOWED_MOTIVATIONS_HEADERS)
-    _bold_header_row(ws, len(PARAMETER_SUBMISSION_ALLOWED_MOTIVATIONS_HEADERS))
-    for am in (
-        db.query(models.ParameterSubmissionAllowedMotivation)
-        .order_by(models.ParameterSubmissionAllowedMotivation.question_id,
-                  models.ParameterSubmissionAllowedMotivation.id)
-        .all()
-    ):
-        ws.append([am.id, am.question_id, am.motivation_code, am.motivation_label or ""])
-    _style_table(ws, "ParamSubmissionAllowedMotivations",
-                 len(PARAMETER_SUBMISSION_ALLOWED_MOTIVATIONS_HEADERS),
-                 [8, 12, 16, 30])
+    with _StreamedTable(wb, "AllowedMotivations", "ParamSubmissionAllowedMotivations",
+                        PARAMETER_SUBMISSION_ALLOWED_MOTIVATIONS_HEADERS, [8, 12, 16, 30]) as ws:
+        for am in (
+            db.query(models.ParameterSubmissionAllowedMotivation)
+            .order_by(models.ParameterSubmissionAllowedMotivation.question_id,
+                      models.ParameterSubmissionAllowedMotivation.id)
+            .yield_per(_DB_BATCH_SIZE)
+        ):
+            ws.append([am.id, am.question_id, am.motivation_code, am.motivation_label or ""])
 
     apply_excel_citation(wb)
     return wb
@@ -900,86 +936,74 @@ def build_parameter_submissions_workbook(db: Session) -> Workbook:
 
 def build_archived_questions_workbook(db: Session) -> Workbook:
     """5 sheet: ArchivedQuestions + 4 figlie/nipoti (3 livelli di gerarchia)."""
-    wb = Workbook()
-    wb.remove(wb.active)
+    wb = Workbook(write_only=True)
     user_email = _user_email_map(db)
 
-    ws = wb.create_sheet("ArchivedQuestions")
-    ws.append(ARCHIVED_QUESTIONS_HEADERS)
-    _bold_header_row(ws, len(ARCHIVED_QUESTIONS_HEADERS))
-    for aq in db.query(models.ArchivedQuestion).order_by(models.ArchivedQuestion.id).all():
-        ws.append([
-            aq.id, aq.original_question_id, aq.parameter_id, aq.parameter_name or "",
-            aq.text or "", aq.template_type or "",
-            aq.instruction or "", aq.instruction_yes or "", aq.instruction_no or "",
-            aq.example_yes or "", aq.help_info or "",
-            "Yes" if aq.is_stop_question else "No",
-            "Yes" if aq.is_active else "No",
-            _xlsx_sanitize(aq.archived_at),
-            user_email.get(aq.archived_by_id, "") if aq.archived_by_id else "",
-            aq.archive_note or "",
-            aq.answers_count or 0, aq.examples_count or 0,
-        ])
-    _style_table(ws, "ArchivedQuestions", len(ARCHIVED_QUESTIONS_HEADERS),
-                 [8, 14, 10, 24, 36, 14, 24, 24, 24, 24, 24, 12, 10, 18, 26, 30, 10, 10])
+    with _StreamedTable(wb, "ArchivedQuestions", "ArchivedQuestions", ARCHIVED_QUESTIONS_HEADERS,
+                        [8, 14, 10, 24, 36, 14, 24, 24, 24, 24, 24, 12, 10, 18, 26, 30, 10, 10]) as ws:
+        for aq in (
+            db.query(models.ArchivedQuestion)
+            .order_by(models.ArchivedQuestion.id)
+            .yield_per(_DB_BATCH_SIZE)
+        ):
+            ws.append([
+                aq.id, aq.original_question_id, aq.parameter_id, aq.parameter_name or "",
+                aq.text or "", aq.template_type or "",
+                aq.instruction or "", aq.instruction_yes or "", aq.instruction_no or "",
+                aq.example_yes or "", aq.help_info or "",
+                "Yes" if aq.is_stop_question else "No",
+                "Yes" if aq.is_active else "No",
+                _xlsx_sanitize(aq.archived_at),
+                user_email.get(aq.archived_by_id, "") if aq.archived_by_id else "",
+                aq.archive_note or "",
+                aq.answers_count or 0, aq.examples_count or 0,
+            ])
 
-    ws = wb.create_sheet("ArchivedQuestionMotivations")
-    ws.append(ARCHIVED_QUESTION_MOTIVATIONS_HEADERS)
-    _bold_header_row(ws, len(ARCHIVED_QUESTION_MOTIVATIONS_HEADERS))
-    for aqm in (
-        db.query(models.ArchivedQuestionMotivation)
-        .order_by(models.ArchivedQuestionMotivation.archived_question_id,
-                  models.ArchivedQuestionMotivation.id)
-        .all()
-    ):
-        ws.append([aqm.id, aqm.archived_question_id, aqm.motivation_code, aqm.motivation_label or ""])
-    _style_table(ws, "ArchivedQuestionMotivations", len(ARCHIVED_QUESTION_MOTIVATIONS_HEADERS),
-                 [8, 14, 16, 30])
+    with _StreamedTable(wb, "ArchivedQuestionMotivations", "ArchivedQuestionMotivations",
+                        ARCHIVED_QUESTION_MOTIVATIONS_HEADERS, [8, 14, 16, 30]) as ws:
+        for aqm in (
+            db.query(models.ArchivedQuestionMotivation)
+            .order_by(models.ArchivedQuestionMotivation.archived_question_id,
+                      models.ArchivedQuestionMotivation.id)
+            .yield_per(_DB_BATCH_SIZE)
+        ):
+            ws.append([aqm.id, aqm.archived_question_id, aqm.motivation_code, aqm.motivation_label or ""])
 
-    ws = wb.create_sheet("ArchivedAnswers")
-    ws.append(ARCHIVED_ANSWERS_HEADERS)
-    _bold_header_row(ws, len(ARCHIVED_ANSWERS_HEADERS))
-    for aa in (
-        db.query(models.ArchivedAnswer)
-        .order_by(models.ArchivedAnswer.archived_question_id, models.ArchivedAnswer.id)
-        .all()
-    ):
-        ws.append([
-            aa.id, aa.archived_question_id, aa.language_id, aa.language_name_full or "",
-            aa.status or "", aa.response_text or "", aa.comments or "",
-            _xlsx_sanitize(aa.original_updated_at),
-        ])
-    _style_table(ws, "ArchivedAnswers", len(ARCHIVED_ANSWERS_HEADERS),
-                 [8, 14, 12, 22, 14, 14, 30, 18])
+    with _StreamedTable(wb, "ArchivedAnswers", "ArchivedAnswers", ARCHIVED_ANSWERS_HEADERS,
+                        [8, 14, 12, 22, 14, 14, 30, 18]) as ws:
+        for aa in (
+            db.query(models.ArchivedAnswer)
+            .order_by(models.ArchivedAnswer.archived_question_id, models.ArchivedAnswer.id)
+            .yield_per(_DB_BATCH_SIZE)
+        ):
+            ws.append([
+                aa.id, aa.archived_question_id, aa.language_id, aa.language_name_full or "",
+                aa.status or "", aa.response_text or "", aa.comments or "",
+                _xlsx_sanitize(aa.original_updated_at),
+            ])
 
-    ws = wb.create_sheet("ArchivedExamples")
-    ws.append(ARCHIVED_EXAMPLES_HEADERS)
-    _bold_header_row(ws, len(ARCHIVED_EXAMPLES_HEADERS))
-    for ae in (
-        db.query(models.ArchivedExample)
-        .order_by(models.ArchivedExample.archived_answer_id, models.ArchivedExample.id)
-        .all()
-    ):
-        ws.append([
-            ae.id, ae.archived_answer_id, ae.number or "",
-            ae.textarea or "", ae.transliteration or "",
-            ae.gloss or "", ae.translation or "", ae.reference or "",
-        ])
-    _style_table(ws, "ArchivedExamples", len(ARCHIVED_EXAMPLES_HEADERS),
-                 [8, 14, 10, 36, 22, 22, 26, 24])
+    with _StreamedTable(wb, "ArchivedExamples", "ArchivedExamples", ARCHIVED_EXAMPLES_HEADERS,
+                        [8, 14, 10, 36, 22, 22, 26, 24]) as ws:
+        for ae in (
+            db.query(models.ArchivedExample)
+            .order_by(models.ArchivedExample.archived_answer_id, models.ArchivedExample.id)
+            .yield_per(_DB_BATCH_SIZE)
+        ):
+            ws.append([
+                ae.id, ae.archived_answer_id, ae.number or "",
+                ae.textarea or "", ae.transliteration or "",
+                ae.gloss or "", ae.translation or "", ae.reference or "",
+            ])
 
-    ws = wb.create_sheet("ArchivedAnswerMotivations")
-    ws.append(ARCHIVED_ANSWER_MOTIVATIONS_HEADERS)
-    _bold_header_row(ws, len(ARCHIVED_ANSWER_MOTIVATIONS_HEADERS))
-    for aam in (
-        db.query(models.ArchivedAnswerMotivation)
-        .order_by(models.ArchivedAnswerMotivation.archived_answer_id,
-                  models.ArchivedAnswerMotivation.id)
-        .all()
-    ):
-        ws.append([aam.id, aam.archived_answer_id, aam.motivation_code, aam.motivation_label or ""])
-    _style_table(ws, "ArchivedAnswerMotivations", len(ARCHIVED_ANSWER_MOTIVATIONS_HEADERS),
-                 [8, 14, 16, 30])
+    with _StreamedTable(wb, "ArchivedAnswerMotivations", "ArchivedAnswerMotivations",
+                        ARCHIVED_ANSWER_MOTIVATIONS_HEADERS, [8, 14, 16, 30]) as ws:
+        for aam in (
+            db.query(models.ArchivedAnswerMotivation)
+            .order_by(models.ArchivedAnswerMotivation.archived_answer_id,
+                      models.ArchivedAnswerMotivation.id)
+            .yield_per(_DB_BATCH_SIZE)
+        ):
+            ws.append([aam.id, aam.archived_answer_id, aam.motivation_code, aam.motivation_label or ""])
 
     apply_excel_citation(wb)
     return wb
@@ -1150,12 +1174,11 @@ def build_legal_documents_workbook(db: Session) -> Workbook:
     return wb
 
 
-def build_entity_versions_jsonl_bytes(db: Session) -> bytes:
+def _write_entity_versions_jsonl(db: Session, out) -> None:
     """History in JSON Lines: gli snapshot superano il limite di Excel."""
     user_email = _user_email_map(db)
-    lines = []
-    for v in db.query(models.EntityVersion).order_by(models.EntityVersion.id).all():
-        lines.append(json.dumps({
+    for v in db.query(models.EntityVersion).order_by(models.EntityVersion.id).yield_per(_DB_BATCH_SIZE):
+        line = json.dumps({
             "id": v.id,
             "entity_type": v.entity_type,
             "entity_id": v.entity_id,
@@ -1165,8 +1188,8 @@ def build_entity_versions_jsonl_bytes(db: Session) -> bytes:
             "note": v.note,
             "user_email": user_email.get(v.user_id) if v.user_id else None,
             "created_at": v.created_at.isoformat() if v.created_at else None,
-        }, ensure_ascii=False))
-    return ("\n".join(lines) + ("\n" if lines else "")).encode("utf-8")
+        }, ensure_ascii=False)
+        out.write((line + "\n").encode("utf-8"))
 
 
 # zip di backup (struttura in DEV-NOTES.md)
@@ -1178,6 +1201,16 @@ def _wb_to_bytes(wb: Workbook) -> bytes:
     buf = io.BytesIO()
     wb.save(buf)
     return buf.getvalue()
+
+
+def _report_progress(callback, *args) -> None:
+    if callback is None:
+        return
+    try:
+        callback(*args)
+    except Exception:
+        # un errore di reporting non blocca il backup
+        pass
 
 
 def _write_base_bundle(
@@ -1196,12 +1229,7 @@ def _write_base_bundle(
 
     total = len(languages)
     for idx, lang in enumerate(languages, start=1):
-        if on_language is not None:
-            try:
-                on_language(idx, total, lang)
-            except Exception:
-                # un errore di reporting non blocca il backup
-                pass
+        _report_progress(on_language, idx, total, lang)
         wb = build_language_workbook(db, lang, is_admin=True)
         zf.writestr(f"languages/{lang.id}.xlsx", _wb_to_bytes(wb))
 
@@ -1220,28 +1248,38 @@ def build_backup_zip_bytes(
     return buf.getvalue()
 
 
-def build_full_backup_zip_bytes(
+_FULL_BACKUP_EXTRA_WORKBOOKS = [
+    # prima gli alias: servono a risolvere gli id
+    ("extras/aliases.xlsx", build_aliases_workbook),
+    # prima gli utenti: gli altri li cercano per email
+    ("extras/users.xlsx", build_users_workbook),
+    ("extras/site_content.xlsx", build_site_content_workbook),
+    ("extras/submissions.xlsx", build_submissions_workbook),
+    ("extras/parameter_submissions.xlsx", build_parameter_submissions_workbook),
+    ("extras/archived_questions.xlsx", build_archived_questions_workbook),
+    ("extras/parameter_change_logs.xlsx", build_parameter_change_logs_workbook),
+    ("extras/parameter_flags.xlsx", build_parameter_flags_workbook),
+    ("extras/legal_documents.xlsx", build_legal_documents_workbook),
+]
+ENTITY_VERSIONS_ENTRY = "extras/entity_versions.jsonl"
+FULL_BACKUP_EXTRA_STEPS = len(_FULL_BACKUP_EXTRA_WORKBOOKS) + 1
+
+
+def write_full_backup_zip(
     db: Session,
     languages: Iterable[models.Language],
+    destination,
     *,
     on_language=None,
-) -> bytes:
+    on_extra=None,
+) -> None:
     """Bundle full: base + extras/ (vedi DEV-NOTES.md)."""
     languages = list(languages)
-    buf = io.BytesIO()
-    with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+    with zipfile.ZipFile(destination, "w", compression=zipfile.ZIP_DEFLATED) as zf:
         _write_base_bundle(zf, db, languages, on_language=on_language)
-        # prima gli alias: servono a risolvere gli id
-        zf.writestr("extras/aliases.xlsx", _wb_to_bytes(build_aliases_workbook(db)))
-        # prima gli utenti: gli altri li cercano per email
-        zf.writestr("extras/users.xlsx", _wb_to_bytes(build_users_workbook(db)))
-        zf.writestr("extras/site_content.xlsx", _wb_to_bytes(build_site_content_workbook(db)))
-        zf.writestr("extras/submissions.xlsx", _wb_to_bytes(build_submissions_workbook(db)))
-        zf.writestr("extras/parameter_submissions.xlsx", _wb_to_bytes(build_parameter_submissions_workbook(db)))
-        zf.writestr("extras/archived_questions.xlsx", _wb_to_bytes(build_archived_questions_workbook(db)))
-        zf.writestr("extras/parameter_change_logs.xlsx", _wb_to_bytes(build_parameter_change_logs_workbook(db)))
-        zf.writestr("extras/parameter_flags.xlsx", _wb_to_bytes(build_parameter_flags_workbook(db)))
-        zf.writestr("extras/legal_documents.xlsx", _wb_to_bytes(build_legal_documents_workbook(db)))
+        for idx, (entry_name, build_workbook) in enumerate(_FULL_BACKUP_EXTRA_WORKBOOKS, start=1):
+            _report_progress(on_extra, idx, FULL_BACKUP_EXTRA_STEPS, entry_name)
+            zf.writestr(entry_name, _wb_to_bytes(build_workbook(db)))
         # solo il nome del file, per sicurezza
         for doc in db.query(models.LegalDocument).all():
             fname = os.path.basename(doc.file_path or "")
@@ -1249,7 +1287,13 @@ def build_full_backup_zip_bytes(
                 continue
             pdf_path = os.path.join(LEGAL_DOCUMENTS_DIR, fname)
             if os.path.isfile(pdf_path):
-                with open(pdf_path, "rb") as f:
-                    zf.writestr(f"extras/legal_pdfs/{fname}", f.read())
-        zf.writestr("extras/entity_versions.jsonl", build_entity_versions_jsonl_bytes(db))
+                zf.write(pdf_path, f"extras/legal_pdfs/{fname}")
+        _report_progress(on_extra, FULL_BACKUP_EXTRA_STEPS, FULL_BACKUP_EXTRA_STEPS, ENTITY_VERSIONS_ENTRY)
+        with zf.open(ENTITY_VERSIONS_ENTRY, "w") as out:
+            _write_entity_versions_jsonl(db, out)
+
+
+def build_full_backup_zip_bytes(db: Session, languages: Iterable[models.Language]) -> bytes:
+    buf = io.BytesIO()
+    write_full_backup_zip(db, languages, buf)
     return buf.getvalue()

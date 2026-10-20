@@ -1,8 +1,22 @@
 """Backup → wipe → restore: i dati tornano uguali."""
+import io
+import zipfile
+
 import pytest
+from openpyxl import load_workbook
 
 import models
-from services.excel_export import build_backup_zip_bytes, build_full_backup_zip_bytes
+from services.excel_export import (
+    ARCHIVED_QUESTIONS_HEADERS,
+    FULL_BACKUP_EXTRA_STEPS,
+    SUBMISSION_EXAMPLES_HEADERS,
+    _wb_to_bytes,
+    build_archived_questions_workbook,
+    build_backup_zip_bytes,
+    build_full_backup_zip_bytes,
+    build_submissions_workbook,
+    write_full_backup_zip,
+)
 from services.backup_restore import restore_backup_bundle
 
 
@@ -636,3 +650,58 @@ def test_standard_backup_compat_with_extras_aware_restore(db_session):
 
     assert not any(p.startswith("extras/") for p in report.files_processed)
     assert "ITA" in report.languages_restored
+
+
+def test_full_backup_on_disk_reports_every_extra_step_in_zip_order(db_session, tmp_path):
+    user = _seed_full(db_session)
+    _seed_extras(db_session, user)
+    languages = db_session.query(models.Language).all()
+    target = tmp_path / "full_backup.zip"
+
+    steps = []
+    write_full_backup_zip(
+        db_session, languages, str(target),
+        on_extra=lambda idx, total, name: steps.append((idx, total, name)),
+    )
+
+    assert [idx for idx, _, _ in steps] == list(range(1, FULL_BACKUP_EXTRA_STEPS + 1))
+    assert {total for _, total, _ in steps} == {FULL_BACKUP_EXTRA_STEPS}
+    with zipfile.ZipFile(target) as zf:
+        extras_in_zip = [
+            name for name in zf.namelist()
+            if name.startswith("extras/") and not name.startswith("extras/legal_pdfs/")
+        ]
+    assert [name for _, _, name in steps] == extras_in_zip
+    assert extras_in_zip[-1] == "extras/entity_versions.jsonl"
+
+
+def test_streamed_workbook_keeps_table_layout(db_session):
+    user = _seed_full(db_session)
+    _seed_extras(db_session, user)
+
+    wb = load_workbook(io.BytesIO(_wb_to_bytes(build_submissions_workbook(db_session))))
+
+    assert wb.sheetnames == [
+        "Submissions", "SubmissionAnswers", "SubmissionExamples",
+        "SubmissionAnswerMotivations", "SubmissionParams",
+    ]
+    ws = wb["SubmissionExamples"]
+    assert [cell.value for cell in ws[1]] == SUBMISSION_EXAMPLES_HEADERS
+    assert ws["A1"].font.bold
+    assert ws.freeze_panes == "A2"
+    assert ws.column_dimensions["D"].width == 36
+    table = ws.tables["SubmissionExamples"]
+    assert table.ref == "A1:I2"
+    assert [column.name for column in table.tableColumns] == SUBMISSION_EXAMPLES_HEADERS
+    assert ws["D2"].value == "Esempio sub"
+    assert ws.oddFooter.center.text
+
+
+def test_streamed_workbook_empty_sheet_has_only_header(db_session):
+    wb = load_workbook(io.BytesIO(_wb_to_bytes(build_archived_questions_workbook(db_session))))
+
+    ws = wb["ArchivedQuestions"]
+    assert [cell.value for cell in ws[1]] == ARCHIVED_QUESTIONS_HEADERS
+    assert ws.max_row == 1
+    assert not ws.tables
+    assert ws.freeze_panes is None

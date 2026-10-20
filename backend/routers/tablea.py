@@ -3,7 +3,7 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session, joinedload
 from sqlalchemy import func
 from pydantic import BaseModel
-from typing import List, Optional, Dict, Any
+from typing import List, Optional, Dict
 import io
 import csv
 import math
@@ -238,55 +238,6 @@ def _compute_param_incomplete_map(db: Session, lang_ids: List[str], param_ids: L
     return result
 
 
-def _orphan_answers_report(db: Session, lang_ids: List[str], question_ids: List[str]) -> Dict[str, Any]:
-
-    empty: Dict[str, Any] = {"count": 0, "languages": [], "parameters": []}
-    if not lang_ids or not question_ids:
-        return empty
-
-    parameter_id_by_question_id: Dict[str, str] = {
-        question_id: parameter_id for question_id, parameter_id in db.query(
-            models.Question.id, models.Question.parameter_id,
-        ).filter(models.Question.id.in_(question_ids)).all()
-    }
-    if not parameter_id_by_question_id:
-        return empty
-
-    zeroed = {
-        (parameter_id, language_id) for parameter_id, language_id in db.query(
-            models.LanguageParameter.parameter_id,
-            models.LanguageParameter.language_id,
-        ).join(
-            models.LanguageParameterEval,
-            models.LanguageParameterEval.language_parameter_id == models.LanguageParameter.id,
-        ).filter(
-            models.LanguageParameter.parameter_id.in_(list(set(parameter_id_by_question_id.values()))),
-            models.LanguageParameter.language_id.in_(lang_ids),
-            models.LanguageParameterEval.value_eval == "0",
-        ).all()
-    }
-    if not zeroed:
-        return empty
-
-    count = 0
-    langs_hit: set = set()
-    params_hit: set = set()
-    for language_id, question_id in db.query(
-        models.Answer.language_id, models.Answer.question_id,
-    ).filter(
-        models.Answer.language_id.in_(lang_ids),
-        models.Answer.question_id.in_(list(parameter_id_by_question_id.keys())),
-        models.Answer.response_text.in_(["yes", "no"]),
-    ).all():
-        parameter_id = parameter_id_by_question_id.get(question_id)
-        if parameter_id and (parameter_id, language_id) in zeroed:
-            count += 1
-            langs_hit.add(language_id)
-            params_hit.add(parameter_id)
-
-    return {"count": count, "languages": sorted(langs_hit), "parameters": sorted(params_hit)}
-
-
 def _value_orig_map(db: Session, lang_ids: List[str], param_ids: List[str]) -> Dict[tuple, str]:
 
     value_orig_by_param_and_lang: Dict[tuple, str] = {}
@@ -319,15 +270,8 @@ def get_tablea_matrix(filters: TableAFilterRequest, db: Session = Depends(get_db
         incomplete_map = _compute_param_incomplete_map(db, lang_ids, param_ids)
         init_map = _value_orig_map(db, lang_ids, param_ids)
 
-    orphan_answers = (
-        _orphan_answers_report(db, lang_ids, [row["id"] for row in rows])
-        if filters.view == "questions"
-        else {"count": 0, "languages": [], "parameters": []}
-    )
-
     return {
         "languages": [{"id": language.id, "name": language.name_full} for language in langs],
-        "orphan_answers": orphan_answers,
         "rows": [{
             "item": {"id": row["id"], "name": row["name"], "extra": row["extra"]},
             "cells": [

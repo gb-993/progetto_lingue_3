@@ -24,7 +24,8 @@ from services.excel_export import (
     build_schema_workbook,
     build_glossary_workbook,
     build_backup_zip_bytes,
-    build_full_backup_zip_bytes,
+    write_full_backup_zip,
+    FULL_BACKUP_EXTRA_STEPS,
 )
 from services.pdf_export import build_language_pdf
 from services.citation import build_citation_comment
@@ -223,8 +224,11 @@ def _run_full_backup_in_background(job_id: str) -> None:
             export_jobs.finish_error(job_id, "No language to export.")
             return
 
-        total = len(languages)
-        export_jobs.set_phase(job_id, "building", "Building full backup…", total=total)
+        language_count = len(languages)
+        export_jobs.set_phase(
+            job_id, "building", "Building full backup…",
+            total=language_count + FULL_BACKUP_EXTRA_STEPS,
+        )
 
         def on_lang(idx: int, total_count: int, lang) -> None:
             export_jobs.tick(
@@ -233,11 +237,15 @@ def _run_full_backup_in_background(job_id: str) -> None:
                 label=f"Processing {lang.id} ({idx}/{total_count})",
             )
 
-        data = build_full_backup_zip_bytes(db, languages, on_language=on_lang)
+        def on_extra(idx: int, total_count: int, entry_name: str) -> None:
+            export_jobs.tick(
+                job_id,
+                current=language_count + idx,
+                label=f"Writing {os.path.basename(entry_name)} ({idx}/{total_count})",
+            )
 
         target = export_jobs.get_target_path(job_id)
-        with open(target, "wb") as f:
-            f.write(data)
+        write_full_backup_zip(db, languages, target, on_language=on_lang, on_extra=on_extra)
         export_jobs.set_file_ready(job_id, target)
     except Exception as e:
         logger.exception("Full backup export job %s failed", job_id)
