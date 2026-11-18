@@ -1,4 +1,4 @@
-from sqlalchemy import Column, String, Integer, Boolean, Float, ForeignKey, DateTime, Text, Numeric, Enum, UniqueConstraint, Index, JSON, text
+from sqlalchemy import Column, String, Integer, Boolean, Float, ForeignKey, DateTime, Text, Numeric, Enum, UniqueConstraint, Index, JSON, LargeBinary, text
 from sqlalchemy.orm import DeclarativeBase, relationship
 from datetime import datetime  # noqa: F401  (mantenuto per eventuali type hints)
 from time_utils import utc_now
@@ -430,6 +430,16 @@ class WhatsNewView(Base):
     )
     seen_version = Column(DateTime, nullable=False)  # = whats_new.updated_at vista
     seen_at = Column(DateTime, default=utc_now, nullable=False)
+
+
+class WhatsNewImage(Base):
+    __tablename__ = "whats_new_images"
+    id = Column(Integer, primary_key=True)
+    data = Column(LargeBinary, nullable=False)
+    mime_type = Column(String(20), nullable=False)
+    size_bytes = Column(Integer, nullable=False)
+    created_at = Column(DateTime, default=utc_now, nullable=False)
+    created_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
 
 
 class Submission(Base):

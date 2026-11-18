@@ -1,35 +1,41 @@
-
-import re
 from typing import Optional
 
-from fastapi import APIRouter, Depends
-from pydantic import BaseModel, field_validator
+from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFile
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.orm import Session
 
 import models
 from dependencies import get_db, get_current_user, require_super_admin
+from services.whats_new_slides import (
+    MAX_IMAGE_BYTES,
+    MAX_SLIDES,
+    WHATS_NEW_KEY,
+    delete_images_except,
+    detect_image_type,
+    drop_missing_images,
+    existing_image_ids,
+    image_ids_of,
+    parse_slides,
+    serialize_slides,
+    slide_has_content,
+)
 from time_utils import utc_now
 
 router = APIRouter(tags=["What's New"])
 
-WHATS_NEW_KEY = "whats_new"
 WHATS_NEW_AUDIENCE_KEY = "whats_new_audience"
 _VALID_AUDIENCES = ("all", "admins")
 _DEFAULT_AUDIENCE = "all"
 
-_TAG_RE = re.compile(r"<[^>]*>")
-_NBSP_RE = re.compile(r"&nbsp;", re.IGNORECASE)
 
-
-def _has_real_text(html: str) -> bool:
-    if not html:
-        return False
-    stripped = _NBSP_RE.sub(" ", _TAG_RE.sub("", html))
-    return len(stripped.strip()) > 0
+class SlideIn(BaseModel):
+    title: str = Field("", max_length=200)
+    html: str = Field("", max_length=50_000)
+    image_id: Optional[int] = None
 
 
 class WhatsNewUpdate(BaseModel):
-    content: str
+    slides: list[SlideIn] = Field(default_factory=list, max_length=MAX_SLIDES)
     audience: Optional[str] = None
 
     @field_validator("audience")
@@ -78,6 +84,13 @@ def _user_should_see(db: Session, user_id: int, updated_at) -> bool:
     return True
 
 
+def _published_slides(db: Session, row) -> list[dict]:
+    if not row:
+        return []
+    slides = drop_missing_images(db, parse_slides(row.content))
+    return [s for s in slides if slide_has_content(s)]
+
+
 @router.get("/api/whats-new")
 def get_whats_new(
     db: Session = Depends(get_db),
@@ -86,22 +99,38 @@ def get_whats_new(
 
     row = _get_row(db)
     audience = _get_audience(db)
-    is_admin = current_user.role == "admin"
-    visible = _content_visible_to(is_admin, audience)
-    if not row:
-        return {"content": "", "updated_at": None, "should_show": False, "audience": audience}
-    content = row.content or ""
+    visible = _content_visible_to(current_user.role == "admin", audience)
+    slides = _published_slides(db, row)
     should_show = (
         visible
-        and _has_real_text(content)
+        and bool(slides)
         and _user_should_see(db, current_user.id, row.updated_at)
     )
     return {
-        "content": content if visible else "",
-        "updated_at": row.updated_at.isoformat() if row.updated_at else None,
+        "slides": slides if visible else [],
+        "updated_at": row.updated_at.isoformat() if row and row.updated_at else None,
         "should_show": should_show,
         "audience": audience,
     }
+
+
+@router.get("/api/whats-new/images/{image_id}")
+def get_whats_new_image(
+    image_id: int,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+
+    visible = _content_visible_to(current_user.role == "admin", _get_audience(db))
+    in_message = image_id in image_ids_of(_published_slides(db, _get_row(db)))
+    image = db.get(models.WhatsNewImage, image_id) if visible and in_message else None
+    if image is None:
+        raise HTTPException(status_code=404, detail="Screenshot not found.")
+    return Response(
+        content=image.data,
+        media_type=image.mime_type,
+        headers={"Cache-Control": "private, max-age=86400"},
+    )
 
 
 @router.post("/api/whats-new/seen")
@@ -109,7 +138,7 @@ def mark_whats_new_seen(
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_user),
 ):
-    
+
     row = _get_row(db)
     if not row or row.updated_at is None:
         return {"detail": "Nothing to mark."}
@@ -133,6 +162,33 @@ def mark_whats_new_seen(
     return {"detail": "Marked as seen."}
 
 
+@router.post("/api/admin/whats-new/images", status_code=201)
+def upload_whats_new_image(
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(require_super_admin),
+):
+
+    data = file.file.read(MAX_IMAGE_BYTES + 1)
+    if len(data) > MAX_IMAGE_BYTES:
+        raise HTTPException(
+            status_code=413,
+            detail="Screenshot too large (max 2 MB). Crop it or save it as JPG, then try again.",
+        )
+    mime_type = detect_image_type(data)
+    if mime_type is None:
+        raise HTTPException(status_code=400, detail="Unsupported image. Use PNG, JPG or WebP.")
+    image = models.WhatsNewImage(
+        data=data,
+        mime_type=mime_type,
+        size_bytes=len(data),
+        created_by_id=current_user.id,
+    )
+    db.add(image)
+    db.commit()
+    return {"id": image.id}
+
+
 @router.put("/api/admin/whats-new")
 def update_whats_new(
     data: WhatsNewUpdate,
@@ -140,18 +196,38 @@ def update_whats_new(
     current_user: models.User = Depends(require_super_admin),
 ):
 
+    slides = [
+        {"title": s.title.strip(), "html": s.html, "image_id": s.image_id}
+        for s in data.slides
+    ]
+    if not any(slide_has_content(s) for s in slides):
+        slides = []
+    for number, slide in enumerate(slides, start=1):
+        if not slide_has_content(slide):
+            raise HTTPException(
+                status_code=400,
+                detail=f"Slide {number} is empty. Add a title, a screenshot or some text, or delete it.",
+            )
+    used_ids = image_ids_of(slides)
+    if existing_image_ids(db, used_ids) != used_ids:
+        raise HTTPException(
+            status_code=400,
+            detail="A screenshot is no longer on the server. Remove it from its slide, add it again and publish.",
+        )
+
+    content = serialize_slides(slides)
     row = _get_row(db)
     now = utc_now()
     if not row:
         row = models.SiteContent(
             key=WHATS_NEW_KEY,
             page="whats_new",
-            content=data.content,
+            content=content,
             updated_by_id=current_user.id,
         )
         db.add(row)
     else:
-        row.content = data.content
+        row.content = content
         row.updated_by_id = current_user.id
         row.updated_at = now
 
@@ -172,5 +248,6 @@ def update_whats_new(
             arow.content = data.audience
             arow.updated_by_id = current_user.id
 
+    delete_images_except(db, used_ids)
     db.commit()
     return {"detail": "What's New updated."}

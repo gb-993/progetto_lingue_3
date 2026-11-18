@@ -18,6 +18,7 @@ from services.question_alias import resolve_question
 from services.excel_import import import_excel, ImportReport
 from services.migration_progress import ProgressReporter, NULL_PROGRESS
 from services.recompute import recompute_language
+from services.whats_new_slides import delete_images_not_in_current_message
 
 
 @dataclass
@@ -87,6 +88,7 @@ _WIPE_TABLES_FK_SAFE = [
     "top_families",
     "glossary",
     "site_contents",
+    "whats_new_images",
 ]
 
 
@@ -329,6 +331,8 @@ def _restore_site_content(
                 updated_by_id=updated_by_id,
             ))
             inserted += 1
+    db.commit()
+    delete_images_not_in_current_message(db)
     db.commit()
     report.files_processed.append(name)
     report.by_file[name] = {"inserted": inserted, "updated": updated}

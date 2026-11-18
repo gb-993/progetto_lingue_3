@@ -15,11 +15,12 @@ import 'tinymce/plugins/table';
 import 'tinymce/plugins/code';
 import 'tinymce/plugins/autoresize';
 
-export default function InstructionsEditor({ initialValue, onReady }) {
+export default function InstructionsEditor({ initialValue, onReady, onChange, extraInit }) {
     return (
         <Editor
             licenseKey="gpl"
             onInit={(_, editor) => onReady?.(editor)}
+            onEditorChange={onChange}
             initialValue={initialValue}
             init={{
                 height: 600,
@@ -44,6 +45,7 @@ export default function InstructionsEditor({ initialValue, onReady }) {
                     'tablecellprops tablerowprops',
                 statusbar: true,
                 resize: true,
+                ...extraInit,
             }}
         />
     );
