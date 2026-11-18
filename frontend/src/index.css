@@ -2109,11 +2109,11 @@ details.help-info > div { padding: .35rem .5rem; border-left: 3px solid var(--bo
   top: 0;
   display: inline-flex;
   align-items: center;
-  gap: .3rem;
+  gap: .4rem;
   white-space: nowrap;
-  padding: .18rem .55rem;
+  padding: .28rem .75rem;
   border-radius: 999px;
-  font-size: .72rem;
+  font-size: 1rem;
   font-weight: 600;
   line-height: 1.2;
   background: var(--surface);
@@ -2122,8 +2122,8 @@ details.help-info > div { padding: .35rem .5rem; border-left: 3px solid var(--bo
   box-shadow: var(--shadow);
 }
 .param-radial__dot {
-  width: .6rem;
-  height: .6rem;
+  width: .8rem;
+  height: .8rem;
   border-radius: 50%;
   border: 1px solid;
 }
@@ -2131,10 +2131,10 @@ details.help-info > div { padding: .35rem .5rem; border-left: 3px solid var(--bo
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 15px;
-  height: 15px;
+  width: 21px;
+  height: 21px;
   border-radius: 50%;
-  font-size: .65rem;
+  font-size: .85rem;
   font-weight: 800;
 }
 .param-radial__icon.is-conflict { background: var(--brand); color: #fff; }
