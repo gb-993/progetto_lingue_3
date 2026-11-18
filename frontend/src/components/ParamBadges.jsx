@@ -1,5 +1,5 @@
-export default function ParamBadges({ hasAnswerConflict = false, needsReview = false }) {
-    if (!hasAnswerConflict && !needsReview) return null;
+export default function ParamBadges({ hasAnswerConflict = false, needsReview = false, hasInternalVariation = false }) {
+    if (!hasAnswerConflict && !needsReview && !hasInternalVariation) return null;
     return (
         <span className="param-badges">
             {hasAnswerConflict && (
@@ -16,6 +16,14 @@ export default function ParamBadges({ hasAnswerConflict = false, needsReview = f
                     title="A question was modified — re-check and re-save this parameter"
                 >
                     ✎
+                </span>
+            )}
+            {hasInternalVariation && (
+                <span
+                    className="badge-variation"
+                    title="Internal variation: an answer differs from another answer of this language (different speakers)"
+                >
+                    ≈
                 </span>
             )}
         </span>

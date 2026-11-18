@@ -316,7 +316,7 @@ export default function ParameterByLanguage() {
                             title={`${lang.name_full} · ${STATUS_LABELS[lang.status] || lang.status} · ${lang.answered}/${total} answered${lang.answer_conflict ? ' · ! a question and a stop question are both YES' : ''}`}
                         >
                             {lang.id}
-                            <ParamBadges hasAnswerConflict={!!lang.answer_conflict} />
+                            <ParamBadges hasAnswerConflict={!!lang.answer_conflict} hasInternalVariation={!!lang.internal_variation} />
                         </button>
                     ))}
                 </div>

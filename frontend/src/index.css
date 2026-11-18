@@ -1400,7 +1400,8 @@ details > summary::-webkit-details-marker { display:none; }
   margin-left: -6px;
 }
 .param-btn .badge-review,
-.param-btn .badge-conflict {
+.param-btn .badge-conflict,
+.param-btn .badge-variation {
   display: inline-flex; align-items: center; justify-content: center;
   width: 18px; height: 18px; border-radius: 50%;
   font-weight: 800; font-size: .8rem;
@@ -1413,8 +1414,12 @@ details > summary::-webkit-details-marker { display:none; }
   position: relative; z-index: 1;
   background: var(--brand); color: #fff;
 }
+.param-btn .badge-variation {
+  background: #7c3aed; color: #fff;
+}
 :root[data-theme="dark"] .param-btn .badge-review,
-:root[data-theme="dark"] .param-btn .badge-conflict {
+:root[data-theme="dark"] .param-btn .badge-conflict,
+:root[data-theme="dark"] .param-btn .badge-variation {
   border-color: var(--surface);
 }
 
@@ -2074,6 +2079,67 @@ details.help-info > div { padding: .35rem .5rem; border-left: 3px solid var(--bo
     box-shadow: 0 0 0 5px color-mix(in oklab, var(--focus) 45%, transparent);
   }
 }
+
+.param-radial {
+  position: fixed;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 60;
+}
+.param-radial__core {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  will-change: transform;
+}
+.param-radial__item {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  will-change: transform;
+}
+.param-radial__pill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  white-space: nowrap;
+  padding: .18rem .55rem;
+  border-radius: 999px;
+  font-size: .72rem;
+  font-weight: 600;
+  line-height: 1.2;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+}
+.param-radial__dot {
+  width: .6rem;
+  height: .6rem;
+  border-radius: 50%;
+  border: 1px solid;
+}
+.param-radial__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  font-size: .65rem;
+  font-weight: 800;
+}
+.param-radial__icon.is-conflict { background: var(--brand); color: #fff; }
+.param-radial__icon.is-review { background: var(--warn); color: #000; }
+.param-radial__icon.is-variation { background: #7c3aed; color: #fff; }
 
 /* variante larga, per id più lunghi */
 .param-nav--wide .param-btn {

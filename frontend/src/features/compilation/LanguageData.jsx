@@ -7,6 +7,8 @@ import useUnsavedChangesGuard from '../../utils/useUnsavedChangesGuard';
 import { readExampleClipboard, clearExampleClipboard } from '../../utils/exampleClipboard';
 import LegendPopover, { LegendGroup, LegendItem } from '../../components/LegendPopover';
 import ParamBadges from '../../components/ParamBadges';
+import ParamRadial from './ParamRadial';
+import useParamRadial from './useParamRadial';
 
 // Asse B (review): senza colori
 const STATUS_META = {
@@ -39,11 +41,11 @@ const COLOR_TITLE = {
     green: 'Green: every question is answered YES or NO',
 };
 
-function SampleSquare({ stateClass, hasAnswerConflict = false, needsReview = false }) {
+function SampleSquare({ stateClass, hasAnswerConflict = false, needsReview = false, hasInternalVariation = false }) {
     return (
         <span className={`param-btn ${stateClass}`} style={{ cursor: 'default', margin: '0.35rem 0.4rem 0.1rem 0' }}>
             ABC
-            <ParamBadges hasAnswerConflict={hasAnswerConflict} needsReview={needsReview} />
+            <ParamBadges hasAnswerConflict={hasAnswerConflict} needsReview={needsReview} hasInternalVariation={hasInternalVariation} />
         </span>
     );
 }
@@ -63,6 +65,9 @@ function WizardLegend() {
                 </LegendItem>
                 <LegendItem symbol={<SampleSquare stateClass="is-warning" needsReview />}>
                     A question was modified: re-check and save the block
+                </LegendItem>
+                <LegendItem symbol={<SampleSquare stateClass="is-complete" hasInternalVariation />}>
+                    Internal variation: an answer differs from another answer of this language (different speakers)
                 </LegendItem>
             </div>
         </LegendPopover>
@@ -84,6 +89,7 @@ export default function LanguageData() {
     const anyDirty = adminNoteDirty || blockDirty;
     const [overrideMenuOpen, setOverrideMenuOpen] = useState(false);
     const overrideMenuRef = useRef(null);
+    const radial = useParamRadial();
 
     const [searchTerm, setSearchTerm] = useState('');
     const [foundId, setFoundId] = useState(null);
@@ -417,6 +423,7 @@ export default function LanguageData() {
                     const stateClass = COLOR_CLASS[param.color] || 'is-empty';
                     const needsReview = !!param.needs_review;
                     const hasAnswerConflict = !!param.answer_conflict;
+                    const hasInternalVariation = !!param.internal_variation;
 
                     const isActive = idx === activeIndex;
 
@@ -431,14 +438,22 @@ export default function LanguageData() {
                                 setActiveIndex(idx);
                             }}
                             className={`param-btn ${stateClass}${isActive ? ' is-active' : ''}${param.id === foundId ? ' is-found' : ''}`}
-                            title={`${COLOR_TITLE[param.color] || ''} — ${answered}/${total} answered${hasAnswerConflict ? ' — ! a question and a stop question are both YES' : ''}${needsReview ? ' — ✎ a modified question needs re-check & re-save' : ''}`}
+                            aria-label={`${param.id}: ${COLOR_TITLE[param.color] || ''} — ${answered}/${total} answered${hasAnswerConflict ? ' — ! a question and a stop question are both YES' : ''}${needsReview ? ' — ✎ a modified question needs re-check & re-save' : ''}${hasInternalVariation ? ' — ≈ internal variation' : ''}`}
+                            onPointerEnter={(e) => { if (e.pointerType !== 'touch') radial.show(param.id, e.currentTarget); }}
+                            onPointerLeave={(e) => { if (e.pointerType !== 'touch') radial.hide(); }}
+                            onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) radial.show(param.id, e.currentTarget, true); }}
+                            onBlur={radial.hide}
                         >
                             {param.id}
-                            <ParamBadges hasAnswerConflict={hasAnswerConflict} needsReview={needsReview} />
+                            <ParamBadges hasAnswerConflict={hasAnswerConflict} needsReview={needsReview} hasInternalVariation={hasInternalVariation} />
                         </button>
                     );
                 })}
             </div>
+            <ParamRadial
+                square={radial.target}
+                param={radial.target && parameters.find((p) => p.id === radial.target.key)}
+            />
 
             {currentParam && (
                 <ParameterBlock
