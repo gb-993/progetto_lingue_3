@@ -284,6 +284,17 @@ class LanguageParameterStatus(Base):
 
     __table_args__ = (UniqueConstraint('language_id', 'parameter_id', name='uq_lang_param_status'),)
 
+
+class ModifiedQuestionMark(Base):
+    __tablename__ = "modified_question_marks"
+    id = Column(Integer, primary_key=True)
+    language_id = Column(String(10), ForeignKey("languages.id", onupdate="CASCADE", ondelete="CASCADE"), nullable=False)
+    question_id = Column(String(40), ForeignKey("questions.id", onupdate="CASCADE", ondelete="CASCADE"), nullable=False, index=True)
+    created_at = Column(DateTime, default=utc_now, nullable=False)
+
+    __table_args__ = (UniqueConstraint('language_id', 'question_id', name='uq_modified_question_mark'),)
+
+
 class Question(Base):
     __tablename__ = "questions"
     id = Column(String(40), primary_key=True)

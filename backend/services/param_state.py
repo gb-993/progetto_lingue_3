@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Dict, Iterable, List, Tuple
 
-from sqlalchemy import case, func
+from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
 import models
@@ -171,7 +171,7 @@ def compute_language_completion(
     return result
 
 
-def flag_parameter_needs_review(db: Session, param_id: str) -> None:
+def flag_parameter_needs_review(db: Session, param_id: str, modified_question_id: str | None = None) -> None:
     """Segna needs_review sulle lingue che hanno già risposto. Non committa."""
     question_ids = [row[0] for row in db.query(models.Question.id).filter(
         models.Question.parameter_id == param_id
@@ -200,3 +200,33 @@ def flag_parameter_needs_review(db: Session, param_id: str) -> None:
             ))
         else:
             status.needs_review = True
+
+    if modified_question_id is None:
+        return
+    already_marked = {row[0] for row in db.query(models.ModifiedQuestionMark.language_id).filter(
+        models.ModifiedQuestionMark.question_id == modified_question_id,
+        models.ModifiedQuestionMark.language_id.in_(lang_ids),
+    ).all()}
+    for language_id in lang_ids:
+        if language_id not in already_marked:
+            db.add(models.ModifiedQuestionMark(language_id=language_id, question_id=modified_question_id))
+
+
+def clear_needs_review(db: Session, status: models.LanguageParameterStatus) -> None:
+    status.needs_review = False
+    question_ids = select(models.Question.id).where(models.Question.parameter_id == status.parameter_id)
+    db.query(models.ModifiedQuestionMark).filter(
+        models.ModifiedQuestionMark.language_id == status.language_id,
+        models.ModifiedQuestionMark.question_id.in_(question_ids),
+    ).delete(synchronize_session=False)
+
+
+def modified_question_ids(db: Session, language_ids: Iterable[str], question_ids: Iterable[str]) -> set[Tuple[str, str]]:
+    """Coppie (lingua, question) col segno ✎."""
+    language_ids, question_ids = list(language_ids), list(question_ids)
+    if not language_ids or not question_ids:
+        return set()
+    return set(db.query(models.ModifiedQuestionMark.language_id, models.ModifiedQuestionMark.question_id).filter(
+        models.ModifiedQuestionMark.language_id.in_(language_ids),
+        models.ModifiedQuestionMark.question_id.in_(question_ids),
+    ).all())

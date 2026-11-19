@@ -17,7 +17,7 @@ from services.recompute import recompute_parameter_for_all_languages
 from services.versioning import record_version
 from services.pdf_export import build_parameter_pdf, build_all_parameters_pdf, build_parameter_changelog_pdf
 from services.excel_export import build_parameter_data_matrix_workbook
-from services.param_state import compute_colors, example_has_text_sql
+from services.param_state import compute_colors, example_has_text_sql, modified_question_ids
 from services.cell_notices import cell_notices, jump_targets
 
 import re as _re
@@ -715,6 +715,8 @@ def get_parameter_by_language(
         )
     }
 
+    marks = modified_question_ids(db, needs_review_lang_ids, active_qids)
+
     def question_summaries(language_id: str) -> list[dict]:
         empty = {"response": "", "valid_examples": 0, "fake_examples": 0, "internal_variation": False}
         return [
@@ -739,7 +741,10 @@ def get_parameter_by_language(
             "answered": answered_map.get(l.id, 0),
             "with_response": with_response_map.get(l.id, 0),
             "color": color,
-            "notices": cell_notices(questions, color, l.id in conflict_lang_ids, l.id in needs_review_lang_ids),
+            "notices": cell_notices(
+                questions, color, l.id in conflict_lang_ids, l.id in needs_review_lang_ids,
+                {qid for lid, qid in marks if lid == l.id},
+            ),
             "targets": jump_targets(questions),
         }
 

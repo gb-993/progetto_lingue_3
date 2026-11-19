@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import AsyncSelect from 'react-select/async';
 import api from '../../api';
 import useExampleClipboard from '../../utils/exampleClipboard';
+import { NOTICE_KINDS } from '../../components/notices';
 
 const reactSelectStyles = {
     control: (base, state) => ({
@@ -61,7 +62,7 @@ const formatExampleOption = (example) => {
     };
 };
 
-export default function QuestionRow({ question, value, onChange, isReadOnly, currentLangId, isHighlighted, isAdmin = false, saveCount = 0 }) {
+export default function QuestionRow({ question, value, onChange, isReadOnly, currentLangId, isHighlighted, isAdmin = false, saveCount = 0, notices = [] }) {
     const [localError, setLocalError] = useState('');
 
     const [removed, setRemoved] = useState({ saveCount, items: [] });
@@ -252,7 +253,19 @@ export default function QuestionRow({ question, value, onChange, isReadOnly, cur
 
             <div className="q-head" style={{ display: 'grid', gridTemplateColumns: '1fr auto', columnGap: '1rem', borderLeft: '3px solid var(--brand)', paddingLeft: '0.85rem', marginBottom: 'var(--form-col-gap, 1.5rem)' }}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-                    <strong className="q-id" style={{ color: 'var(--brand)', fontSize: '1.1rem' }}>{question.id}</strong>
+                    <strong className="q-id" style={{ color: 'var(--brand)', fontSize: '1.1rem', display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
+                        {question.id}
+                        {notices.map((notice) => (
+                            <span
+                                key={notice.kind}
+                                className={`question-notice notice-icon ${NOTICE_KINDS[notice.kind].className}`}
+                                title={NOTICE_KINDS[notice.kind].onQuestion}
+                                aria-label={NOTICE_KINDS[notice.kind].onQuestion}
+                            >
+                                {NOTICE_KINDS[notice.kind].icon}
+                            </span>
+                        ))}
+                    </strong>
                     <div className="q-text" style={{ fontSize: '1.05rem', fontWeight: 600 }}>{question.text}</div>
                 </div>
                 {question.help_info && (

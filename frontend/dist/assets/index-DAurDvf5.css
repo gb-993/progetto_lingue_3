@@ -1412,6 +1412,11 @@ details > summary::-webkit-details-marker { display:none; }
 .notice-icon.is-conflict { background: var(--brand); color: #fff; }
 .notice-icon.is-review { background: var(--warn); color: #000; }
 .notice-icon.is-variation { background: #7c3aed; color: #fff; }
+.question-notice {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 20px; height: 20px; border-radius: 50%;
+  font-weight: 800; font-size: .8rem;
+}
 
 /* Tooltip More info */
 details.help-info { margin: .35rem 0 .5rem; }

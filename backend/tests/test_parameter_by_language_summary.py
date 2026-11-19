@@ -64,7 +64,7 @@ def test_examples_are_counted_without_blank_ones_and_fakes_apart(db_session, adm
     lang = language(db_session, admin)
 
     assert lang["color"] == "yellow"
-    assert lang["notices"] == [{"kind": "fake", "question_id": "P1_A", "count": 1}]
+    assert lang["notices"] == [{"kind": "fake", "question_id": "P1_A", "question_ids": ["P1_A"], "count": 1}]
 
 
 def test_internal_variation_is_per_language(db_session, admin):
@@ -73,7 +73,7 @@ def test_internal_variation_is_per_language(db_session, admin):
 
     variation = [n for n in language(db_session, admin)["notices"] if n["kind"] == "variation"]
 
-    assert variation == [{"kind": "variation", "question_id": "P1_B", "count": 1}]
+    assert variation == [{"kind": "variation", "question_id": "P1_B", "question_ids": ["P1_B"], "count": 1}]
     assert "variation" not in kinds(language(db_session, admin, "FRA"))
 
 

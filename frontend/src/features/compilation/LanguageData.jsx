@@ -479,6 +479,7 @@ export default function LanguageData() {
                 <ParameterBlock
                     key={currentParam.id}
                     parameter={currentParam}
+                    notices={currentParam.notices}
                     focusRequest={focusRequest}
                     langId={language.id}
                     isReadOnly={isReadOnly}

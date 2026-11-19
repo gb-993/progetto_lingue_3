@@ -27,17 +27,21 @@ def _notice(kind: str, questions: list[dict], count: int | None = None) -> dict:
     return {
         "kind": kind,
         "question_id": questions[0]["id"] if questions else None,
+        "question_ids": [q["id"] for q in questions],
         "count": len(questions) if count is None else count,
     }
 
 
-def cell_notices(questions: list[dict], color: str, answer_conflict: bool, needs_review: bool) -> list[dict]:
+def cell_notices(
+    questions: list[dict], color: str, answer_conflict: bool, needs_review: bool,
+    modified_question_ids: set[str] = frozenset(),
+) -> list[dict]:
     """Notifiche ordinate per priorità; question_id = la domanda a cui portare."""
     found = []
     if answer_conflict:
         found.append(_notice(CONFLICT, [q for q in questions if q["is_stop_question"] and q["response"] == "yes"]))
     if needs_review:
-        found.append({"kind": REVIEW, "question_id": None, "count": 1})
+        found.append(_notice(REVIEW, [q for q in questions if q["id"] in modified_question_ids]))
     if color == "yellow":
         missing = [q for q in questions if q["response"] == "missing"]
         few_examples = [q for q in questions if q["response"] == "yes" and q["valid_examples"] < 2]

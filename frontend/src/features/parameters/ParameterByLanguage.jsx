@@ -389,6 +389,7 @@ export default function ParameterByLanguage() {
                             <ParameterBlock
                                 key={`${selectedId}-${block.parameter.id}`}
                                 parameter={block.parameter}
+                                notices={languages.find((lang) => lang.id === selectedId)?.notices}
                                 focusRequest={focusRequest}
                                 langId={selectedId}
                                 isReadOnly={false}

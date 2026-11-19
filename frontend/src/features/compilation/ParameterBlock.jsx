@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import api from '../../api';
 import QuestionRow from './QuestionRow';
+import { questionNotices } from '../../components/notices';
 import usePresence from '../../utils/usePresence';
 
 const buildInitialAnswers = (parameter) => {
@@ -34,7 +35,7 @@ const stableStringify = (value) => JSON.stringify(value, (key, val) => {
 
 export default function ParameterBlock({
     parameter, langId, onSaved, isReadOnly, focusRequest = null,
-    isAdmin = false, onAdminNoteDirtyChange, onBlockDirtyChange,
+    isAdmin = false, onAdminNoteDirtyChange, onBlockDirtyChange, notices = [],
 }) {
     const [isSaving, setIsSaving] = useState(false);
     const [saveCount, setSaveCount] = useState(0);
@@ -255,6 +256,7 @@ export default function ParameterBlock({
                         isHighlighted={highlightedQuestionId === question.id}
                         isAdmin={isAdmin}
                         saveCount={saveCount}
+                        notices={questionNotices(notices, question.id)}
                     />
                 ))}
             </div>

@@ -143,7 +143,7 @@ def test_compilation_marks_the_parameter_and_the_answer(db_session, admin):
     param = compilation_param(db_session, admin)
     answers = {q["id"]: q["answer"] for q in param["questions"]}
 
-    assert {"kind": "variation", "question_id": "P1_Q1", "count": 1} in param["notices"]
+    assert {"kind": "variation", "question_id": "P1_Q1", "question_ids": ["P1_Q1"], "count": 1} in param["notices"]
     assert answers["P1_Q1"]["internal_variation"] is True
     assert answers["P1_Q2"] is None
 

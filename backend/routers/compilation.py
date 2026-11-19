@@ -14,7 +14,7 @@ from services.dag_eval import formula_problems, run_dag_for_language
 from services.param_consolidate import recompute_and_persist_language_parameter
 from services.recompute import recompute_language
 from services.versioning import record_version, serialize_entity
-from services.param_state import param_color, language_completion_from_colors
+from services.param_state import param_color, language_completion_from_colors, clear_needs_review, modified_question_ids
 from services.cell_notices import cell_notices, jump_targets, summarize_answer
 
 logger = logging.getLogger(__name__)
@@ -169,6 +169,7 @@ def get_language_compilation_data(lang_id: str, db: Session = Depends(get_db), c
     needs_review_dict = {s.parameter_id: bool(s.needs_review) for s in statuses}
     is_admin = current_user.role == "admin"
     admin_note_dict = {s.parameter_id: (s.admin_note or "") for s in statuses} if is_admin else {}
+    marked_qids = {qid for _, qid in modified_question_ids(db, [language.id], [q.id for p in parameters for q in p.questions])}
     answer_conflict_by_pid = {
         parameter_id: bool(warning_orig)
         for parameter_id, warning_orig in db.query(
@@ -259,6 +260,7 @@ def get_language_compilation_data(lang_id: str, db: Session = Depends(get_db), c
             "color": color,
             "notices": cell_notices(
                 question_summaries, color, answer_conflict_by_pid.get(p.id, False), needs_review_dict.get(p.id, False),
+                marked_qids,
             ),
             "targets": jump_targets(question_summaries),
             "last_modified": block_last_modified.isoformat() if block_last_modified else None,
@@ -445,7 +447,7 @@ def save_parameter_block(lang_id: str, param_id: str, payload: ParameterBlockSav
     if not status_entry:
         status_entry = models.LanguageParameterStatus(language_id=language.id, parameter_id=param_id)
         db.add(status_entry)
-    status_entry.needs_review = False
+    clear_needs_review(db, status_entry)
     if current_user.role == "admin" and payload.admin_note is not None:
         note = payload.admin_note.strip()
         status_entry.admin_note = note or None

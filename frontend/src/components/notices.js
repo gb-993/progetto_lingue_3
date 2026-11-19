@@ -12,8 +12,9 @@ export const NOTICE_KINDS = {
     review: {
         icon: '✎',
         className: 'is-review',
-        label: () => 'Question modified',
+        label: (count) => (count > 1 ? `${count} questions modified` : 'Question modified'),
         legend: 'A question was modified: re-check and save the block',
+        onQuestion: 'This question was modified: re-check it and save the block',
         legendSquare: 'is-warning',
         aria: '✎ a modified question needs re-check & re-save',
         explainsYellow: true,
@@ -43,6 +44,9 @@ export const NOTICE_KINDS = {
 const kindOf = (notice) => NOTICE_KINDS[notice.kind];
 
 export const isBadge = (notice) => !!kindOf(notice)?.icon;
+
+export const questionNotices = (notices = [], questionId) =>
+    notices.filter((notice) => kindOf(notice)?.onQuestion && (notice.question_ids || []).includes(questionId));
 
 export const BADGE_KINDS = Object.keys(NOTICE_KINDS).filter((kind) => NOTICE_KINDS[kind].icon);
 

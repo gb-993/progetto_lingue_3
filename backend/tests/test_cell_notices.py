@@ -18,10 +18,10 @@ def test_counts_are_questions_except_fake_which_counts_examples():
     notices = cell_notices(questions, "yellow", answer_conflict=False, needs_review=False)
 
     assert notices == [
-        {"kind": "missing", "question_id": "A", "count": 2},
-        {"kind": "few-examples", "question_id": "C", "count": 2},
-        {"kind": "fake", "question_id": "C", "count": 3},
-        {"kind": "variation", "question_id": "E", "count": 1},
+        {"kind": "missing", "question_id": "A", "question_ids": ["A", "B"], "count": 2},
+        {"kind": "few-examples", "question_id": "C", "question_ids": ["C", "D"], "count": 2},
+        {"kind": "fake", "question_id": "C", "question_ids": ["C", "D"], "count": 3},
+        {"kind": "variation", "question_id": "E", "question_ids": ["E"], "count": 1},
     ]
 
 
@@ -38,7 +38,25 @@ def test_conflict_and_review_come_first():
 def test_conflict_without_a_stop_question_at_yes_has_no_target():
     notices = cell_notices([q("A", "yes", valid=2)], "green", answer_conflict=True, needs_review=False)
 
-    assert notices == [{"kind": "conflict", "question_id": None, "count": 0}]
+    assert notices == [{"kind": "conflict", "question_id": None, "question_ids": [], "count": 0}]
+
+
+def test_review_points_to_the_modified_questions_in_order():
+    questions = [q("A", "no"), q("B", "no"), q("C", "no")]
+
+    notices = cell_notices(questions, "yellow", False, True, modified_question_ids={"C", "A", "OTHER"})
+
+    assert notices == [{"kind": "review", "question_id": "A", "question_ids": ["A", "C"], "count": 2}]
+
+
+def test_review_without_known_questions_has_no_target():
+    notices = cell_notices([q("A", "no")], "yellow", False, True)
+
+    assert notices == [{"kind": "review", "question_id": None, "question_ids": [], "count": 0}]
+
+
+def test_marks_without_the_flag_show_nothing():
+    assert cell_notices([q("A", "no")], "green", False, False, modified_question_ids={"A"}) == []
 
 
 def test_yellow_reasons_appear_only_on_yellow():
