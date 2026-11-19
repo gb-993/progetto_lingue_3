@@ -23,7 +23,7 @@ Practical guide to using the **PCM-Hub** website (`hub.parametricomparison.unimo
 11. [ADMIN ONLY — Taxonomy](#11-admin-only--taxonomy)
 12. [ADMIN ONLY — Accounts](#12-admin-only--accounts)
 13. [ADMIN ONLY — Table A](#13-admin-only--table-a)
-14. [ADMIN ONLY — Filters (Queries Q1–Q10)](#14-admin-only--filters-queries-q1q10)
+14. [ADMIN ONLY — Filters (Queries Q1–Q13)](#14-admin-only--filters-queries-q1q13)
 15. [ADMIN ONLY — History & Backups, Migration, Backup Restore, Import Excel, Recompute, Legal Documents](#15-admin-only--history-backups-import-recompute)
 16. [Common errors and what to do](#16-common-errors-and-what-to-do)
 17. [Quick interface glossary](#17-quick-interface-glossary)
@@ -50,7 +50,7 @@ This makes it possible to study phylogenetic relationships, divergences and conv
 |---|---|
 | **Public** (visitor, not logged in) | sees only the home page with the interactive map and the How to cite page |
 | **User** (assigned linguist) | compiles their assigned languages, accesses glossary, instructions, language list, personal dashboard |
-| **Admin** | everything a User does, plus: parameters/questions/motivations/taxonomy management, account creation, TableA, queries Q1-Q10, history/backup, migration, recompute |
+| **Admin** | everything a User does, plus: parameters/questions/motivations/taxonomy management, account creation, TableA, queries Q1-Q13, history/backup, migration, recompute |
 
 ---
 
@@ -405,7 +405,7 @@ The **Examples** block appears: here you must enter **at least 2 linguistic exam
 Useful buttons:
 
 - **+ Add another example**: adds a fresh empty card for a new example.
-- **Remove**: deletes an example.
+- **Remove**: deletes an example. Until you save, an **Undo** bar under the examples lets you put it back.
 - **Copy**: copies the example to the **internal clipboard** (see below).
 - **+ Import example from another answer...**: a search through the examples already written for other questions/languages. Find the example (by text / translation / gloss), click it, and it gets **copied as a new example** in this question. **The imported example is an independent copy**: you can edit it freely without affecting the original.
 
@@ -709,7 +709,7 @@ After choosing filters, click **Apply** (or equivalent) to recompute the matrix.
 
 ### Search
 
-Above the matrix there is a **text search** box that filters the visible rows (parameters or questions) instantly as you type, on top of the filters you applied above. Handy to jump to a specific parameter/question ID or label without changing the active filters. Clearing the box — or switching between Params and Questions mode — resets the search.
+Above the matrix there is a **text search** box that filters the visible rows (parameters or questions) instantly as you type, on top of the filters you applied above. Handy to jump to a specific parameter/question ID or label without changing the active filters. Clearing the box — or switching between Params and Questions mode — resets the search. To show a precise set of rows, separate the IDs with commas (e.g. `FGP, POA`): each piece must then match an ID exactly.
 
 ---
 
@@ -736,13 +736,13 @@ Beyond filters, **each table row** has a checkbox: lets you further restrict the
 
 ---
 
-## 14. ADMIN ONLY — Filters (Queries Q1–Q11)
+## 14. ADMIN ONLY — Filters (Queries Q1–Q13)
 
 Page: **Sidebar > Filters** (`/queries`).
 
-![Filters & Queries page: on the left the Queries Configuration menu with the 11 queries listed, on the right the execution area for the selected query](img/manuale/queries.png)
+![Filters & Queries page: on the left the Queries Configuration menu with the 13 queries listed, on the right the execution area for the selected query](img/manuale/queries.png)
 
-11 predefined views to query the database in a focused way. Menu on the left (collapsible), main area on the right.
+13 predefined views to query the database in a focused way. Menu on the left (collapsible), main area on the right.
 
 | Query | Question |
 |---|---|
@@ -757,6 +757,8 @@ Page: **Sidebar > Filters** (`/queries`).
 | **Q9** | Question with answer NO (per language) |
 | **Q10** | Show answers and examples (per question) |
 | **Q11** | Question without an answer (per language) |
+| **Q12** | Question with answer UNSURE (per language) |
+| **Q13** | Question with answer MISSING (per language) |
 
 ### Q3 — the richest
 

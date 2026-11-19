@@ -33,6 +33,18 @@ async function readBlobError(err, fallback) {
 const sectionTitleStyle = { fontSize: '0.8rem', fontWeight: 900, color: 'var(--text)', textTransform: 'uppercase', marginBottom: 'var(--form-field-mb, 1rem)', borderBottom: '1px solid var(--border)', display: 'block', paddingBottom: '0.25rem' };
 const toSelectOptions = (values) => (values || []).map(value => ({ value, label: value }));
 
+const cellColor = (value) => {
+    if (value === '+' || value === 'YES') return 'var(--ok)';
+    if (value === '-' || value === 'NO') return 'var(--brand)';
+    return 'inherit';
+};
+
+const rowMatchesSearch = (item, query) => {
+    if (!query.includes(',')) return searchMatches(item, query);
+    const wantedIds = query.split(',').map(piece => piece.trim().toLowerCase()).filter(Boolean);
+    return wantedIds.length === 0 || wantedIds.includes((item.id || '').toLowerCase());
+};
+
 export default function TableA() {
     const [view, setView] = usePersistentState('tablea:view', 'params');
 
@@ -166,7 +178,7 @@ export default function TableA() {
     };
 
     const filteredRows = useMemo(
-        () => matrixData.rows.filter(row => searchMatches(row.item, search)),
+        () => matrixData.rows.filter(row => rowMatchesSearch(row.item, search)),
         [matrixData.rows, search]
     );
 
@@ -662,6 +674,7 @@ export default function TableA() {
                     <input
                         type="search"
                         placeholder={view === 'params' ? 'Search ID, name, conditions...' : 'Search Q.ID, text, parameter...'}
+                        title="Separate IDs with commas to show exactly those rows (e.g. FGP, POA)"
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
                         style={{ flex: '0 1 300px', minWidth: '160px', padding: '0.4rem 0.6rem', fontSize: '0.8rem', border: '1px solid var(--border)', borderRadius: '4px', background: 'var(--surface)', color: 'var(--text)' }}
@@ -739,7 +752,7 @@ export default function TableA() {
                                             }
                                         >
                                             {cell.val ? (
-                                                <Link to={`/languages/${cell.lang_id}/data#${view === 'questions' ? 'q_' : ''}${row.item.id}`} style={{ textDecoration: 'none', color: cell.val === '-' ? 'var(--brand)' : cell.val === '+' ? 'var(--ok)' : 'inherit' }}>
+                                                <Link to={`/languages/${cell.lang_id}/data#${view === 'questions' ? 'q_' : ''}${row.item.id}`} style={{ textDecoration: 'none', color: cellColor(cell.val) }}>
                                                     {(cell.val === '0' && cell.init === '+') ? '0+' : cell.val}
                                                 </Link>
                                             ) : (

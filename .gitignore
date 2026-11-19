@@ -49,3 +49,5 @@ backend/legal_documents_local/
 
 # note di lavoro personali
 DEV-NOTES.md
+
+backend/tests/REGOLE.md

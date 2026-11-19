@@ -88,6 +88,9 @@ def query_2_distribution(param_id: str, db: Session = Depends(get_db)):
         if val == "+": plus.append(item)
         elif val == "-": minus.append(item)
 
+    for languages in (plus, minus, zero):
+        languages.sort(key=lambda item: ((item["name"] or "").lower(), item["id"].lower()))
+
     return {"parameter": {"id": param.id, "name": param.name}, "plus": plus, "minus": minus, "zero": zero}
 
 

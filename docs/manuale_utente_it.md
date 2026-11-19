@@ -23,7 +23,7 @@ Guida pratica all'uso del sito **PCM-Hub** (`hub.parametricomparison.unimore.it`
 11. [SOLO ADMIN — Taxonomy](#11-solo-admin--taxonomy)
 12. [SOLO ADMIN — Accounts](#12-solo-admin--accounts)
 13. [SOLO ADMIN — Table A](#13-solo-admin--table-a)
-14. [SOLO ADMIN — Filters (Queries Q1–Q10)](#14-solo-admin--filters-queries-q1q10)
+14. [SOLO ADMIN — Filters (Queries Q1–Q13)](#14-solo-admin--filters-queries-q1q13)
 15. [SOLO ADMIN — History & Backups, Migration, Backup Restore, Import Excel, Recompute, Legal Documents](#15-solo-admin--history-backups-import-recompute)
 16. [Errori comuni e cosa fare](#16-errori-comuni-e-cosa-fare)
 17. [Glossario rapido di interfaccia](#17-glossario-rapido-di-interfaccia)
@@ -50,7 +50,7 @@ Tutto questo permette di studiare relazioni filogenetiche, divergenze e converge
 |---|---|
 | **Public** (visitatore non loggato) | vede solo la home con la mappa interattiva e la pagina How to cite |
 | **User** (linguista assegnatario) | compila le lingue che gli sono state assegnate, vede glossario, istruzioni, lista lingue, dashboard personale |
-| **Admin** | tutto quello che fa lo User, più: gestione parametri/domande/motivazioni/tassonomia, creazione account, TableA, query Q1-Q10, history/backup, migration, recompute |
+| **Admin** | tutto quello che fa lo User, più: gestione parametri/domande/motivazioni/tassonomia, creazione account, TableA, query Q1-Q13, history/backup, migration, recompute |
 
 ---
 
@@ -405,7 +405,7 @@ Compare il blocco **Examples**: qui devi inserire **almeno 2 esempi linguistici*
 Pulsanti utili:
 
 - **+ Add another example**: aggiunge una card vuota per un nuovo esempio.
-- **Remove**: cancella un esempio.
+- **Remove**: cancella un esempio. Finché non salvi, una barra **Undo** sotto gli esempi permette di rimetterlo.
 - **Copy**: copia l'esempio nella **clipboard interna del sito** (vedi sotto).
 - **+ Import example from another answer...**: una ricerca tra gli esempi già scritti per altre domande/lingue. Trova l'esempio cercato (per testo / traduzione / gloss), cliccalo, e viene **copiato come nuovo esempio** in questa domanda. **L'esempio importato è una copia indipendente**: puoi modificarlo liberamente senza toccare l'originale.
 
@@ -709,7 +709,7 @@ Dopo aver scelto i filtri, clicca **Apply** (o equivalente) per ricalcolare la m
 
 ### Search
 
-Sopra la matrice c'è una casella di **ricerca testuale** che filtra le righe visibili (parametri o domande) all'istante mentre digiti, in aggiunta ai filtri che hai applicato sopra. Comoda per saltare a un ID o a un'etichetta di parametro/domanda senza toccare i filtri attivi. Svuotando la casella — o passando tra modalità Params e Questions — la ricerca si azzera.
+Sopra la matrice c'è una casella di **ricerca testuale** che filtra le righe visibili (parametri o domande) all'istante mentre digiti, in aggiunta ai filtri che hai applicato sopra. Comoda per saltare a un ID o a un'etichetta di parametro/domanda senza toccare i filtri attivi. Svuotando la casella — o passando tra modalità Params e Questions — la ricerca si azzera. Per vedere un insieme preciso di righe, separa gli ID con la virgola (es. `FGP, POA`): ogni pezzo deve allora corrispondere esattamente a un ID.
 
 ---
 
@@ -736,13 +736,13 @@ Dropdown **Download / Analysis ▾** in alto:
 
 ---
 
-## 14. SOLO ADMIN — Filters (Queries Q1–Q11)
+## 14. SOLO ADMIN — Filters (Queries Q1–Q13)
 
 Pagina: **Sidebar > Filters** (`/queries`).
 
-![Pagina Filters & Queries: a sinistra il menu Queries Configuration con le 11 query elencate, a destra l'area di esecuzione della query selezionata](img/manuale/queries.png)
+![Pagina Filters & Queries: a sinistra il menu Queries Configuration con le 13 query elencate, a destra l'area di esecuzione della query selezionata](img/manuale/queries.png)
 
-11 viste predefinite per interrogare il database in modo mirato. Menu a sinistra (collassabile), area principale a destra.
+13 viste predefinite per interrogare il database in modo mirato. Menu a sinistra (collassabile), area principale a destra.
 
 | Query | Domanda |
 |---|---|
@@ -757,6 +757,8 @@ Pagina: **Sidebar > Filters** (`/queries`).
 | **Q9** | Question with answer NO (per language) |
 | **Q10** | Show answers and examples (per question) |
 | **Q11** | Question without an answer (per language) |
+| **Q12** | Question with answer UNSURE (per language) |
+| **Q13** | Question with answer MISSING (per language) |
 
 ### Q3 — la più ricca
 

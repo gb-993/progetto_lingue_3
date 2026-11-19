@@ -183,7 +183,7 @@ def build_parameter_pdf(parameter, questions) -> bytes:
     long_text("Short Description:", parameter.short_description)
     long_text("Long Description:", parameter.long_description)
 
-    section_title("Logic & Conditions")
+    section_title("Dependency conditions")
     line("Implicational Condition(s):", parameter.implicational_condition or "-")
     long_text(
         "Explication of the Implicational Condition(s):",
@@ -345,7 +345,7 @@ def build_all_parameters_pdf(parameters: Iterable[Any], questions_by_param_id: d
         long_text("Short description:", p.short_description)
         long_text("Long description:", p.long_description)
 
-        section_title("Logic & Conditions")
+        section_title("Dependency conditions")
         line("Implicational condition(s):", p.implicational_condition or "-")
         long_text(
             "Explication of the implicational condition(s):",

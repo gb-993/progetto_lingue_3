@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import {
     GitBranch, Globe, HelpCircle, GitCompare, ThumbsUp, ThumbsDown,
     MessageSquare, MinusCircle, PanelLeftClose, PanelLeftOpen,
+    CircleDashed, CircleOff,
 } from 'lucide-react';
 import Select from 'react-select';
 import api from '../../api';
@@ -22,9 +23,18 @@ const QUERY_TABS = [
     { id: 'q7', label: 'Comparable parameters (per pair of languages)',            Icon: GitCompare },
     { id: 'q8', label: 'Question with answer YES (per language)',                  Icon: ThumbsUp },
     { id: 'q9', label: 'Question with answer NO (per language)',                   Icon: ThumbsDown },
+    { id: 'q12', label: 'Question with answer UNSURE (per language)',              Icon: CircleDashed },
+    { id: 'q13', label: 'Question with answer MISSING (per language)',             Icon: CircleOff },
     { id: 'q11', label: 'Question without an answer (per language)',               Icon: MinusCircle },
     { id: 'q10', label: 'Show answers and examples (per question)',                Icon: MessageSquare },
 ];
+
+const ANSWER_TABS = {
+    q8:  { label: 'YES',     color: 'var(--ok)' },
+    q9:  { label: 'NO',      color: 'var(--brand)' },
+    q12: { label: 'UNSURE',  color: '#a16207' },
+    q13: { label: 'MISSING', color: '#a16207' },
+};
 
 export default function QueriesDashboard() {
     const [activeTab, setActiveTab] = usePersistentState('queries:activeTab', 'q1');
@@ -140,6 +150,8 @@ export default function QueriesDashboard() {
             else if (tab === 'q7') res = await api.get(`/api/queries/q7?lang_a=${langId}&lang_b=${langIdB}`);
             else if (tab === 'q8') res = await api.get(`/api/queries/q89?lang_id=${langId}&response_text=yes`);
             else if (tab === 'q9') res = await api.get(`/api/queries/q89?lang_id=${langId}&response_text=no`);
+            else if (tab === 'q12') res = await api.get(`/api/queries/q89?lang_id=${langId}&response_text=unsure`);
+            else if (tab === 'q13') res = await api.get(`/api/queries/q89?lang_id=${langId}&response_text=missing`);
             else if (tab === 'q11') res = await api.get(`/api/queries/q11?lang_id=${langId}`);
             else if (tab === 'q10') res = await api.get(`/api/queries/by-question?q_id=${encodeURIComponent(questionId)}`);
 
@@ -156,7 +168,7 @@ export default function QueriesDashboard() {
     /* eslint-disable react-hooks/set-state-in-effect */
     useEffect(() => {
         const needsParam = ['q1', 'q2', 'q3'].includes(activeTab);
-        const needsLang = ['q3', 'q4', 'q5', 'q6', 'q7', 'q8', 'q9', 'q11'].includes(activeTab);
+        const needsLang = ['q3', 'q4', 'q5', 'q6', 'q7', 'q8', 'q9', 'q12', 'q13', 'q11'].includes(activeTab);
         const needsLangB = activeTab === 'q7';
         const needsQuestion = activeTab === 'q10';
 
@@ -175,7 +187,7 @@ export default function QueriesDashboard() {
 
     const renderForm = () => {
         const needsParam = ['q1', 'q2', 'q3'].includes(activeTab);
-        const needsLang = ['q3', 'q4', 'q5', 'q6', 'q7', 'q8', 'q9', 'q11'].includes(activeTab);
+        const needsLang = ['q3', 'q4', 'q5', 'q6', 'q7', 'q8', 'q9', 'q12', 'q13', 'q11'].includes(activeTab);
         const needsLangB = ['q7'].includes(activeTab);
         const needsQuestion = activeTab === 'q10';
 
@@ -517,15 +529,15 @@ export default function QueriesDashboard() {
                                 <ByQuestionTable result={results} />
                             )}
 
-                            {/* Q8, Q9, Q11: Questions with YES / NO / unanswered */}
-                            {['q8', 'q9', 'q11'].includes(activeTab) && (
+                            {/* Q8, Q9, Q12, Q13, Q11: Questions with YES / NO / UNSURE / MISSING / unanswered */}
+                            {['q8', 'q9', 'q12', 'q13', 'q11'].includes(activeTab) && (
                                 <div>
                                     <h3 style={{ marginBottom: '1rem' }}><Link to={`/languages/${results.language.id}/data`}>{results.language.id} — {results.language.name}</Link></h3>
                                     <div className="card" style={{ padding: 0, overflowX: 'auto' }}>
                                         <table className="table table-hover" style={{ margin: 0 }}>
                                             <thead className="table-light">
                                             <tr>
-                                                <th style={{ width: '80px', textAlign: 'center' }}>Answer</th>
+                                                <th style={{ width: '100px', textAlign: 'center' }}>Answer</th>
                                                 <th>Question Text</th>
                                             </tr>
                                             </thead>
@@ -534,11 +546,9 @@ export default function QueriesDashboard() {
                                                 <tr key={answer.q_id}>
                                                     <td style={{
                                                         textAlign: 'center', fontWeight: 'bold',
-                                                        color: activeTab === 'q8' ? 'var(--ok)'
-                                                            : activeTab === 'q9' ? 'var(--brand)'
-                                                            : 'var(--text-muted, #888)',
+                                                        color: ANSWER_TABS[activeTab]?.color || 'var(--text-muted, #888)',
                                                     }}>
-                                                        {activeTab === 'q8' ? 'YES' : activeTab === 'q9' ? 'NO' : '—'}
+                                                        {ANSWER_TABS[activeTab]?.label || '—'}
                                                     </td>
                                                     <td>
                                                         <Link to={`/languages/${results.language.id}/data#p-${answer.p_id}`}>

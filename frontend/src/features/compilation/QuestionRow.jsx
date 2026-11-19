@@ -61,8 +61,11 @@ const formatExampleOption = (example) => {
     };
 };
 
-export default function QuestionRow({ question, value, onChange, isReadOnly, currentLangId, isHighlighted, isAdmin = false }) {
+export default function QuestionRow({ question, value, onChange, isReadOnly, currentLangId, isHighlighted, isAdmin = false, saveCount = 0 }) {
     const [localError, setLocalError] = useState('');
+
+    const [removed, setRemoved] = useState({ saveCount, items: [] });
+    const removedExamples = removed.saveCount === saveCount ? removed.items : [];
 
     const cardRef = useRef(null);
     useEffect(() => {
@@ -114,9 +117,24 @@ export default function QuestionRow({ question, value, onChange, isReadOnly, cur
     };
 
     const handleRemoveExample = (tempId) => {
+        const index = value.examples.findIndex(example => example.tempId === tempId);
+        if (index < 0) return;
+        const example = value.examples[index];
         onChange({
-            examples: value.examples.filter(example => example.tempId !== tempId)
+            examples: value.examples.filter(item => item.tempId !== tempId)
         });
+        if (exampleHasContent(example)) {
+            setRemoved({ saveCount, items: [...removedExamples, { example, index }] });
+        }
+    };
+
+    const handleUndoRemove = () => {
+        const last = removedExamples[removedExamples.length - 1];
+        if (!last) return;
+        const next = [...value.examples];
+        next.splice(Math.min(last.index, next.length), 0, last.example);
+        onChange({ examples: next });
+        setRemoved({ saveCount, items: removedExamples.slice(0, -1) });
     };
 
     const handleExampleChange = (tempId, field, newValue) => {
@@ -432,6 +450,34 @@ export default function QuestionRow({ question, value, onChange, isReadOnly, cur
                                 </div>
                             ))}
                         </div>
+
+                        {removedExamples.length > 0 && (
+                            <div
+                                role="status"
+                                className="small"
+                                style={{
+                                    display: 'flex', alignItems: 'center', gap: '0.75rem',
+                                    marginBottom: 'var(--form-field-mb, 1rem)',
+                                    padding: '0.4rem 0.75rem',
+                                    background: 'var(--surface-2)',
+                                    border: '1px solid var(--border)',
+                                    borderRadius: '4px',
+                                }}
+                            >
+                                <span>
+                                    {removedExamples.length > 1 ? `${removedExamples.length} examples removed` : 'Example removed'}
+                                </span>
+                                <button
+                                    type="button"
+                                    onClick={handleUndoRemove}
+                                    disabled={isReadOnly}
+                                    className="btn btn--small"
+                                    title="Put back the last removed example (possible until you save)"
+                                >
+                                    Undo
+                                </button>
+                            </div>
+                        )}
 
                         {copied && copied.langId === currentLangId && (
                             <div

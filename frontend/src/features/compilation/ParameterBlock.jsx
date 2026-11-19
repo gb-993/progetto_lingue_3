@@ -37,6 +37,7 @@ export default function ParameterBlock({
     isAdmin = false, onAdminNoteDirtyChange, onBlockDirtyChange,
 }) {
     const [isSaving, setIsSaving] = useState(false);
+    const [saveCount, setSaveCount] = useState(0);
 
     const othersEditing = usePresence(
         'language_parameter', `${langId}:${parameter.id}`, !isReadOnly
@@ -107,6 +108,7 @@ export default function ParameterBlock({
             }
             // ora il blocco non ha più modifiche
             setInitialAnswersStr(stableStringify(localAnswers));
+            setSaveCount(count => count + 1);
             onSaved();
         } catch (err) {
             // 409 = modificato da un'altra sessione
@@ -252,6 +254,7 @@ export default function ParameterBlock({
                         currentLangId={langId}
                         isHighlighted={highlightedQuestionId === question.id}
                         isAdmin={isAdmin}
+                        saveCount={saveCount}
                     />
                 ))}
             </div>

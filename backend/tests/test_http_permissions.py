@@ -1,0 +1,444 @@
+import re
+from datetime import datetime
+
+import pytest
+from fastapi.routing import APIRoute
+from fastapi.testclient import TestClient
+from jose import jwt
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
+
+import auth
+import consent_enforcement
+import dependencies
+import main
+import models
+from routers import backup_restore as backup_restore_router
+from routers import compilation as compilation_router
+from routers import export as export_router
+from routers import migration as migration_router
+from routers import recompute as recompute_router
+from services import admin_bootstrap
+from services import recompute as recompute_service
+
+SUPER_ADMIN_EMAIL = "super@test.it"
+
+MODULES_WITH_OWN_SESSION = (
+    consent_enforcement,
+    dependencies,
+    backup_restore_router,
+    compilation_router,
+    export_router,
+    migration_router,
+    recompute_router,
+    admin_bootstrap,
+    recompute_service,
+)
+
+EXPECTED_PUBLIC_ROUTES = {
+    "GET /healthz",
+    "GET /legal-docs/{filename}",
+    "POST /auth/login",
+    "POST /auth/forgot-password",
+    "POST /auth/reset-password",
+    "GET /api/glossary",
+    "GET /api/legal-documents/current",
+    "GET /api/public/languages",
+    "GET /api/public/map-data",
+    "GET /api/public/site-content",
+}
+
+
+def _dependency_calls(dependant, found):
+    for sub in dependant.dependencies:
+        found.add(sub.call)
+        _dependency_calls(sub, found)
+    return found
+
+
+def _routes_by_access_level():
+    levels = {"public": [], "user": [], "admin": [], "super_admin": []}
+    for route in main.app.routes:
+        if not isinstance(route, APIRoute):
+            continue
+        calls = _dependency_calls(route.dependant, set())
+        for method in sorted(route.methods):
+            key = (method, route.path)
+            if dependencies.require_super_admin in calls:
+                levels["super_admin"].append(key)
+            elif dependencies.require_admin in calls:
+                levels["admin"].append(key)
+            elif dependencies.get_current_user in calls:
+                levels["user"].append(key)
+            else:
+                levels["public"].append(key)
+    return levels
+
+
+def _concrete_path(path):
+    return re.sub(r"\{[^}]+\}", "x", path)
+
+
+@pytest.fixture
+def site(monkeypatch):
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    models.Base.metadata.create_all(engine)
+    TestSession = sessionmaker(bind=engine, autoflush=False, autocommit=False)
+
+    for module in MODULES_WITH_OWN_SESSION:
+        monkeypatch.setattr(module, "SessionLocal", TestSession)
+    monkeypatch.setenv("ADMIN_EMAIL", SUPER_ADMIN_EMAIL)
+
+    def test_db():
+        db = TestSession()
+        try:
+            yield db
+        finally:
+            db.close()
+
+    main.app.dependency_overrides[dependencies.get_db] = test_db
+    db = TestSession()
+
+    super_admin = models.User(email=SUPER_ADMIN_EMAIL, hashed_password="h-super", role="admin")
+    admin = models.User(email="admin@test.it", hashed_password="h-admin", role="admin")
+    linguist = models.User(email="ling@test.it", hashed_password="h-ling", role="user")
+    other_linguist = models.User(email="other@test.it", hashed_password="h-other", role="user")
+    db.add_all([super_admin, admin, linguist, other_linguist])
+    db.flush()
+    db.add_all([
+        models.Language(id="ITA", name_full="Italian", position=1, status="draft", assigned_user_id=linguist.id),
+        models.Language(id="ENG", name_full="English", position=2, status="draft", assigned_user_id=other_linguist.id),
+        models.ParameterDef(id="P1", name="P1", position=1, is_active=True),
+        models.Question(id="P1_01", parameter_id="P1", text="q", is_active=True),
+    ])
+    db.commit()
+
+    client = TestClient(main.app, raise_server_exceptions=False)
+
+    class Site:
+        pass
+
+    s = Site()
+    s.db = db
+    s.client = client
+    s.super_admin, s.admin, s.linguist, s.other_linguist = super_admin, admin, linguist, other_linguist
+
+    def call(method, path, user=None, token=None, **kwargs):
+        headers = kwargs.pop("headers", {})
+        if user is not None:
+            token = auth.token_for_user(user)
+        if token is not None:
+            headers["Authorization"] = f"Bearer {token}"
+        return client.request(method, path, headers=headers, **kwargs)
+
+    def language(lang_id):
+        db.expire_all()
+        return db.get(models.Language, lang_id)
+
+    def set_status(lang_id, status):
+        language(lang_id).status = status
+        db.commit()
+
+    s.call = call
+    s.language = language
+    s.set_status = set_status
+    try:
+        yield s
+    finally:
+        main.app.dependency_overrides.pop(dependencies.get_db, None)
+        db.close()
+        engine.dispose()
+
+
+SAVE_NO = {"answers": [{"question_id": "P1_01", "response_text": "no"}]}
+
+
+def test_public_routes_are_only_the_known_ones():
+    public = {f"{m} {p}" for m, p in _routes_by_access_level()["public"]}
+    assert public == EXPECTED_PUBLIC_ROUTES
+
+
+def test_every_protected_route_asks_for_login(site):
+    levels = _routes_by_access_level()
+    protected = levels["user"] + levels["admin"] + levels["super_admin"]
+    wrong = {}
+    for method, path in protected:
+        status = site.call(method, _concrete_path(path)).status_code
+        if status != 401:
+            wrong[f"{method} {path}"] = status
+    assert wrong == {}
+
+
+def test_every_admin_route_refuses_a_linguist(site):
+    levels = _routes_by_access_level()
+    wrong = {}
+    for method, path in levels["admin"] + levels["super_admin"]:
+        status = site.call(method, _concrete_path(path), user=site.linguist).status_code
+        if status != 403:
+            wrong[f"{method} {path}"] = status
+    assert wrong == {}
+
+
+def test_every_super_admin_route_refuses_a_normal_admin(site):
+    wrong = {}
+    for method, path in _routes_by_access_level()["super_admin"]:
+        status = site.call(method, _concrete_path(path), user=site.admin).status_code
+        if status != 403:
+            wrong[f"{method} {path}"] = status
+    assert wrong == {}
+
+
+def test_unreadable_token_is_refused(site):
+    assert site.call("GET", "/api/me", token="not-a-token").status_code == 401
+
+
+def test_token_signed_with_another_key_is_refused(site):
+    forged = jwt.encode(
+        {"sub": str(site.admin.id), "pv": auth.password_fingerprint("h-admin")},
+        "another-key", algorithm=auth.ALGORITHM,
+    )
+    assert site.call("GET", "/api/admin/dashboard", token=forged).status_code == 401
+
+
+def test_role_written_in_the_token_is_ignored(site):
+    token = auth.create_access_token({
+        "sub": str(site.linguist.id),
+        "role": "admin",
+        "pv": auth.password_fingerprint(site.linguist.hashed_password),
+    })
+    assert site.call("GET", "/api/admin/dashboard", token=token).status_code == 403
+
+
+def test_demoted_admin_loses_admin_routes_with_the_same_token(site):
+    token = auth.token_for_user(site.admin)
+    assert site.call("GET", "/api/admin/dashboard", token=token).status_code == 200
+
+    site.admin.role = "user"
+    site.db.commit()
+
+    assert site.call("GET", "/api/admin/dashboard", token=token).status_code == 403
+
+
+def test_deactivated_user_is_refused(site):
+    token = auth.token_for_user(site.linguist)
+    site.linguist.is_active = False
+    site.db.commit()
+
+    assert site.call("GET", "/api/languages/ITA/compilation", token=token).status_code == 401
+
+
+def test_old_token_stops_working_after_password_change(site):
+    token = auth.token_for_user(site.linguist)
+    site.linguist.hashed_password = "h-ling-new"
+    site.db.commit()
+
+    assert site.call("GET", "/api/me", token=token).status_code == 401
+    assert site.call("GET", "/api/me", user=site.linguist).status_code == 200
+
+
+def test_token_of_deleted_user_is_refused(site):
+    token = auth.token_for_user(site.other_linguist)
+    site.db.query(models.Language).filter_by(id="ENG").update({"assigned_user_id": None})
+    site.db.delete(site.other_linguist)
+    site.db.commit()
+
+    assert site.call("GET", "/api/me", token=token).status_code == 401
+
+
+def test_linguist_lists_only_assigned_languages(site):
+    mine = site.call("GET", "/api/admin/languages", user=site.linguist).json()
+    everything = site.call("GET", "/api/admin/languages", user=site.admin).json()
+
+    assert [lang["id"] for lang in mine] == ["ITA"]
+    assert sorted(lang["id"] for lang in everything) == ["ENG", "ITA"]
+
+
+@pytest.mark.parametrize("path", [
+    "/api/admin/languages/{lang}",
+    "/api/languages/{lang}/compilation",
+    "/api/export/language/{lang}/xlsx",
+])
+def test_language_pages_follow_the_assignment(site, path):
+    assert site.call("GET", path.format(lang="ITA"), user=site.linguist).status_code == 200
+    assert site.call("GET", path.format(lang="ENG"), user=site.linguist).status_code == 403
+    assert site.call("GET", path.format(lang="ENG"), user=site.admin).status_code == 200
+
+
+def test_assigned_linguist_saves_a_draft_language(site):
+    response = site.call("POST", "/api/languages/ITA/parameters/P1/save_block", user=site.linguist, json=SAVE_NO)
+
+    assert response.status_code == 200
+    site.db.expire_all()
+    answer = site.db.query(models.Answer).filter_by(language_id="ITA", question_id="P1_01").one()
+    assert answer.response_text == "no"
+
+
+def test_linguist_cannot_save_a_language_of_someone_else(site):
+    response = site.call("POST", "/api/languages/ENG/parameters/P1/save_block", user=site.linguist, json=SAVE_NO)
+
+    assert response.status_code == 403
+    assert site.db.query(models.Answer).count() == 0
+
+
+@pytest.mark.parametrize("status", ["submitted", "validated"])
+def test_linguist_cannot_save_a_locked_language(site, status):
+    site.set_status("ITA", status)
+
+    response = site.call("POST", "/api/languages/ITA/parameters/P1/save_block", user=site.linguist, json=SAVE_NO)
+
+    assert response.status_code == 409
+    assert site.db.query(models.Answer).count() == 0
+
+
+@pytest.mark.parametrize("status", ["draft", "submitted", "validated"])
+def test_admin_saves_in_every_status(site, status):
+    site.set_status("ITA", status)
+
+    response = site.call("POST", "/api/languages/ITA/parameters/P1/save_block", user=site.admin, json=SAVE_NO)
+
+    assert response.status_code == 200
+
+
+def test_save_of_a_missing_language_is_404(site):
+    response = site.call("POST", "/api/languages/XXX/parameters/P1/save_block", user=site.admin, json=SAVE_NO)
+    assert response.status_code == 404
+
+
+def test_malformed_save_payload_is_rejected_before_writing(site):
+    response = site.call(
+        "POST", "/api/languages/ITA/parameters/P1/save_block",
+        user=site.linguist, json={"answers": "no"},
+    )
+
+    assert response.status_code == 422
+    assert site.db.query(models.Answer).count() == 0
+
+
+def test_only_the_assigned_linguist_can_submit(site):
+    assert site.call("POST", "/api/languages/ITA/workflow/submit", user=site.admin).status_code == 403
+    assert site.call("POST", "/api/languages/ITA/workflow/submit", user=site.other_linguist).status_code == 403
+    assert site.language("ITA").status == "draft"
+
+    assert site.call("POST", "/api/languages/ITA/workflow/submit", user=site.linguist).status_code == 200
+    assert site.language("ITA").status == "submitted"
+
+
+@pytest.mark.parametrize("action, from_status, to_status", [
+    ("validate", "submitted", "validated"),
+    ("send_back", "submitted", "draft"),
+    ("reopen", "validated", "draft"),
+])
+def test_review_actions_are_for_admins_only(site, action, from_status, to_status):
+    site.set_status("ITA", from_status)
+    path = f"/api/languages/ITA/workflow/{action}"
+
+    assert site.call("POST", path, user=site.linguist, json={}).status_code == 403
+    assert site.language("ITA").status == from_status
+
+    assert site.call("POST", path, user=site.admin, json={}).status_code == 200
+    assert site.language("ITA").status == to_status
+
+
+@pytest.mark.parametrize("action, wrong_statuses", [
+    ("submit", ["submitted", "validated"]),
+    ("validate", ["draft", "validated"]),
+    ("send_back", ["draft", "validated"]),
+    ("reopen", ["draft", "submitted"]),
+])
+def test_workflow_action_from_a_wrong_status_is_409(site, action, wrong_statuses):
+    user = site.linguist if action == "submit" else site.admin
+    for status in wrong_statuses:
+        site.set_status("ITA", status)
+        response = site.call("POST", f"/api/languages/ITA/workflow/{action}", user=user, json={})
+        assert response.status_code == 409, status
+        assert site.language("ITA").status == status
+
+
+def test_full_review_cycle(site):
+    ling, admin = site.linguist, site.admin
+
+    site.call("POST", "/api/languages/ITA/workflow/submit", user=ling)
+    site.call("POST", "/api/languages/ITA/workflow/send_back", user=admin, json={"note": "  check P1  "})
+    assert (site.language("ITA").status, site.language("ITA").rejection_note) == ("draft", "check P1")
+
+    assert site.call("POST", "/api/languages/ITA/parameters/P1/save_block", user=ling, json=SAVE_NO).status_code == 200
+    site.call("POST", "/api/languages/ITA/workflow/submit", user=ling)
+    assert (site.language("ITA").status, site.language("ITA").rejection_note) == ("submitted", None)
+
+    site.call("POST", "/api/languages/ITA/workflow/validate", user=admin)
+    assert site.language("ITA").status == "validated"
+    assert site.call("POST", "/api/languages/ITA/parameters/P1/save_block", user=ling, json=SAVE_NO).status_code == 409
+
+    site.call("POST", "/api/languages/ITA/workflow/reopen", user=admin)
+    assert site.language("ITA").status == "draft"
+    assert site.call("POST", "/api/languages/ITA/parameters/P1/save_block", user=ling, json=SAVE_NO).status_code == 200
+
+
+def test_super_admin_sets_and_clears_the_completion_override(site):
+    path = "/api/languages/ITA/completion-override"
+
+    assert site.call("PUT", path, user=site.super_admin, json={"override": "Complete"}).status_code == 200
+    assert site.language("ITA").completion_override == "complete"
+
+    assert site.call("PUT", path, user=site.super_admin, json={"override": "done"}).status_code == 422
+    assert site.language("ITA").completion_override == "complete"
+
+    assert site.call("PUT", path, user=site.super_admin, json={"override": ""}).status_code == 200
+    assert site.language("ITA").completion_override is None
+
+
+def test_super_admin_needs_the_configured_email(site, monkeypatch):
+    monkeypatch.setenv("ADMIN_EMAIL", "")
+    response = site.call(
+        "PUT", "/api/languages/ITA/completion-override",
+        user=site.super_admin, json={"override": "complete"},
+    )
+    assert response.status_code == 403
+
+
+def _publish_current_terms(site):
+    doc = models.LegalDocument(
+        type="terms_of_use", version="v2", file_path="tou_v2.pdf",
+        sha256="c" * 64, published_at=datetime(2026, 6, 1), is_current=True,
+    )
+    site.db.add(doc)
+    site.db.commit()
+    return doc
+
+
+@pytest.mark.parametrize("who", ["linguist", "admin"])
+def test_missing_consent_blocks_the_site_but_not_the_account_pages(site, who):
+    user = getattr(site, who)
+    _publish_current_terms(site)
+
+    blocked = site.call("GET", "/api/admin/languages", user=user)
+    assert blocked.status_code == 403
+    assert blocked.json()["required_acceptance"] is True
+
+    assert site.call("GET", "/api/me", user=user).status_code == 200
+    assert site.call("GET", "/api/consents/required", user=user).status_code == 200
+
+
+def test_accepting_the_current_documents_unblocks_the_site(site):
+    doc = _publish_current_terms(site)
+    site.db.add(models.Consent(
+        user_id=site.linguist.id, legal_document_id=doc.id,
+        accepted_at=datetime(2026, 6, 2), method="first_login_modal",
+    ))
+    site.db.commit()
+
+    assert site.call("GET", "/api/admin/languages", user=site.linguist).status_code == 200
+
+
+def test_missing_consent_blocks_writes_too(site):
+    _publish_current_terms(site)
+
+    response = site.call("POST", "/api/languages/ITA/parameters/P1/save_block", user=site.linguist, json=SAVE_NO)
+
+    assert response.status_code == 403
+    assert site.db.query(models.Answer).count() == 0
