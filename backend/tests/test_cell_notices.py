@@ -1,0 +1,58 @@
+from services.cell_notices import cell_notices, jump_targets
+
+
+def q(qid, response="", valid=0, fake=0, stop=False, variation=False):
+    return {
+        "id": qid, "is_stop_question": stop, "response": response,
+        "valid_examples": valid, "fake_examples": fake, "internal_variation": variation,
+    }
+
+
+def test_counts_are_questions_except_fake_which_counts_examples():
+    questions = [
+        q("A", "missing"), q("B", "missing"),
+        q("C", "yes", valid=1, fake=2), q("D", "yes", valid=0, fake=1),
+        q("E", "no", variation=True),
+    ]
+
+    notices = cell_notices(questions, "yellow", answer_conflict=False, needs_review=False)
+
+    assert notices == [
+        {"kind": "missing", "question_id": "A", "count": 2},
+        {"kind": "few-examples", "question_id": "C", "count": 2},
+        {"kind": "fake", "question_id": "C", "count": 3},
+        {"kind": "variation", "question_id": "E", "count": 1},
+    ]
+
+
+def test_conflict_and_review_come_first():
+    questions = [q("A", "yes", valid=2, variation=True), q("S", "yes", valid=2, stop=True)]
+
+    notices = cell_notices(questions, "yellow", answer_conflict=True, needs_review=True)
+
+    assert [n["kind"] for n in notices] == ["conflict", "review", "variation"]
+    assert notices[0]["question_id"] == "S"
+    assert notices[1]["question_id"] is None
+
+
+def test_conflict_without_a_stop_question_at_yes_has_no_target():
+    notices = cell_notices([q("A", "yes", valid=2)], "green", answer_conflict=True, needs_review=False)
+
+    assert notices == [{"kind": "conflict", "question_id": None, "count": 0}]
+
+
+def test_yellow_reasons_appear_only_on_yellow():
+    questions = [q("A", "missing"), q("B", "unsure")]
+
+    assert cell_notices(questions, "red", answer_conflict=False, needs_review=False) == []
+
+
+def test_no_questions_no_notices():
+    assert cell_notices([], "grey", answer_conflict=False, needs_review=False) == []
+
+
+def test_jump_targets():
+    questions = [q("A", "yes"), q("B", "missing"), q("C", "unsure"), q("D")]
+
+    assert jump_targets(questions) == {"unfinished": "C", "unanswered": "B"}
+    assert jump_targets([q("A", "no")]) == {"unfinished": None, "unanswered": None}

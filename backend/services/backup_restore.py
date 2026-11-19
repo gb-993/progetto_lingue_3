@@ -618,6 +618,7 @@ def _restore_archived_questions(
                 status=row.get("Status") or None,
                 response_text=row.get("Response Text") or None,
                 comments=row.get("Comments"),
+                internal_variation=bool(row.get("Internal Variation")),
                 original_updated_at=row.get("Original Updated At"),
             )
             db.add(archived_answer)

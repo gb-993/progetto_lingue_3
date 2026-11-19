@@ -15,6 +15,7 @@ from services.param_consolidate import recompute_and_persist_language_parameter
 from services.recompute import recompute_language
 from services.versioning import record_version, serialize_entity
 from services.param_state import param_color, language_completion_from_colors
+from services.cell_notices import cell_notices, jump_targets, summarize_answer
 
 logger = logging.getLogger(__name__)
 
@@ -62,6 +63,7 @@ class QuestionAnswerPayload(BaseModel):
     question_id: str
     response_text: str
     comments: str = ""
+    internal_variation: bool = False
     motivation_ids: List[int] = []
     examples: List[ExampleInput] = []
 
@@ -247,6 +249,7 @@ def get_language_compilation_data(lang_id: str, db: Session = Depends(get_db), c
         )
         if total_q > 0:
             answerable_colors.append(color)
+        question_summaries = [summarize_answer(q, ans_dict.get(q.id)) for q in active_questions]
 
         param_data = {
             "id": p.id,
@@ -254,8 +257,10 @@ def get_language_compilation_data(lang_id: str, db: Session = Depends(get_db), c
             "short_description": p.short_description,
             "stats": {"answered": answered_q, "total": total_q},
             "color": color,
-            "needs_review": needs_review_dict.get(p.id, False),
-            "answer_conflict": answer_conflict_by_pid.get(p.id, False),
+            "notices": cell_notices(
+                question_summaries, color, answer_conflict_by_pid.get(p.id, False), needs_review_dict.get(p.id, False),
+            ),
+            "targets": jump_targets(question_summaries),
             "last_modified": block_last_modified.isoformat() if block_last_modified else None,
             "questions": []
         }
@@ -266,6 +271,7 @@ def get_language_compilation_data(lang_id: str, db: Session = Depends(get_db), c
                 "id": q.id, "text": q.text, "instruction": q.instruction,
                 "instruction_yes": q.instruction_yes, "instruction_no": q.instruction_no,
                 "example_yes": q.example_yes, "help_info": q.help_info,
+                "is_stop_question": bool(q.is_stop_question),
                 "allowed_motivations": [{"id": am.motivation.id, "label": am.motivation.label} for am in q.allowed_motivations],
                 "answer": None
             }
@@ -274,6 +280,7 @@ def get_language_compilation_data(lang_id: str, db: Session = Depends(get_db), c
                 q_data["answer"] = {
                     "response_text": ans.response_text or "",
                     "comments": ans.comments or "",
+                    "internal_variation": bool(ans.internal_variation),
                     "motivation_ids": [m.motivation_id for m in ans.answer_motivations],
                     "examples": [{
                         "id": ex.id,
@@ -375,6 +382,7 @@ def get_param_block_for_language(
             q_data["answer"] = {
                 "response_text": ans.response_text or "",
                 "comments": ans.comments or "",
+                "internal_variation": bool(ans.internal_variation),
                 "motivation_ids": [m.motivation_id for m in ans.answer_motivations],
                 "examples": [{
                     "id": ex.id,
@@ -456,6 +464,20 @@ def save_parameter_block(lang_id: str, param_id: str, payload: ParameterBlockSav
                     "message": f"Question {ans_payload.question_id} needs at least 2 valid examples when answering YES or UNSURE.",
                 })
 
+        if ans_payload.internal_variation:
+            if normalized_response not in ("yes", "no"):
+                raise HTTPException(status_code=400, detail={
+                    "code": "internal_variation_not_allowed",
+                    "question_id": ans_payload.question_id,
+                    "message": f"Question {ans_payload.question_id}: Internal variation can only be set on a YES or NO answer.",
+                })
+            if not (ans_payload.comments or "").strip():
+                raise HTTPException(status_code=400, detail={
+                    "code": "internal_variation_comment_required",
+                    "question_id": ans_payload.question_id,
+                    "message": f"Question {ans_payload.question_id}: a comment is required when Internal variation is checked.",
+                })
+
         answer = db.query(models.Answer).filter(
             models.Answer.language_id == language.id,
             models.Answer.question_id == ans_payload.question_id
@@ -474,6 +496,7 @@ def save_parameter_block(lang_id: str, param_id: str, payload: ParameterBlockSav
 
         answer.response_text = normalized_response
         answer.comments = ans_payload.comments
+        answer.internal_variation = ans_payload.internal_variation
 
         db.query(models.AnswerMotivation).filter(models.AnswerMotivation.answer_id == answer.id).delete()
         if normalized_response == "no":

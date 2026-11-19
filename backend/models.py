@@ -328,6 +328,7 @@ class Answer(Base):
     status = Column(Enum("pending", "waiting_for_approval", "approved", "rejected", name="answer_status"), default="pending")
     response_text = Column(Enum("yes", "no", "unsure", "missing", name="response_types"), nullable=True)
     comments = Column(Text, nullable=True)
+    internal_variation = Column(Boolean, nullable=False, default=False, server_default="false")
     updated_at = Column(DateTime, default=utc_now, onupdate=utc_now)
 
     language = relationship("Language", back_populates="answers")
@@ -664,6 +665,7 @@ class ArchivedAnswer(Base):
     status = Column(String(40), nullable=True)
     response_text = Column(String(10), nullable=True)
     comments = Column(Text, nullable=True)
+    internal_variation = Column(Boolean, nullable=False, default=False, server_default="false")
     original_updated_at = Column(DateTime, nullable=True)
 
     archived_question = relationship("ArchivedQuestion", back_populates="answers")

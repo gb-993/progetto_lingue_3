@@ -21,6 +21,10 @@ COMPLETE = "complete"
 # gli stessi spazi che toglie str.strip(): un esempio "vuoto" per il DB lo è anche per Python
 _WHITESPACE = "".join(chr(c) for c in range(0x3001) if chr(c).isspace())
 
+
+def example_has_text_sql():
+    return func.trim(func.coalesce(models.Example.textarea, ""), _WHITESPACE) != ""
+
 def param_color(
     question_ids: List[str],
     response_by_qid: Dict[str, str | None],
@@ -64,7 +68,7 @@ def compute_colors(
     lang_and_questions_with_test: set[Tuple[str, str]] = set()
     if lang_ids and all_qids:
         # gli esempi li conta il DB: niente testi scaricati né IN con migliaia di id
-        example_has_text = func.trim(func.coalesce(models.Example.textarea, ""), _WHITESPACE) != ""
+        example_has_text = example_has_text_sql()
         rows = (
             db.query(
                 models.Answer.language_id,

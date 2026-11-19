@@ -23,6 +23,7 @@ def copy_question_data(db: Session, source_question_id: str, dest_question_id: s
             status=a.status,
             response_text=a.response_text,
             comments=a.comments,
+            internal_variation=bool(a.internal_variation),
         )
         db.add(new_a)
         db.flush()  

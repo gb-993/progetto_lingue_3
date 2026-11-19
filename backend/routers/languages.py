@@ -439,6 +439,7 @@ def duplicate_admin_language(
             status=a.status,
             response_text=a.response_text,
             comments=a.comments,
+            internal_variation=bool(a.internal_variation),
         )
         db.add(new_a)
         db.flush()

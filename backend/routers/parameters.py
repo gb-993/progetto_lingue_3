@@ -17,7 +17,8 @@ from services.recompute import recompute_parameter_for_all_languages
 from services.versioning import record_version
 from services.pdf_export import build_parameter_pdf, build_all_parameters_pdf, build_parameter_changelog_pdf
 from services.excel_export import build_parameter_data_matrix_workbook
-from services.param_state import compute_colors
+from services.param_state import compute_colors, example_has_text_sql
+from services.cell_notices import cell_notices, jump_targets
 
 import re as _re
 
@@ -674,18 +675,75 @@ def get_parameter_by_language(
             models.LanguageParameter.warning_orig.is_(True),
         )
     }
-    langs_out = [{
-        "id": l.id,
-        "name_full": l.name_full,
-        "status": l.status,
-        "top_level_family": l.top_level_family or "",
-        "family": l.family or "",
-        "grp": l.grp or "",
-        "answered": answered_map.get(l.id, 0),
-        "with_response": with_response_map.get(l.id, 0),
-        "color": colors.get((l.id, param_id), "grey"),
-        "answer_conflict": l.id in conflict_lang_ids,
-    } for l in languages]
+    active_questions = sorted(
+        (q for q in parameter.questions if q.is_active),
+        key=lambda q: (bool(q.is_stop_question), q.id),
+    )
+    answer_summary_by_lang_and_question: dict[tuple[str, str], dict] = {}
+    if active_qids:
+        example_has_text = example_has_text_sql()
+        rows = (
+            db.query(
+                models.Answer.language_id,
+                models.Answer.question_id,
+                models.Answer.response_text,
+                models.Answer.internal_variation,
+                func.count(case((example_has_text, 1))),
+                func.count(case((models.Example.is_test.is_(True), 1))),
+            )
+            .outerjoin(models.Example, models.Example.answer_id == models.Answer.id)
+            .filter(models.Answer.question_id.in_(active_qids))
+            .group_by(
+                models.Answer.id,
+                models.Answer.language_id,
+                models.Answer.question_id,
+                models.Answer.response_text,
+                models.Answer.internal_variation,
+            )
+        )
+        for language_id, question_id, response_text, internal_variation, valid_examples, fake_examples in rows:
+            answer_summary_by_lang_and_question[(language_id, question_id)] = {
+                "response": response_text or "",
+                "valid_examples": int(valid_examples or 0),
+                "fake_examples": int(fake_examples or 0),
+                "internal_variation": bool(internal_variation),
+            }
+    needs_review_lang_ids = {
+        language_id for (language_id,) in db.query(models.LanguageParameterStatus.language_id).filter(
+            models.LanguageParameterStatus.parameter_id == param_id,
+            models.LanguageParameterStatus.needs_review.is_(True),
+        )
+    }
+
+    def question_summaries(language_id: str) -> list[dict]:
+        empty = {"response": "", "valid_examples": 0, "fake_examples": 0, "internal_variation": False}
+        return [
+            {
+                "id": q.id,
+                "is_stop_question": bool(q.is_stop_question),
+                **answer_summary_by_lang_and_question.get((language_id, q.id), empty),
+            }
+            for q in active_questions
+        ]
+
+    def language_row(l: models.Language) -> dict:
+        color = colors.get((l.id, param_id), "grey")
+        questions = question_summaries(l.id)
+        return {
+            "id": l.id,
+            "name_full": l.name_full,
+            "status": l.status,
+            "top_level_family": l.top_level_family or "",
+            "family": l.family or "",
+            "grp": l.grp or "",
+            "answered": answered_map.get(l.id, 0),
+            "with_response": with_response_map.get(l.id, 0),
+            "color": color,
+            "notices": cell_notices(questions, color, l.id in conflict_lang_ids, l.id in needs_review_lang_ids),
+            "targets": jump_targets(questions),
+        }
+
+    langs_out = [language_row(l) for l in languages]
 
     return {
         "parameter": {

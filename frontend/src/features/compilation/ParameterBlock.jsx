@@ -11,12 +11,15 @@ const buildInitialAnswers = (parameter) => {
             question_id: question.id,
             response_text: answer.response_text || '',
             comments: answer.comments || '',
+            internal_variation: !!answer.internal_variation,
             motivation_ids: answer.motivation_ids || [],
             examples: answer.examples ? answer.examples.map(example => ({ ...example, tempId: example.id || Math.random() })) : []
         };
     });
     return initial;
 };
+
+const BLOCKING_ANSWER_ERRORS = ['missing_examples', 'internal_variation_not_allowed', 'internal_variation_comment_required'];
 
 // JSON stabile per capire se ci sono modifiche
 const stableStringify = (value) => JSON.stringify(value, (key, val) => {
@@ -30,7 +33,7 @@ const stableStringify = (value) => JSON.stringify(value, (key, val) => {
 });
 
 export default function ParameterBlock({
-    parameter, langId, onSaved, isReadOnly,
+    parameter, langId, onSaved, isReadOnly, focusRequest = null,
     isAdmin = false, onAdminNoteDirtyChange, onBlockDirtyChange,
 }) {
     const [isSaving, setIsSaving] = useState(false);
@@ -68,6 +71,13 @@ export default function ParameterBlock({
     const [blockLastModified, setBlockLastModified] = useState(parameter.last_modified || null);
 
     const [highlightedQuestionId, setHighlightedQuestionId] = useState(null);
+    const [handledFocusRequest, setHandledFocusRequest] = useState(null);
+    if (focusRequest && focusRequest !== handledFocusRequest) {
+        setHandledFocusRequest(focusRequest);
+        if (parameter.questions.some((q) => q.id === focusRequest.questionId)) {
+            setHighlightedQuestionId(focusRequest.questionId);
+        }
+    }
     useEffect(() => {
         if (!highlightedQuestionId) return;
         const timer = setTimeout(() => setHighlightedQuestionId(null), 3000);
@@ -114,7 +124,7 @@ export default function ParameterBlock({
                 return;
             }
             const detail = err.response?.data?.detail;
-            if (err.response?.status === 400 && detail && typeof detail === 'object' && detail.code === 'missing_examples') {
+            if (err.response?.status === 400 && detail && typeof detail === 'object' && BLOCKING_ANSWER_ERRORS.includes(detail.code)) {
                 alert(detail.message);
                 setHighlightedQuestionId(detail.question_id);
                 return;

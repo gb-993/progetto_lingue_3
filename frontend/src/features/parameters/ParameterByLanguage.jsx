@@ -7,6 +7,9 @@ import usePersistentState from '../../utils/usePersistentState';
 import { searchMatches } from '../../utils/search';
 import { readExampleClipboard, clearExampleClipboard } from '../../utils/exampleClipboard';
 import ParamBadges from '../../components/ParamBadges';
+import { noticesAriaText } from '../../components/notices';
+import ParamRadial from '../compilation/ParamRadial';
+import useParamRadial from '../compilation/useParamRadial';
 
 // un parametro, un quadratino per lingua
 
@@ -43,6 +46,8 @@ export default function ParameterByLanguage() {
     const [adminNoteDirty, setAdminNoteDirty] = useState(false);
     const [blockDirty, setBlockDirty] = useState(false);
     const anyDirty = adminNoteDirty || blockDirty;
+    const [focusRequest, setFocusRequest] = useState(null);
+    const radial = useParamRadial();
 
     useUnsavedChangesGuard(
         anyDirty,
@@ -139,8 +144,10 @@ export default function ParameterByLanguage() {
 
     const blockTopRef = useRef(null);
     const skipInitialScrollRef = useRef(true);
+    const skipNextTopScrollRef = useRef(false);
     useEffect(() => {
         if (skipInitialScrollRef.current) { skipInitialScrollRef.current = false; return; }
+        if (skipNextTopScrollRef.current) { skipNextTopScrollRef.current = false; return; }
         if (selectedId && blockTopRef.current) {
             blockTopRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
@@ -180,8 +187,20 @@ export default function ParameterByLanguage() {
     const selectLanguage = (langId) => {
         if (langId === selectedId) return;
         if (!confirmDiscard()) return;
+        setFocusRequest(null);
         setSelectedId(langId);
         loadBlock(langId);
+    };
+
+    const goToIssue = (langId, questionId) => {
+        radial.hideNow();
+        if (langId !== selectedId) {
+            if (!confirmDiscard()) return;
+            skipNextTopScrollRef.current = !!questionId;
+            setSelectedId(langId);
+            loadBlock(langId);
+        }
+        setFocusRequest(questionId ? { questionId } : null);
     };
 
     // dopo il save passa alla lingua successiva
@@ -197,6 +216,7 @@ export default function ParameterByLanguage() {
             console.error(err);
         }
         if (next) {
+            setFocusRequest(null);
             setSelectedId(next.id);
             loadBlock(next.id);
         }
@@ -212,6 +232,13 @@ export default function ParameterByLanguage() {
     const selectedLang = block?.language
         || languages.find(lang => lang.id === selectedId)
         || null;
+
+    const longestIdChars = languages.reduce((longest, lang) => Math.max(longest, lang.id.length), 3);
+    const hoveredLang = radial.target && languages.find((lang) => lang.id === radial.target.key);
+    const radialLanguage = hoveredLang && {
+        ...hoveredLang,
+        stats: { answered: hoveredLang.answered, total },
+    };
 
     return (
         <div className="container" style={{ paddingBottom: '8rem' }}>
@@ -306,21 +333,36 @@ export default function ParameterByLanguage() {
                     No language matches the current filters.
                 </div>
             ) : (
-                <div className="param-nav param-nav--wide">
+                <div
+                    className={`param-nav param-nav--wide${radial.target ? ' is-spotlight' : ''}`}
+                    style={{ '--longest-id-chars': longestIdChars }}
+                >
                     {filteredLanguages.map((lang) => (
                         <button
                             key={lang.id}
                             type="button"
                             onClick={() => selectLanguage(lang.id)}
                             className={`param-btn ${squareState(lang)}${lang.id === selectedId ? ' is-active' : ''}`}
-                            title={`${lang.name_full} · ${STATUS_LABELS[lang.status] || lang.status} · ${lang.answered}/${total} answered${lang.answer_conflict ? ' · ! a question and a stop question are both YES' : ''}`}
+                            aria-label={`${lang.id} (${lang.name_full}) · ${STATUS_LABELS[lang.status] || lang.status} · ${lang.answered}/${total} answered${noticesAriaText(lang.notices, ' · ')}`}
+                            onPointerEnter={(e) => { if (e.pointerType !== 'touch') radial.show(lang.id, e.currentTarget); }}
+                            onPointerLeave={(e) => { if (e.pointerType !== 'touch') radial.hide(); }}
+                            onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) radial.show(lang.id, e.currentTarget, true); }}
+                            onBlur={radial.hide}
                         >
                             {lang.id}
-                            <ParamBadges hasAnswerConflict={!!lang.answer_conflict} hasInternalVariation={!!lang.internal_variation} />
+                            <ParamBadges notices={lang.notices} />
                         </button>
                     ))}
                 </div>
             )}
+            <ParamRadial
+                square={radial.target}
+                param={radialLanguage}
+                kind="language"
+                onPick={goToIssue}
+                onKeep={radial.keep}
+                onRelease={radial.hide}
+            />
 
             <div ref={blockTopRef} style={{ scrollMarginTop: '1rem' }}>
                 {!selectedId && filteredLanguages.length > 0 && (
@@ -347,6 +389,7 @@ export default function ParameterByLanguage() {
                             <ParameterBlock
                                 key={`${selectedId}-${block.parameter.id}`}
                                 parameter={block.parameter}
+                                focusRequest={focusRequest}
                                 langId={selectedId}
                                 isReadOnly={false}
                                 isAdmin={true}

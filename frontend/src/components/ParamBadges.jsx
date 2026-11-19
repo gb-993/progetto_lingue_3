@@ -1,31 +1,18 @@
-export default function ParamBadges({ hasAnswerConflict = false, needsReview = false, hasInternalVariation = false }) {
-    if (!hasAnswerConflict && !needsReview && !hasInternalVariation) return null;
+import { NOTICE_KINDS, isBadge } from './notices';
+
+export default function ParamBadges({ notices = [] }) {
+    const badges = notices.filter(isBadge);
+    if (!badges.length) return null;
     return (
-        <span className="param-badges">
-            {hasAnswerConflict && (
-                <span
-                    className="badge-conflict"
-                    title="Answer conflict: a question and a stop question are both answered YES"
-                >
-                    !
-                </span>
-            )}
-            {needsReview && (
-                <span
-                    className="badge-review"
-                    title="A question was modified — re-check and re-save this parameter"
-                >
-                    ✎
-                </span>
-            )}
-            {hasInternalVariation && (
-                <span
-                    className="badge-variation"
-                    title="Internal variation: an answer differs from another answer of this language (different speakers)"
-                >
-                    ≈
-                </span>
-            )}
+        <span className="param-badges" aria-hidden="true">
+            {badges.map((notice, i) => {
+                const kind = NOTICE_KINDS[notice.kind];
+                return (
+                    <span key={notice.kind} className={`param-badge notice-icon ${kind.className}`} style={{ zIndex: badges.length - i }}>
+                        {kind.icon}
+                    </span>
+                );
+            })}
         </span>
     );
 }

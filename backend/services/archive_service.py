@@ -111,6 +111,7 @@ def snapshot_question_data(
             status=answer.status,
             response_text=answer.response_text,
             comments=answer.comments,
+            internal_variation=bool(answer.internal_variation),
             original_updated_at=answer.updated_at,
         )
         db.add(archived_answer)
@@ -183,6 +184,7 @@ ARCHIVED_DB_HEADERS = [
     "Language Example Gloss",
     "Language Example Translation",
     "Language References",
+    "Language Internal Variation",
 ]
 
 _BOLD_WHITE = Font(bold=True, color="FFFFFF")
@@ -263,11 +265,12 @@ def build_archived_question_workbook(
             cell_gloss,
             cell_translation,
             cell_refs,
+            "YES" if answer.internal_variation else "",
         ])
 
     _style_table(
         worksheet, "ArchivedDatabaseModel", len(ARCHIVED_DB_HEADERS),
-        [22, 12, 12, 22, 14, 36, 26, 26, 12, 22, 26, 30, 24, 22, 26, 24],
+        [22, 12, 12, 22, 14, 36, 26, 26, 12, 22, 26, 30, 24, 22, 26, 24, 14],
     )
     apply_excel_citation(workbook)
     return workbook

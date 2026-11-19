@@ -1,0 +1,55 @@
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+export const NOTICE_KINDS = {
+    conflict: {
+        icon: '!',
+        className: 'is-conflict',
+        label: () => 'Answer conflict',
+        legend: 'Answer conflict: a question and a stop question are both YES',
+        legendSquare: 'is-complete',
+        aria: '! a question and a stop question are both YES',
+    },
+    review: {
+        icon: '✎',
+        className: 'is-review',
+        label: () => 'Question modified',
+        legend: 'A question was modified: re-check and save the block',
+        legendSquare: 'is-warning',
+        aria: '✎ a modified question needs re-check & re-save',
+        explainsYellow: true,
+    },
+    missing: {
+        label: (count) => plural(count, 'MISSING answer'),
+        explainsYellow: true,
+    },
+    'few-examples': {
+        label: (count) => `${count} YES with < 2 examples`,
+        explainsYellow: true,
+    },
+    fake: {
+        label: (count) => plural(count, 'fake example'),
+        explainsYellow: true,
+    },
+    variation: {
+        icon: '≈',
+        className: 'is-variation',
+        label: () => 'Internal variation',
+        legend: 'Internal variation: an answer differs from another answer of this language (different speakers)',
+        legendSquare: 'is-complete',
+        aria: '≈ internal variation',
+    },
+};
+
+const kindOf = (notice) => NOTICE_KINDS[notice.kind];
+
+export const isBadge = (notice) => !!kindOf(notice)?.icon;
+
+export const BADGE_KINDS = Object.keys(NOTICE_KINDS).filter((kind) => NOTICE_KINDS[kind].icon);
+
+export function noticesAriaText(notices = [], separator) {
+    return notices
+        .map((notice) => kindOf(notice)?.aria)
+        .filter(Boolean)
+        .map((text) => `${separator}${text}`)
+        .join('');
+}

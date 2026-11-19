@@ -1,0 +1,62 @@
+"""Notifiche di una casella lingua x parametro (i badge dei quadratini)."""
+from __future__ import annotations
+
+CONFLICT = "conflict"
+REVIEW = "review"
+MISSING = "missing"
+FEW_EXAMPLES = "few-examples"
+FAKE = "fake"
+VARIATION = "variation"
+
+PRIORITY = [CONFLICT, REVIEW, MISSING, FEW_EXAMPLES, FAKE, VARIATION]
+
+
+def summarize_answer(question, answer) -> dict:
+    examples = answer.examples if answer else []
+    return {
+        "id": question.id,
+        "is_stop_question": bool(question.is_stop_question),
+        "response": (answer.response_text if answer else None) or "",
+        "valid_examples": sum(1 for ex in examples if (ex.textarea or "").strip()),
+        "fake_examples": sum(1 for ex in examples if ex.is_test),
+        "internal_variation": bool(answer.internal_variation) if answer else False,
+    }
+
+
+def _notice(kind: str, questions: list[dict], count: int | None = None) -> dict:
+    return {
+        "kind": kind,
+        "question_id": questions[0]["id"] if questions else None,
+        "count": len(questions) if count is None else count,
+    }
+
+
+def cell_notices(questions: list[dict], color: str, answer_conflict: bool, needs_review: bool) -> list[dict]:
+    """Notifiche ordinate per priorità; question_id = la domanda a cui portare."""
+    found = []
+    if answer_conflict:
+        found.append(_notice(CONFLICT, [q for q in questions if q["is_stop_question"] and q["response"] == "yes"]))
+    if needs_review:
+        found.append({"kind": REVIEW, "question_id": None, "count": 1})
+    if color == "yellow":
+        missing = [q for q in questions if q["response"] == "missing"]
+        few_examples = [q for q in questions if q["response"] == "yes" and q["valid_examples"] < 2]
+        with_fakes = [q for q in questions if q["fake_examples"] > 0]
+        if missing:
+            found.append(_notice(MISSING, missing))
+        if few_examples:
+            found.append(_notice(FEW_EXAMPLES, few_examples))
+        if with_fakes:
+            found.append(_notice(FAKE, with_fakes, sum(q["fake_examples"] for q in with_fakes)))
+    with_variation = [q for q in questions if q["internal_variation"]]
+    if with_variation:
+        found.append(_notice(VARIATION, with_variation))
+    return sorted(found, key=lambda notice: PRIORITY.index(notice["kind"]))
+
+
+def jump_targets(questions: list[dict]) -> dict:
+    """Prima domanda vuota o UNSURE, e prima domanda senza YES/NO."""
+    return {
+        "unfinished": next((q["id"] for q in questions if q["response"] in ("", "unsure")), None),
+        "unanswered": next((q["id"] for q in questions if q["response"] not in ("yes", "no")), None),
+    }

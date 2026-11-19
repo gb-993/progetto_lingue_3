@@ -214,7 +214,7 @@
   height: 2.4rem;
 }
 :root[data-density="compact"] .param-nav--wide .param-btn {
-  width: auto;
+  width: calc(var(--longest-id-chars, 3) * 1.15ch + 1rem);
   min-width: 2.4rem;
 }
 
@@ -348,7 +348,7 @@
     height: 2.6rem;
   }
   :root[data-density="compact"] .param-nav--wide .param-btn{
-    width: auto;
+    width: calc(var(--longest-id-chars, 3) * 1.15ch + 1rem);
     min-width: 2.6rem;
   }
   :root[data-density="compact"] .pagination a,

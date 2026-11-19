@@ -21,7 +21,7 @@ def _seed(db):
 
 def _conflicts(db):
     data = get_language_compilation_data("ITA", db=db, current_user=models.User(role="admin"))
-    return {p["id"]: p["answer_conflict"] for p in data["parameters"]}
+    return {p["id"]: any(n["kind"] == "conflict" for n in p["notices"]) for p in data["parameters"]}
 
 
 def test_answer_conflict_flags_only_question_and_stop_question_both_yes(db_session):
@@ -48,4 +48,5 @@ def test_parameter_by_language_flags_answer_conflict(db_session):
 
     data = get_parameter_by_language("CONF", db=db_session, current_user=models.User(role="admin"))
 
-    assert {lang["id"]: lang["answer_conflict"] for lang in data["languages"]} == {"ENG": False, "ITA": True}
+    conflicts = {lang["id"]: any(n["kind"] == "conflict" for n in lang["notices"]) for lang in data["languages"]}
+    assert conflicts == {"ENG": False, "ITA": True}

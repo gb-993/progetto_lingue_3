@@ -960,6 +960,9 @@ def _import_compilation(db: Session, ws: Worksheet, report: ImportReport,
             continue
 
         comments = _str(_get(row, hmap, "Language_Comments"))
+        internal_variation = response in ("yes", "no") and _str(
+            _get(row, hmap, "Language_Internal_Variation")
+        ).upper() in ("YES", "Y", "TRUE", "1", "X")
 
         ex_texts = _split_lines(_get(row, hmap, "Language_Examples"))
         translit_lines = _split_lines(_get(row, hmap, "Language_Example_Transliteration"))
@@ -997,6 +1000,7 @@ def _import_compilation(db: Session, ws: Worksheet, report: ImportReport,
             answer = models.Answer(
                 language_id=lang.id, question_id=qid,
                 response_text=response, comments=comments or None,
+                internal_variation=internal_variation,
                 status="pending",
             )
             db.add(answer)

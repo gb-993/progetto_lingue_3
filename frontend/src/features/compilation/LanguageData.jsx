@@ -7,6 +7,7 @@ import useUnsavedChangesGuard from '../../utils/useUnsavedChangesGuard';
 import { readExampleClipboard, clearExampleClipboard } from '../../utils/exampleClipboard';
 import LegendPopover, { LegendGroup, LegendItem } from '../../components/LegendPopover';
 import ParamBadges from '../../components/ParamBadges';
+import { NOTICE_KINDS, BADGE_KINDS, noticesAriaText } from '../../components/notices';
 import ParamRadial from './ParamRadial';
 import useParamRadial from './useParamRadial';
 
@@ -41,11 +42,11 @@ const COLOR_TITLE = {
     green: 'Green: every question is answered YES or NO',
 };
 
-function SampleSquare({ stateClass, hasAnswerConflict = false, needsReview = false, hasInternalVariation = false }) {
+function SampleSquare({ stateClass, badgeKind }) {
     return (
         <span className={`param-btn ${stateClass}`} style={{ cursor: 'default', margin: '0.35rem 0.4rem 0.1rem 0' }}>
             ABC
-            <ParamBadges hasAnswerConflict={hasAnswerConflict} needsReview={needsReview} hasInternalVariation={hasInternalVariation} />
+            {badgeKind && <ParamBadges notices={[{ kind: badgeKind }]} />}
         </span>
     );
 }
@@ -60,15 +61,11 @@ function WizardLegend() {
                 ))}
 
                 <LegendGroup title="Badges" />
-                <LegendItem symbol={<SampleSquare stateClass="is-complete" hasAnswerConflict />}>
-                    Answer conflict: a question and a stop question are both YES
-                </LegendItem>
-                <LegendItem symbol={<SampleSquare stateClass="is-warning" needsReview />}>
-                    A question was modified: re-check and save the block
-                </LegendItem>
-                <LegendItem symbol={<SampleSquare stateClass="is-complete" hasInternalVariation />}>
-                    Internal variation: an answer differs from another answer of this language (different speakers)
-                </LegendItem>
+                {BADGE_KINDS.map((kind) => (
+                    <LegendItem key={kind} symbol={<SampleSquare stateClass={NOTICE_KINDS[kind].legendSquare} badgeKind={kind} />}>
+                        {NOTICE_KINDS[kind].legend}
+                    </LegendItem>
+                ))}
             </div>
         </LegendPopover>
     );
@@ -122,9 +119,15 @@ export default function LanguageData() {
 
     const wizardTopRef = useRef(null);
     const skipInitialScrollRef = useRef(true);
+    const skipNextTopScrollRef = useRef(false);
+    const [focusRequest, setFocusRequest] = useState(null);
     useEffect(() => {
         if (skipInitialScrollRef.current) {
             skipInitialScrollRef.current = false;
+            return;
+        }
+        if (skipNextTopScrollRef.current) {
+            skipNextTopScrollRef.current = false;
             return;
         }
         if (wizardTopRef.current) {
@@ -238,6 +241,22 @@ export default function LanguageData() {
     const { language, parameters } = data;
     const currentParam = parameters[activeIndex];
     const isAdmin = user?.role === 'admin';
+
+    const hoveredParam = radial.target && parameters.find((p) => p.id === radial.target.key);
+
+    const goToIssue = (paramId, questionId) => {
+        radial.hideNow();
+        const targetIndex = parameters.findIndex((p) => p.id === paramId);
+        if (targetIndex < 0) return;
+        if (targetIndex !== activeIndex) {
+            if (!confirmDiscardCurrentBlock()) return;
+            setAdminNoteDirty(false);
+            setBlockDirty(false);
+            skipNextTopScrollRef.current = !!questionId;
+            setActiveIndex(targetIndex);
+        }
+        if (questionId) setFocusRequest({ questionId });
+    };
     const isSuperAdmin = !!user?.is_super_admin;
 
     const status = language.status || 'draft';
@@ -417,13 +436,10 @@ export default function LanguageData() {
                 </div>
             </form>
 
-            <div ref={wizardTopRef} className="param-nav" style={{ scrollMarginTop: '1rem' }}>
+            <div ref={wizardTopRef} className={`param-nav${radial.target ? ' is-spotlight' : ''}`} style={{ scrollMarginTop: '1rem' }}>
                 {parameters.map((param, idx) => {
                     const { answered = 0, total = 0 } = param.stats || {};
                     const stateClass = COLOR_CLASS[param.color] || 'is-empty';
-                    const needsReview = !!param.needs_review;
-                    const hasAnswerConflict = !!param.answer_conflict;
-                    const hasInternalVariation = !!param.internal_variation;
 
                     const isActive = idx === activeIndex;
 
@@ -435,30 +451,35 @@ export default function LanguageData() {
                                 if (!confirmDiscardCurrentBlock()) return;
                                 setAdminNoteDirty(false);
                                 setBlockDirty(false);
+                                setFocusRequest(null);
                                 setActiveIndex(idx);
                             }}
                             className={`param-btn ${stateClass}${isActive ? ' is-active' : ''}${param.id === foundId ? ' is-found' : ''}`}
-                            aria-label={`${param.id}: ${COLOR_TITLE[param.color] || ''} — ${answered}/${total} answered${hasAnswerConflict ? ' — ! a question and a stop question are both YES' : ''}${needsReview ? ' — ✎ a modified question needs re-check & re-save' : ''}${hasInternalVariation ? ' — ≈ internal variation' : ''}`}
+                            aria-label={`${param.id}: ${COLOR_TITLE[param.color] || ''} — ${answered}/${total} answered${noticesAriaText(param.notices, ' — ')}`}
                             onPointerEnter={(e) => { if (e.pointerType !== 'touch') radial.show(param.id, e.currentTarget); }}
                             onPointerLeave={(e) => { if (e.pointerType !== 'touch') radial.hide(); }}
                             onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) radial.show(param.id, e.currentTarget, true); }}
                             onBlur={radial.hide}
                         >
                             {param.id}
-                            <ParamBadges hasAnswerConflict={hasAnswerConflict} needsReview={needsReview} hasInternalVariation={hasInternalVariation} />
+                            <ParamBadges notices={param.notices} />
                         </button>
                     );
                 })}
             </div>
             <ParamRadial
                 square={radial.target}
-                param={radial.target && parameters.find((p) => p.id === radial.target.key)}
+                param={hoveredParam}
+                onPick={goToIssue}
+                onKeep={radial.keep}
+                onRelease={radial.hide}
             />
 
             {currentParam && (
                 <ParameterBlock
                     key={currentParam.id}
                     parameter={currentParam}
+                    focusRequest={focusRequest}
                     langId={language.id}
                     isReadOnly={isReadOnly}
                     isAdmin={isAdmin}
@@ -468,6 +489,7 @@ export default function LanguageData() {
                         // prima ricarica, poi avanza
                         await fetchCompilationData();
                         if (activeIndex < parameters.length - 1) {
+                            setFocusRequest(null);
                             setAdminNoteDirty(false);
                             setBlockDirty(false);
                             setActiveIndex(activeIndex + 1);

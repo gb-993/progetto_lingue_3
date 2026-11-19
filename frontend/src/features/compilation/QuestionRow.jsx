@@ -48,6 +48,8 @@ const clipboardFieldStyle = {
     color: 'var(--text)',
 };
 
+const allowsInternalVariation = (response) => response === 'yes' || response === 'no';
+
 const formatExampleOption = (example) => {
     // la glossa aiuta a riconoscere l'esempio
     const primary = (example.gloss || example.textarea || '').trim();
@@ -288,7 +290,12 @@ export default function QuestionRow({ question, value, onChange, isReadOnly, cur
                 <div className="info-row__content">
                     <select
                         value={value.response_text || ''}
-                        onChange={(e) => onChange({ response_text: e.target.value })}
+                        onChange={(e) => {
+                            const response = e.target.value;
+                            onChange(allowsInternalVariation(response)
+                                ? { response_text: response }
+                                : { response_text: response, internal_variation: false });
+                        }}
                         disabled={isReadOnly}
                         style={{ padding: 'var(--form-input-pad, 0.6rem)', width: '100%', maxWidth: '300px', borderRadius: '4px', border: '1px solid var(--border)' }}
                     >
@@ -540,16 +547,42 @@ export default function QuestionRow({ question, value, onChange, isReadOnly, cur
                 </div>
             )}
 
+            {allowsInternalVariation(value.response_text) && (
+                <div className="info-row" style={{ marginTop: 'var(--form-col-gap, 1.5rem)' }}>
+                    <div className="info-row__label">Internal variation</div>
+                    <div className="info-row__content">
+                        <label className="internal-variation-toggle" style={{ cursor: isReadOnly ? 'not-allowed' : 'pointer' }}>
+                            <input
+                                type="checkbox"
+                                checked={!!value.internal_variation}
+                                onChange={(e) => onChange({ internal_variation: e.target.checked })}
+                                disabled={isReadOnly}
+                            />
+                            <span className="internal-variation-toggle__badge" aria-hidden="true">≈</span>
+                            This answer differs from the answer to another question of this language (different speakers)
+                        </label>
+                    </div>
+                </div>
+            )}
+
             <div className="info-row" style={{ marginTop: 'var(--form-col-gap, 1.5rem)' }}>
-                <label className="info-row__label">Comments</label>
+                <label className="info-row__label">
+                    Comments{value.internal_variation && ' (required)'}
+                </label>
                 <div className="info-row__content">
                     <textarea
                         rows="3"
                         value={value.comments || ''}
                         onChange={(e) => onChange({ comments: e.target.value })}
                         disabled={isReadOnly}
+                        placeholder={value.internal_variation ? 'Describe the internal variation (speakers, contexts...)' : undefined}
                         style={{ width: '100%', padding: 'var(--form-input-pad, 0.5rem)', resize: 'vertical' }}
                     />
+                    {value.internal_variation && !(value.comments || '').trim() && (
+                        <div className="field-error" style={{ marginTop: '0.4rem', fontSize: '0.85rem' }}>
+                            A comment is required when Internal variation is checked.
+                        </div>
+                    )}
                 </div>
             </div>
 

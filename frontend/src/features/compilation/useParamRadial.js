@@ -1,7 +1,8 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 
-const OPEN_DELAY_MS = 180;
-const CLOSE_DELAY_MS = 90;
+const OPEN_DELAY_MS = 70;
+const SWITCH_DELAY_MS = 120;
+const CLOSE_DELAY_MS = 180;
 
 function readSquare(key, el) {
     const r = el.getBoundingClientRect();
@@ -35,8 +36,8 @@ export default function useParamRadial() {
     const show = (key, el, immediate = false) => {
         clearTimer();
         if (target?.key === key) return;
-        if (immediate || target) { setTarget(readSquare(key, el)); return; }
-        timer.current = setTimeout(() => setTarget(readSquare(key, el)), OPEN_DELAY_MS);
+        if (immediate) { setTarget(readSquare(key, el)); return; }
+        timer.current = setTimeout(() => setTarget(readSquare(key, el)), target ? SWITCH_DELAY_MS : OPEN_DELAY_MS);
     };
 
     const hide = () => {
@@ -56,5 +57,5 @@ export default function useParamRadial() {
         };
     }, [target, hideNow]);
 
-    return { target, show, hide };
+    return { target, show, hide, keep: clearTimer, hideNow };
 }

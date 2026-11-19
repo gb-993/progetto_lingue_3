@@ -39,6 +39,7 @@ DATABASE_MODEL_HEADERS = [
     # admin note del parametro, ripetuta su ogni riga
     "Motivations",
     "Admin_Note",
+    "Language_Internal_Variation",
 ]
 
 EXAMPLES_HEADERS = [
@@ -63,6 +64,7 @@ ANSWERS_HEADERS = [
     "Parameter value",
     "Motivation",
     "Comments",
+    "Internal variation",
 ]
 
 # sheet schema
@@ -300,6 +302,7 @@ def build_language_workbook(
             a = answers_by_qid.get(q.id)
             lang_answer = ""
             lang_comments = ""
+            lang_internal_variation = ""
             mot_codes_str = ""
             if a:
                 if a.response_text == "yes":
@@ -311,6 +314,7 @@ def build_language_workbook(
                 elif a.response_text == "missing":
                     lang_answer = "MISSING"
                 lang_comments = a.comments or ""
+                lang_internal_variation = "YES" if a.internal_variation else ""
                 # codici, non label: restano stabili
                 codes = []
                 for am in a.answer_motivations:
@@ -341,11 +345,12 @@ def build_language_workbook(
                 cell_is_test,
                 mot_codes_str,
                 param_admin_note,
+                lang_internal_variation,
             ])
 
     _style_table(
         ws_db, "DatabaseModel", len(DATABASE_MODEL_HEADERS),
-        [18, 14, 18, 12, 26, 30, 22, 22, 22, 22, 10, 22, 30],
+        [18, 14, 18, 12, 26, 30, 22, 22, 22, 22, 10, 22, 30, 14],
     )
 
     # wrap + allineamento in alto (vedi DEV-NOTES.md)
@@ -398,6 +403,7 @@ def build_language_workbook(
                     param_value,
                     "; ".join(mot_codes),
                     a.comments or "",
+                    "Yes" if a.internal_variation else "",
                 ])
             else:
                 ws_ans.append([
@@ -410,9 +416,10 @@ def build_language_workbook(
                     param_value,
                     "",
                     "",
+                    "",
                 ])
 
-    _style_table(ws_ans, "Answers", len(ANSWERS_HEADERS), [14, 18, 14, 36, 18, 10, 16, 28, 26])
+    _style_table(ws_ans, "Answers", len(ANSWERS_HEADERS), [14, 18, 14, 36, 18, 10, 16, 28, 26, 14])
 
     # sheet Admin Notes (solo parametri con nota)
     ws_notes = wb.create_sheet("Admin Notes")
@@ -748,7 +755,7 @@ ARCHIVED_QUESTION_MOTIVATIONS_HEADERS = [
 ]
 ARCHIVED_ANSWERS_HEADERS = [
     "ID", "Archived Question ID", "Language ID", "Language Name Full",
-    "Status", "Response Text", "Comments", "Original Updated At",
+    "Status", "Response Text", "Comments", "Original Updated At", "Internal Variation",
 ]
 ARCHIVED_EXAMPLES_HEADERS = [
     "ID", "Archived Answer ID", "Number",
@@ -970,7 +977,7 @@ def build_archived_questions_workbook(db: Session) -> Workbook:
             ws.append([aqm.id, aqm.archived_question_id, aqm.motivation_code, aqm.motivation_label or ""])
 
     with _StreamedTable(wb, "ArchivedAnswers", "ArchivedAnswers", ARCHIVED_ANSWERS_HEADERS,
-                        [8, 14, 12, 22, 14, 14, 30, 18]) as ws:
+                        [8, 14, 12, 22, 14, 14, 30, 18, 12]) as ws:
         for aa in (
             db.query(models.ArchivedAnswer)
             .order_by(models.ArchivedAnswer.archived_question_id, models.ArchivedAnswer.id)
@@ -980,6 +987,7 @@ def build_archived_questions_workbook(db: Session) -> Workbook:
                 aa.id, aa.archived_question_id, aa.language_id, aa.language_name_full or "",
                 aa.status or "", aa.response_text or "", aa.comments or "",
                 _xlsx_sanitize(aa.original_updated_at),
+                bool(aa.internal_variation),
             ])
 
     with _StreamedTable(wb, "ArchivedExamples", "ArchivedExamples", ARCHIVED_EXAMPLES_HEADERS,

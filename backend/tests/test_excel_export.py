@@ -40,6 +40,7 @@ _EXPECTED_DATABASE_MODEL_HEADERS = [
     "Language_Example_Is_Test",
     "Motivations",
     "Admin_Note",
+    "Language_Internal_Variation",
 ]
 
 _OLD_EXAMPLES_HEADERS = [
@@ -48,9 +49,10 @@ _OLD_EXAMPLES_HEADERS = [
     "Is Test",
 ]
 
-_OLD_ANSWERS_HEADERS = [
+_EXPECTED_ANSWERS_HEADERS = [
     "Language ID", "Parameter Label", "Question ID", "Question",
     "Question status", "Answer", "Parameter value", "Motivation", "Comments",
+    "Internal variation",
 ]
 
 
@@ -67,12 +69,12 @@ def test_examples_headers_match_legacy():
     assert EXAMPLES_HEADERS == _OLD_EXAMPLES_HEADERS
 
 
-def test_answers_headers_match_legacy():
-    assert ANSWERS_HEADERS == _OLD_ANSWERS_HEADERS
+def test_answers_headers():
+    assert ANSWERS_HEADERS == _EXPECTED_ANSWERS_HEADERS
 
 
 def test_database_model_headers_count():
-    assert len(DATABASE_MODEL_HEADERS) == 13
+    assert len(DATABASE_MODEL_HEADERS) == 14
 
 
 def test_examples_headers_count():
@@ -80,7 +82,7 @@ def test_examples_headers_count():
 
 
 def test_answers_headers_count():
-    assert len(ANSWERS_HEADERS) == 9
+    assert len(ANSWERS_HEADERS) == 10
 
 
 def _seed_basic(db_session):
@@ -269,7 +271,7 @@ def test_answers_sheet_headers_and_motivations(db_session):
     wb2 = _read_workbook_from_memory(wb)
     ws = wb2["Answers"]
     headers = [c.value for c in ws[1]]
-    assert headers == _OLD_ANSWERS_HEADERS
+    assert headers == _EXPECTED_ANSWERS_HEADERS
     rows = [r for r in ws.iter_rows(min_row=2, values_only=True)]
     fgm02 = next(r for r in rows if r[2] == "FGM_02")
     assert fgm02[5] == "no"  # Answer
