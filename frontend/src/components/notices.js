@@ -15,6 +15,7 @@ export const NOTICE_KINDS = {
         label: (count) => (count > 1 ? `${count} questions modified` : 'Question modified'),
         legend: 'A question was modified: re-check and save the block',
         onQuestion: 'This question was modified: re-check it and save the block',
+        questionLabel: 'Question modified',
         legendSquare: 'is-warning',
         aria: '✎ a modified question needs re-check & re-save',
         explainsYellow: true,

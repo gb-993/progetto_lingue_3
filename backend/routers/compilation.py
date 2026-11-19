@@ -477,7 +477,7 @@ def save_parameter_block(lang_id: str, param_id: str, payload: ParameterBlockSav
                 raise HTTPException(status_code=400, detail={
                     "code": "internal_variation_comment_required",
                     "question_id": ans_payload.question_id,
-                    "message": f"Question {ans_payload.question_id}: a comment is required when Internal variation is checked.",
+                    "message": f"Question {ans_payload.question_id}: a comment is required when Internal variation is on.",
                 })
 
         answer = db.query(models.Answer).filter(

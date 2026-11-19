@@ -256,13 +256,11 @@ export default function QuestionRow({ question, value, onChange, isReadOnly, cur
                     <strong className="q-id" style={{ color: 'var(--brand)', fontSize: '1.1rem', display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
                         {question.id}
                         {notices.map((notice) => (
-                            <span
-                                key={notice.kind}
-                                className={`question-notice notice-icon ${NOTICE_KINDS[notice.kind].className}`}
-                                title={NOTICE_KINDS[notice.kind].onQuestion}
-                                aria-label={NOTICE_KINDS[notice.kind].onQuestion}
-                            >
-                                {NOTICE_KINDS[notice.kind].icon}
+                            <span key={notice.kind} className="question-notice" title={NOTICE_KINDS[notice.kind].onQuestion}>
+                                <span className={`question-notice__icon notice-icon ${NOTICE_KINDS[notice.kind].className}`} aria-hidden="true">
+                                    {NOTICE_KINDS[notice.kind].icon}
+                                </span>
+                                <span className="small muted">{NOTICE_KINDS[notice.kind].questionLabel}</span>
                             </span>
                         ))}
                     </strong>
@@ -465,29 +463,22 @@ export default function QuestionRow({ question, value, onChange, isReadOnly, cur
                         </div>
 
                         {removedExamples.length > 0 && (
-                            <div
-                                role="status"
-                                className="small"
-                                style={{
-                                    display: 'flex', alignItems: 'center', gap: '0.75rem',
-                                    marginBottom: 'var(--form-field-mb, 1rem)',
-                                    padding: '0.4rem 0.75rem',
-                                    background: 'var(--surface-2)',
-                                    border: '1px solid var(--border)',
-                                    borderRadius: '4px',
-                                }}
-                            >
-                                <span>
-                                    {removedExamples.length > 1 ? `${removedExamples.length} examples removed` : 'Example removed'}
+                            <div role="status" className="example-undo">
+                                <span className="small muted">
+                                    {removedExamples.length} {removedExamples.length > 1 ? 'examples' : 'example'} removed
                                 </span>
                                 <button
                                     type="button"
                                     onClick={handleUndoRemove}
                                     disabled={isReadOnly}
-                                    className="btn btn--small"
+                                    className="example-undo__btn"
+                                    aria-label="Undo: put back the last removed example"
                                     title="Put back the last removed example (possible until you save)"
                                 >
-                                    Undo
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                                        <path d="M3 3v5h5" />
+                                    </svg>
                                 </button>
                             </div>
                         )}
@@ -602,24 +593,22 @@ export default function QuestionRow({ question, value, onChange, isReadOnly, cur
                                 />
                             </div>
                         </div>
-                    </div>
-                </div>
-            )}
-
-            {allowsInternalVariation(value.response_text) && (
-                <div className="info-row" style={{ marginTop: 'var(--form-col-gap, 1.5rem)' }}>
-                    <div className="info-row__label">Internal variation</div>
-                    <div className="info-row__content">
-                        <label className="internal-variation-toggle" style={{ cursor: isReadOnly ? 'not-allowed' : 'pointer' }}>
-                            <input
-                                type="checkbox"
-                                checked={!!value.internal_variation}
-                                onChange={(e) => onChange({ internal_variation: e.target.checked })}
-                                disabled={isReadOnly}
-                            />
-                            <span className="internal-variation-toggle__badge" aria-hidden="true">≈</span>
-                            This answer differs from the answer to another question of this language (different speakers)
-                        </label>
+                        <div className="variation-toggle">
+                            <button
+                                type="button"
+                                className={`variation-toggle__btn${value.internal_variation ? ' is-on' : ''}`}
+                                aria-pressed={!!value.internal_variation}
+                                aria-label="Internal variation"
+                                title={allowsInternalVariation(value.response_text)
+                                    ? 'This answer differs from the answer to another question of this language (different speakers). Click to turn on or off.'
+                                    : 'Internal variation is available only with a YES or NO answer.'}
+                                onClick={() => onChange({ internal_variation: !value.internal_variation })}
+                                disabled={isReadOnly || !allowsInternalVariation(value.response_text)}
+                            >
+                                ≈
+                            </button>
+                            <span className="small muted">Internal variation</span>
+                        </div>
                     </div>
                 </div>
             )}
@@ -639,7 +628,7 @@ export default function QuestionRow({ question, value, onChange, isReadOnly, cur
                     />
                     {value.internal_variation && !(value.comments || '').trim() && (
                         <div className="field-error" style={{ marginTop: '0.4rem', fontSize: '0.85rem' }}>
-                            A comment is required when Internal variation is checked.
+                            A comment is required when Internal variation is on.
                         </div>
                     )}
                 </div>
