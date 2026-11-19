@@ -90,19 +90,13 @@ def test_flag_on_an_answer_that_is_not_yes_or_no_is_rejected(db_session, admin, 
 
 
 @pytest.mark.parametrize("comment", ["", "   \n  "])
-def test_flag_without_a_comment_is_rejected_and_nothing_is_saved(db_session, admin, comment):
-    with pytest.raises(HTTPException) as error:
-        save(
-            db_session, admin,
-            QuestionAnswerPayload(question_id="P1_Q1", response_text="no"),
-            QuestionAnswerPayload(question_id="P1_Q2", response_text="no", comments=comment, internal_variation=True),
-        )
-    db_session.rollback()
+def test_flag_without_a_comment_is_saved(db_session, admin, comment):
+    save(
+        db_session, admin,
+        QuestionAnswerPayload(question_id="P1_Q2", response_text="no", comments=comment, internal_variation=True),
+    )
 
-    assert error.value.status_code == 400
-    assert error.value.detail["code"] == "internal_variation_comment_required"
-    assert error.value.detail["question_id"] == "P1_Q2"
-    assert db_session.query(models.Answer).count() == 0
+    assert stored_answer(db_session, "P1_Q2").internal_variation is True
 
 
 def test_flag_is_off_when_the_client_does_not_send_it(db_session, admin):

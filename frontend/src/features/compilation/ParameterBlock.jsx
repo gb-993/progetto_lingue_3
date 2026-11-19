@@ -20,7 +20,7 @@ const buildInitialAnswers = (parameter) => {
     return initial;
 };
 
-const BLOCKING_ANSWER_ERRORS = ['missing_examples', 'internal_variation_not_allowed', 'internal_variation_comment_required'];
+const BLOCKING_ANSWER_ERRORS = ['missing_examples', 'internal_variation_not_allowed'];
 
 // JSON stabile per capire se ci sono modifiche
 const stableStringify = (value) => JSON.stringify(value, (key, val) => {

@@ -473,12 +473,6 @@ def save_parameter_block(lang_id: str, param_id: str, payload: ParameterBlockSav
                     "question_id": ans_payload.question_id,
                     "message": f"Question {ans_payload.question_id}: Internal variation can only be set on a YES or NO answer.",
                 })
-            if not (ans_payload.comments or "").strip():
-                raise HTTPException(status_code=400, detail={
-                    "code": "internal_variation_comment_required",
-                    "question_id": ans_payload.question_id,
-                    "message": f"Question {ans_payload.question_id}: a comment is required when Internal variation is on.",
-                })
 
         answer = db.query(models.Answer).filter(
             models.Answer.language_id == language.id,
