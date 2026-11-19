@@ -2577,6 +2577,9 @@ details.help-info > div { padding: .35rem .5rem; border-left: 3px solid var(--bo
 .wn-admin-editor .wn-editor-head h2{ margin:0; font-size:var(--fs-3) }
 .wn-field-label{ font-weight:600 }
 .wn-small{ font-size:.82rem }
+.wn-slide-label{ display:flex; align-items:center; gap:.35rem; min-width:0 }
+.wn-slide-tag{ flex:none; font-size:.72rem; font-weight:700; padding:.05rem .4rem; border-radius:999px; background:var(--surface-2); border:1px solid var(--border); color:var(--text-muted) }
+.wn-admins-only{ display:inline-flex; align-items:center; gap:.45rem; margin-bottom:1rem; font-weight:600 }
 .wn-dropzone{
   display:flex; flex-direction:column; align-items:center; gap:.45rem; padding:1.4rem 1rem; text-align:center;
   border:2px dashed var(--border); border-radius:var(--radius-sm); background:var(--surface-alt);

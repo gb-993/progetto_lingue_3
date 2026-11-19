@@ -32,6 +32,7 @@ class SlideIn(BaseModel):
     title: str = Field("", max_length=200)
     html: str = Field("", max_length=50_000)
     image_id: Optional[int] = None
+    admins_only: bool = False
 
 
 class WhatsNewUpdate(BaseModel):
@@ -84,11 +85,11 @@ def _user_should_see(db: Session, user_id: int, updated_at) -> bool:
     return True
 
 
-def _published_slides(db: Session, row) -> list[dict]:
+def _published_slides(db: Session, row, is_admin: bool) -> list[dict]:
     if not row:
         return []
     slides = drop_missing_images(db, parse_slides(row.content))
-    return [s for s in slides if slide_has_content(s)]
+    return [s for s in slides if slide_has_content(s) and (is_admin or not s["admins_only"])]
 
 
 @router.get("/api/whats-new")
@@ -99,8 +100,9 @@ def get_whats_new(
 
     row = _get_row(db)
     audience = _get_audience(db)
-    visible = _content_visible_to(current_user.role == "admin", audience)
-    slides = _published_slides(db, row)
+    is_admin = current_user.role == "admin"
+    visible = _content_visible_to(is_admin, audience)
+    slides = _published_slides(db, row, is_admin)
     should_show = (
         visible
         and bool(slides)
@@ -121,8 +123,9 @@ def get_whats_new_image(
     current_user: models.User = Depends(get_current_user),
 ):
 
-    visible = _content_visible_to(current_user.role == "admin", _get_audience(db))
-    in_message = image_id in image_ids_of(_published_slides(db, _get_row(db)))
+    is_admin = current_user.role == "admin"
+    visible = _content_visible_to(is_admin, _get_audience(db))
+    in_message = image_id in image_ids_of(_published_slides(db, _get_row(db), is_admin))
     image = db.get(models.WhatsNewImage, image_id) if visible and in_message else None
     if image is None:
         raise HTTPException(status_code=404, detail="Screenshot not found.")
@@ -197,7 +200,7 @@ def update_whats_new(
 ):
 
     slides = [
-        {"title": s.title.strip(), "html": s.html, "image_id": s.image_id}
+        {"title": s.title.strip(), "html": s.html, "image_id": s.image_id, "admins_only": s.admins_only}
         for s in data.slides
     ]
     if not any(slide_has_content(s) for s in slides):

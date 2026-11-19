@@ -35,12 +35,13 @@ def parse_slides(content: Optional[str]) -> list[dict]:
     except ValueError:
         data = None
     if not isinstance(data, dict) or not isinstance(data.get("slides"), list):
-        return [{"title": "", "html": raw, "image_id": None}]
+        return [{"title": "", "html": raw, "image_id": None, "admins_only": False}]
     return [
         {
             "title": str(s.get("title") or ""),
             "html": str(s.get("html") or ""),
             "image_id": _as_image_id(s.get("image_id")),
+            "admins_only": s.get("admins_only") is True,
         }
         for s in data["slides"]
         if isinstance(s, dict)

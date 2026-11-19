@@ -51,7 +51,7 @@ def _image_ids(db):
 
 
 def test_parse_legacy_html_becomes_one_slide():
-    assert parse_slides("<p>Hello</p>") == [{"title": "", "html": "<p>Hello</p>", "image_id": None}]
+    assert parse_slides("<p>Hello</p>") == [{"title": "", "html": "<p>Hello</p>", "image_id": None, "admins_only": False}]
     assert parse_slides("") == []
 
 
@@ -87,7 +87,7 @@ def test_legacy_content_is_still_shown(db_session):
 
     res = get_whats_new(db=db_session, current_user=linguist)
     assert res["should_show"] is True
-    assert res["slides"] == [{"title": "", "html": "<p>Old message</p>", "image_id": None}]
+    assert res["slides"] == [{"title": "", "html": "<p>Old message</p>", "image_id": None, "admins_only": False}]
 
 
 def test_publish_deletes_images_no_longer_used(db_session):
@@ -186,3 +186,57 @@ def test_cleanup_after_restore_keeps_only_current_images(db_session):
 
     assert _image_ids(db_session) == {used}
     assert leftover not in _image_ids(db_session)
+
+
+def test_admins_only_slides_are_skipped_for_other_users(db_session):
+    admin = _user(db_session, "admin@x", "admin")
+    linguist = _user(db_session, "user@x", "user")
+
+    _publish(db_session, admin, [
+        {"title": "For everyone"},
+        {"title": "For admins", "admins_only": True},
+    ])
+
+    assert [s["title"] for s in get_whats_new(db=db_session, current_user=linguist)["slides"]] == ["For everyone"]
+    admin_view = get_whats_new(db=db_session, current_user=admin)["slides"]
+    assert [(s["title"], s["admins_only"]) for s in admin_view] == [("For everyone", False), ("For admins", True)]
+
+
+def test_only_admins_only_slides_means_no_popup_for_other_users(db_session):
+    admin = _user(db_session, "admin@x", "admin")
+    linguist = _user(db_session, "user@x", "user")
+
+    _publish(db_session, admin, [{"title": "For admins", "admins_only": True}])
+
+    res = get_whats_new(db=db_session, current_user=linguist)
+    assert res["slides"] == []
+    assert res["should_show"] is False
+    assert get_whats_new(db=db_session, current_user=admin)["should_show"] is True
+
+
+def test_screenshot_of_an_admins_only_slide_is_hidden_from_other_users(db_session):
+    admin = _user(db_session, "admin@x", "admin")
+    linguist = _user(db_session, "user@x", "user")
+    shared = _image(db_session)
+    private = _image(db_session)
+
+    _publish(db_session, admin, [
+        {"title": "A", "image_id": shared},
+        {"title": "B", "image_id": private, "admins_only": True},
+    ])
+
+    assert get_whats_new_image(image_id=shared, db=db_session, current_user=linguist).body == PNG
+    with pytest.raises(HTTPException) as exc:
+        get_whats_new_image(image_id=private, db=db_session, current_user=linguist)
+    assert exc.value.status_code == 404
+    assert get_whats_new_image(image_id=private, db=db_session, current_user=admin).body == PNG
+
+
+def test_admins_only_must_be_exactly_true_in_stored_content(db_session):
+    content = json.dumps({"slides": [
+        {"title": "A", "admins_only": "yes"},
+        {"title": "B", "admins_only": 1},
+        {"title": "C", "admins_only": True},
+    ]})
+
+    assert [s["admins_only"] for s in parse_slides(content)] == [False, False, True]

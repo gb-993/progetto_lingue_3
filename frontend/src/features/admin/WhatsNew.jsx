@@ -22,13 +22,14 @@ const SLIDE_EDITOR_INIT = {
 let lastUid = 0;
 const nextUid = () => ++lastUid;
 
-const blankSlide = () => ({ uid: nextUid(), title: '', html: '', imageId: null, file: null, localUrl: null });
+const blankSlide = () => ({ uid: nextUid(), title: '', html: '', imageId: null, file: null, localUrl: null, adminsOnly: false });
 
 const fromServer = (slides) => slides.map(s => ({
     ...blankSlide(),
     title: s.title || '',
     html: s.html || '',
     imageId: s.image_id ?? null,
+    adminsOnly: !!s.admins_only,
 }));
 
 const hasRealText = (html) => (html || '').replace(/<[^>]*>/g, '').replace(/&nbsp;/gi, ' ').trim().length > 0;
@@ -38,7 +39,7 @@ const normalizeHtml = (html) => (html || '').replace(/>\s+</g, '><').replace(/\s
 
 const snapshot = (slides, audience) => JSON.stringify({
     audience,
-    slides: slides.map(s => [s.title.trim(), normalizeHtml(s.html), s.imageId, s.file ? s.uid : null]),
+    slides: slides.map(s => [s.title.trim(), normalizeHtml(s.html), s.imageId, s.file ? s.uid : null, s.adminsOnly]),
 });
 
 const errorText = (err, fallback) => {
@@ -229,7 +230,7 @@ export default function WhatsNew() {
             }
             await api.put('/api/admin/whats-new', {
                 audience,
-                slides: toPublish.map(s => ({ title: s.title, html: s.html, image_id: s.imageId })),
+                slides: toPublish.map(s => ({ title: s.title, html: s.html, image_id: s.imageId, admins_only: s.adminsOnly })),
             });
             const next = toPublish.length ? toPublish : [blankSlide()];
             setPublished({ slides: next, audience });
@@ -298,8 +299,11 @@ export default function WhatsNew() {
                                         <span className="wn-thumb">
                                             {thumbUrl ? <img src={thumbUrl} alt="" /> : !hasImage(s) && 'Text only'}
                                         </span>
-                                        <span className={s.title.trim() ? 'wn-slide-name' : 'wn-slide-name is-empty'}>
-                                            {s.title.trim() || 'Untitled'}
+                                        <span className="wn-slide-label">
+                                            <span className={s.title.trim() ? 'wn-slide-name' : 'wn-slide-name is-empty'}>
+                                                {s.title.trim() || 'Untitled'}
+                                            </span>
+                                            {s.adminsOnly && audience === 'all' && <span className="wn-slide-tag">Admins</span>}
                                         </span>
                                     </button>
                                     <span className="wn-slide-actions">
@@ -365,6 +369,18 @@ export default function WhatsNew() {
                             onChange={(e) => updateSlide(selected.uid, { title: e.target.value })}
                         />
                     </div>
+
+                    {audience === 'all' && (
+                        <label className="wn-admins-only">
+                            <input
+                                type="checkbox"
+                                checked={selected.adminsOnly}
+                                disabled={saving}
+                                onChange={(e) => updateSlide(selected.uid, { adminsOnly: e.target.checked })}
+                            />
+                            Administrators only <span className="muted wn-small">(other users skip this slide)</span>
+                        </label>
+                    )}
 
                     <div className="form-row">
                         <span className="wn-field-label">
