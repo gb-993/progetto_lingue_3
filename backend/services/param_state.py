@@ -1,11 +1,13 @@
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Dict, Iterable, List, Tuple
 
 from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
 import models
+from time_utils import utc_now
 
 
 GREY = "grey"
@@ -203,22 +205,31 @@ def flag_parameter_needs_review(db: Session, param_id: str, modified_question_id
 
     if modified_question_id is None:
         return
-    already_marked = {row[0] for row in db.query(models.ModifiedQuestionMark.language_id).filter(
+    now = utc_now()
+    existing_marks = {mark.language_id: mark for mark in db.query(models.ModifiedQuestionMark).filter(
         models.ModifiedQuestionMark.question_id == modified_question_id,
         models.ModifiedQuestionMark.language_id.in_(lang_ids),
     ).all()}
     for language_id in lang_ids:
-        if language_id not in already_marked:
-            db.add(models.ModifiedQuestionMark(language_id=language_id, question_id=modified_question_id))
+        mark = existing_marks.get(language_id)
+        if mark is None:
+            db.add(models.ModifiedQuestionMark(language_id=language_id, question_id=modified_question_id, created_at=now))
+        else:
+            mark.created_at = now
 
 
-def clear_needs_review(db: Session, status: models.LanguageParameterStatus) -> None:
-    status.needs_review = False
+def clear_needs_review(db: Session, status: models.LanguageParameterStatus, seen_until: datetime | None = None) -> None:
     question_ids = select(models.Question.id).where(models.Question.parameter_id == status.parameter_id)
-    db.query(models.ModifiedQuestionMark).filter(
+    marks = db.query(models.ModifiedQuestionMark).filter(
         models.ModifiedQuestionMark.language_id == status.language_id,
         models.ModifiedQuestionMark.question_id.in_(question_ids),
-    ).delete(synchronize_session=False)
+    )
+    if seen_until is None:
+        marks.delete(synchronize_session=False)
+        status.needs_review = False
+        return
+    marks.filter(models.ModifiedQuestionMark.created_at <= seen_until).delete(synchronize_session=False)
+    status.needs_review = marks.count() > 0
 
 
 def modified_question_ids(db: Session, language_ids: Iterable[str], question_ids: Iterable[str]) -> set[Tuple[str, str]]:

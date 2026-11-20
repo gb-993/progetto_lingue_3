@@ -909,7 +909,7 @@ You picked YES or UNSURE on a question with fewer than 2 non-empty examples. Add
 
 ### "This block was changed by another user"
 
-Another user saved the same block while you were working, and your save was not done. If you wrote something you want to keep, press **Not now** and copy it; then press **Save** again and choose **Reload** (or reload the page), review the other person's version and redo your changes.
+Another user saved the same block while you were working, and your save was not done. The same window appears in the Edit Parameter, Edit Question and Edit Language forms ("This parameter / question / language was changed by another user") when another admin saved after you opened them. If you wrote something you want to keep, press **Not now** and copy it; then press **Save** again and choose **Reload** (or reload the page), review the other person's version and redo your changes.
 
 ### "Wrong email or password"
 

@@ -788,8 +788,8 @@ Sequenza:
 
 1. **Lock pessimistico** sulla `Language` (`SELECT ... FOR UPDATE`) per serializzare due save concorrenti sulla stessa lingua.
 2. **`_ensure_can_modify`** (vedi sopra).
-3. **Optimistic concurrency check**: il client manda `expected_last_modified` (il MAX(updated_at) delle Answer del parametro al momento del fetch). Se il valore corrente nel DB è diverso → 409 con `code: stale_block`. Tipico caso: admin e linguista che editano in parallelo.
-4. **Upsert `LanguageParameterStatus`**: azzera `needs_review` e salva `admin_note` se admin. La colonna `is_unsure` (vecchio pulsante "Unsure → Next", tolto) resta nel DB per compatibilità dei backup ma non viene più scritta né letta dalle pagine.
+3. **Optimistic concurrency check**: il client manda `expected_last_modified` (il MAX(updated_at) delle Answer del parametro al momento del fetch; `null` se il blocco era vuoto, e anche in quel caso il controllo vale). Se il valore corrente nel DB è diverso → 409 con `error: stale_block`; il frontend mostra la finestra Reload / Not now e resta sul blocco. `updated_at` della risposta si aggiorna anche quando cambiano solo esempi o motivazioni.
+4. **Upsert `LanguageParameterStatus`**: spegne i ✎ accesi prima di `opened_at` (l'ora in cui il client ha aperto il blocco; quelli accesi dopo restano) e ricalcola `needs_review` e salva `admin_note` se admin. La colonna `is_unsure` (vecchio pulsante "Unsure → Next", tolto) resta nel DB per compatibilità dei backup ma non viene più scritta né letta dalle pagine.
 5. **Per ogni Answer in payload**:
    - normalizza `response_text` (`""` → `None`);
    - se `response_text in ('yes', 'unsure')` valida ≥2 esempi non vuoti, altrimenti `400 missing_examples` con `question_id` dell'incriminata (frontend usa il campo per scrollare e flashare la card);
@@ -920,7 +920,8 @@ Il `Layout` ha:
 
 I form più complessi (es. compilazione lingua) usano:
 
-- `useFormDraft` ([utils/useFormDraft.js](frontend/src/utils/useFormDraft.js)): autosave del draft in localStorage con namespace per evitare clash tra entità diverse;
+- `useFormDraft` ([utils/useFormDraft.js](frontend/src/utils/useFormDraft.js)): autosave del draft in localStorage con namespace per evitare clash tra entità diverse; salva solo i campi cambiati rispetto ai valori caricati (`baseline`), così riaprendo il form non rimette valori superati negli altri campi; la bozza ricorda anche il `fingerprint` del form da cui è nata e, se alla riapertura è cambiato, mostra la stessa finestra Reload / Not now del salvataggio;
+- form Edit Parameter / Question / Language: il GET restituisce un `fingerprint` dei campi del form, il PUT lo rimanda come `expected_fingerprint`; se nel frattempo qualcuno ha salvato → 409 `error: stale_entity` e la stessa finestra Reload / Not now del blocco ([components/staleEditDialog.jsx](frontend/src/components/staleEditDialog.jsx), [services/edit_conflicts.py](backend/services/edit_conflicts.py));
 - `useUnsavedChangesGuard` ([utils/useUnsavedChangesGuard.js](frontend/src/utils/useUnsavedChangesGuard.js)): unisce `beforeunload` (chiusura tab/refresh) + `useBlocker` di react-router (navigazione interna, breadcrumb, back).
 
 Vedi [LanguageData.jsx](frontend/src/features/compilation/LanguageData.jsx) per il pattern completo.

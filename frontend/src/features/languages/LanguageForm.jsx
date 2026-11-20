@@ -2,6 +2,8 @@ import { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import api from '../../api';
 import usePresence from '../../utils/usePresence';
+import ConfirmDialog from '../../components/ConfirmDialog';
+import { isStaleEditError, staleEditDialog } from '../../components/staleEditDialog';
 
 function idByName(items, name) {
     if (!name) return '';
@@ -27,6 +29,9 @@ export default function LanguageForm() {
     const isEditMode = Boolean(id);
 
     const othersEditing = usePresence('language', id, isEditMode && !!id);
+    const [fingerprint, setFingerprint] = useState(null);
+    const [staleDialog, setStaleDialog] = useState(null);
+    const [reloadKey, setReloadKey] = useState(0);
 
     const [formData, setFormData] = useState({
         id: '', name_full: '', position: 0,
@@ -71,13 +76,14 @@ export default function LanguageForm() {
                         group_id: langRes.data.group_id ?? idByName(treeGroups, langRes.data.grp),
                     });
                     setOriginalId(langRes.data.id || '');
+                    setFingerprint(langRes.data.fingerprint);
                 }
             } catch {
                 setError('Could not load the data.');
             }
         };
         fetchData();
-    }, [id, isEditMode]);
+    }, [id, isEditMode, reloadKey]);
 
     const allFamilies = useMemo(() => [
         ...taxonomy.top_families.flatMap(topFamily => topFamily.families.map(family => ({ ...family, _topName: topFamily.name }))),
@@ -187,14 +193,23 @@ export default function LanguageForm() {
             };
 
             if (isEditMode) {
-                await api.put(`/api/admin/languages/${id}`, payload);
+                await api.put(`/api/admin/languages/${id}`, { ...payload, expected_fingerprint: fingerprint });
             } else {
                 await api.post('/api/admin/languages', payload);
             }
             navigate('/languages');
         } catch (err) {
+            if (isStaleEditError(err)) {
+                setStaleDialog(staleEditDialog('language', reloadForm));
+                return;
+            }
             setError(err.response?.data?.detail || 'Error while saving.');
         }
+    };
+
+    const reloadForm = () => {
+        setError('');
+        setReloadKey(key => key + 1);
     };
 
     const unknownTaxonomyWarnings = (() => {
@@ -399,6 +414,8 @@ export default function LanguageForm() {
                     </div>
                 </form>
             </div>
+
+            {staleDialog && <ConfirmDialog config={staleDialog} onClose={() => setStaleDialog(null)} />}
         </div>
     );
 }

@@ -60,6 +60,7 @@ class ParameterBlockSavePayload(BaseModel):
     answers: List[QuestionAnswerPayload]
     admin_note: Optional[str] = None
     expected_last_modified: Optional[str] = None
+    opened_at: Optional[datetime] = None
 
 @router.get("/examples/search")
 def search_examples(
@@ -127,6 +128,7 @@ def search_examples(
 
 @router.get("/{lang_id}/compilation")
 def get_language_compilation_data(lang_id: str, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
+    opened_at = utc_now().isoformat()
     language = db.query(models.Language).filter(models.Language.id == lang_id).first()
     if not language: raise HTTPException(status_code=404, detail="Language not found")
     ensure_can_access_language(current_user, language)
@@ -252,6 +254,7 @@ def get_language_compilation_data(lang_id: str, db: Session = Depends(get_db), c
             ),
             "targets": jump_targets(question_summaries),
             "last_modified": block_last_modified.isoformat() if block_last_modified else None,
+            "opened_at": opened_at,
             "questions": []
         }
         if is_admin:
@@ -300,7 +303,7 @@ def get_param_block_for_language(
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_user),
 ):
-
+    opened_at = utc_now().isoformat()
     language = db.query(models.Language).filter(models.Language.id == lang_id).first()
     if not language:
         raise HTTPException(status_code=404, detail="Language not found")
@@ -358,6 +361,7 @@ def get_param_block_for_language(
         "short_description": parameter.short_description,
         "admin_note": admin_note,
         "last_modified": block_last_modified.isoformat() if block_last_modified else None,
+        "opened_at": opened_at,
         "questions": [],
     }
     for q in active_questions:
@@ -442,7 +446,7 @@ def save_parameter_block(lang_id: str, param_id: str, payload: ParameterBlockSav
     if not status_entry:
         status_entry = models.LanguageParameterStatus(language_id=language.id, parameter_id=param_id)
         db.add(status_entry)
-    clear_needs_review(db, status_entry)
+    clear_needs_review(db, status_entry, payload.opened_at)
     if current_user.role == "admin" and payload.admin_note is not None:
         note = payload.admin_note.strip()
         status_entry.admin_note = note or None

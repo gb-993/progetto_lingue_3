@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session, joinedload
 import models
 from dependencies import get_db, require_admin
 from services.versioning import record_version
+from services.edit_conflicts import ensure_not_stale, fingerprint, form_values
 from services.param_state import flag_parameter_needs_review
 from services import archive_service
 from services import question_transfer
@@ -36,6 +37,7 @@ class QuestionBase(BaseModel):
 class QuestionUpdate(QuestionBase):
     change_note: Optional[str] = ""
     wipe_data: bool = False
+    expected_fingerprint: Optional[str] = None
 
 class QuestionCreate(QuestionBase):
     change_note: Optional[str] = ""
@@ -58,18 +60,14 @@ def get_admin_question(id: str, db: Session = Depends(get_db), current_user: mod
     if not question:
         raise HTTPException(status_code=404, detail="Question not found")
 
+    values = _question_form_values(question)
+    return {**values, "fingerprint": fingerprint(values)}
+
+
+def _question_form_values(question: models.Question) -> dict:
     return {
-        "id": question.id,
-        "parameter_id": question.parameter_id,
-        "text": question.text,
-        "instruction": question.instruction,
-        "instruction_yes": question.instruction_yes,
-        "instruction_no": question.instruction_no,
-        "example_yes": question.example_yes,
-        "help_info": question.help_info,
-        "is_stop_question": question.is_stop_question,
-        "is_active": question.is_active,
-        "allowed_motivations": [qm.motivation_id for qm in question.allowed_motivations]
+        **form_values(question, QuestionBase, exclude={"allowed_motivations"}),
+        "allowed_motivations": sorted(qm.motivation_id for qm in question.allowed_motivations),
     }
 
 
@@ -136,9 +134,10 @@ def create_admin_question(item: QuestionCreate, background_tasks: BackgroundTask
 
 @router.put("/{id}")
 def update_admin_question(id: str, item: QuestionUpdate, background_tasks: BackgroundTasks, db: Session = Depends(get_db), current_user: models.User = Depends(require_admin)):
-    db_item = db.query(models.Question).filter(models.Question.id == id).first()
+    db_item = db.query(models.Question).with_for_update().filter(models.Question.id == id).first()
     if not db_item:
         raise HTTPException(status_code=404, detail="Question not found")
+    ensure_not_stale(_question_form_values(db_item), item)
 
     param = db.query(models.ParameterDef).filter(models.ParameterDef.id == item.parameter_id).first()
     if not param:

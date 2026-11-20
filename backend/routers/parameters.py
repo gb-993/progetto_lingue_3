@@ -16,6 +16,7 @@ from services.condition_rules import ConditionError, check_condition, parameters
 from services.logic_parser import rename_param_in_expression
 from services.recompute import recompute_parameter_for_all_languages
 from services.versioning import record_version
+from services.edit_conflicts import ensure_not_stale, fingerprint, form_values
 from services.pdf_export import build_parameter_pdf, build_all_parameters_pdf, build_parameter_changelog_pdf
 from services.excel_export import build_parameter_data_matrix_workbook
 from services.param_state import compute_colors, example_has_text_sql, modified_question_ids
@@ -92,10 +93,12 @@ class ParameterListItem(ParameterBase):
 
 class ParameterUpdate(ParameterBase):
     change_note: Optional[str] = ""
+    expected_fingerprint: Optional[str] = None
 
 class ParameterDetail(ParameterBase):
     questions: List[QuestionRead] = []
     change_logs: List[ParameterChangeLogRead] = []
+    fingerprint: Optional[str] = None
 
     class Config:
         from_attributes = True
@@ -152,7 +155,13 @@ def get_admin_parameter(id: str, db: Session = Depends(get_db), current_user: mo
     ).filter(models.ParameterDef.id == id).first()
     if not parameter:
         raise HTTPException(status_code=404, detail="Parameter not found")
-    return parameter
+    return ParameterDetail.model_validate(parameter).model_copy(
+        update={"fingerprint": fingerprint(_parameter_form_values(parameter))}
+    )
+
+
+def _parameter_form_values(parameter: models.ParameterDef) -> dict:
+    return form_values(parameter, ParameterBase, exclude={"is_active"})
 
 @router.post("", status_code=status.HTTP_201_CREATED)
 def create_admin_parameter(item: ParameterBase, db: Session = Depends(get_db), current_user: models.User = Depends(require_admin)):
@@ -250,9 +259,10 @@ def reorder_parameters(
 
 @router.put("/{id}")
 def update_admin_parameter(id: str, item: ParameterUpdate, background_tasks: BackgroundTasks, db: Session = Depends(get_db), current_user: models.User = Depends(require_admin)):
-    db_item = db.query(models.ParameterDef).filter(models.ParameterDef.id == id).first()
+    db_item = db.query(models.ParameterDef).with_for_update().filter(models.ParameterDef.id == id).first()
     if not db_item:
         raise HTTPException(status_code=404, detail="Parameter not found")
+    ensure_not_stale(_parameter_form_values(db_item), item)
 
     try:
         check_condition(
@@ -283,7 +293,7 @@ def update_admin_parameter(id: str, item: ParameterUpdate, background_tasks: Bac
         if db.query(models.ParameterDef.id).filter(models.ParameterDef.id == new_id).first():
             raise HTTPException(status_code=409, detail=f"Parameter ID '{new_id}' is already in use.")
 
-    update_data = item.dict(exclude={'is_active', 'change_note', 'id'})
+    update_data = item.dict(exclude={'is_active', 'change_note', 'id', 'expected_fingerprint'})
     for key, value in update_data.items():
         setattr(db_item, key, value)
 

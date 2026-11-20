@@ -9,6 +9,8 @@ import useUnsavedChangesGuard from '../../utils/useUnsavedChangesGuard';
 import DraftIndicator from '../../components/DraftIndicator';
 import CopyExamplesModal from './CopyExamplesModal';
 import usePresence from '../../utils/usePresence';
+import ConfirmDialog from '../../components/ConfirmDialog';
+import { isStaleEditError, staleEditDialog } from '../../components/staleEditDialog';
 import { compareQuestions } from '../../utils/questionOrder';
 
 async function downloadBlob(request, fallbackName) {
@@ -112,6 +114,8 @@ export default function QuestionForm({ mode = 'page' }) {
     const [copyDataFrom, setCopyDataFrom] = useState(null);
     const [error, setError] = useState('');
     const [isLoading, setIsLoading] = useState(false);
+    const [staleDialog, setStaleDialog] = useState(null);
+    const [reloadKey, setReloadKey] = useState(0);
 
     const [showCreator, setShowCreator] = useState(false);
     const [newMotData, setNewMotData] = useState({ code: '', label: '' });
@@ -135,6 +139,8 @@ export default function QuestionForm({ mode = 'page' }) {
         formData,
         setFormData,
         fields: QUESTION_DRAFT_FIELDS,
+        baseline: initialData,
+        onStaleDraft: () => setStaleDialog(staleEditDialog('question', reloadForm)),
         enabled: draftReady,
     });
 
@@ -177,7 +183,7 @@ export default function QuestionForm({ mode = 'page' }) {
                     };
 
                     setFormData(loadedQuestion);
-                    setInitialData(loadedQuestion);
+                    setInitialData({ ...loadedQuestion, fingerprint: questionRes.data.fingerprint });
 
                     try {
                         const paramRes = await api.get(`/api/admin/parameters/${loadedQuestion.parameter_id}`);
@@ -202,7 +208,7 @@ export default function QuestionForm({ mode = 'page' }) {
             }
         };
         fetchData();
-    }, [id, isEditMode, paramFromUrl]);
+    }, [id, isEditMode, paramFromUrl, reloadKey]);
 
     const handleChange = (e) => {
         const { name, value, type, checked } = e.target;
@@ -504,17 +510,27 @@ export default function QuestionForm({ mode = 'page' }) {
             };
 
             if (isEditMode) {
-                await api.put(`/api/admin/questions/${id}`, payload);
+                await api.put(`/api/admin/questions/${id}`, { ...payload, expected_fingerprint: initialData?.fingerprint });
             } else {
                 await api.post('/api/admin/questions', payload);
             }
             clearDraft();
             navigate(`/admin/parameters/${formData.parameter_id}/edit`);
         } catch (err) {
+            if (isStaleEditError(err)) {
+                setStaleDialog(staleEditDialog('question', reloadForm));
+                return;
+            }
             setError(getApiErrorMessage(err, 'Error while saving.'));
         } finally {
             setIsLoading(false);
         }
+    };
+
+    const reloadForm = () => {
+        clearDraft();
+        setError('');
+        setReloadKey(key => key + 1);
     };
 
     const handleSubmit = async (e) => {
@@ -1015,6 +1031,8 @@ export default function QuestionForm({ mode = 'page' }) {
                     </div>
                 </div>
             )}
+
+            {staleDialog && <ConfirmDialog config={staleDialog} onClose={() => setStaleDialog(null)} />}
 
             {copyExamplesOpen && (
                 <CopyExamplesModal

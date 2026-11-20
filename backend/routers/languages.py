@@ -2,6 +2,7 @@ import re
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
@@ -11,6 +12,7 @@ import models
 from services.permissions import ensure_can_access_language
 from dependencies import get_db, require_admin, get_current_user
 from services.versioning import record_version
+from services.edit_conflicts import ensure_not_stale, fingerprint, form_values
 from services.param_state import active_param_questions, compute_language_completion
 
 ID_MAX_LEN = 10  # lunghezza di Language.id
@@ -38,6 +40,10 @@ class LanguageBase(BaseModel):
     supervisor: str = ""
     source: str = ""
     location: str = ""
+
+
+class LanguageUpdate(LanguageBase):
+    expected_fingerprint: Optional[str] = None
 
 
 def validate_coordinates(latitude: Optional[float], longitude: Optional[float]):
@@ -182,7 +188,7 @@ def get_admin_language(id: str, db: Session = Depends(get_db), current_user: mod
 
     ensure_can_access_language(current_user, language)
 
-    return language
+    return {**jsonable_encoder(language), "fingerprint": fingerprint(form_values(language, LanguageBase))}
 
 
 @router.post("/admin/languages", status_code=status.HTTP_201_CREATED)
@@ -225,10 +231,11 @@ def create_admin_language(item: LanguageBase, db: Session = Depends(get_db), cur
 
 
 @router.put("/admin/languages/{id}")
-def update_admin_language(id: str, item: LanguageBase, db: Session = Depends(get_db), current_user: models.User = Depends(require_admin)):
-    db_item = db.query(models.Language).filter(models.Language.id == id).first()
+def update_admin_language(id: str, item: LanguageUpdate, db: Session = Depends(get_db), current_user: models.User = Depends(require_admin)):
+    db_item = db.query(models.Language).with_for_update().filter(models.Language.id == id).first()
     if not db_item:
         raise HTTPException(status_code=404, detail="Language not found")
+    ensure_not_stale(form_values(db_item, LanguageBase), item)
 
     validate_coordinates(item.latitude, item.longitude)
     ensure_assigned_user_exists(item.assigned_user_id, db)

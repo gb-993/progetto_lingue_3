@@ -1,11 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 
+const DRAFT_VERSION = 2;
+const sameValue = (a, b) => JSON.stringify(a ?? '') === JSON.stringify(b ?? '');
+
 /** Bozza del form salvata nel browser. */
 export default function useFormDraft({
     storageKey,
     formData,
     setFormData,
     fields,
+    baseline = null,
+    onStaleDraft,
     enabled = true,
     debounceMs = 400,
 }) {
@@ -28,16 +33,22 @@ export default function useFormDraft({
             const raw = window.localStorage.getItem(storageKey);
             if (!raw) return;
             const draft = JSON.parse(raw);
-            if (!draft || typeof draft !== 'object') return;
+            if (!draft || draft.version !== DRAFT_VERSION || !draft.fields || typeof draft.fields !== 'object') {
+                window.localStorage.removeItem(storageKey);
+                return;
+            }
             setFormData(prev => {
                 const next = { ...prev };
                 fields.forEach(f => {
-                    if (Object.prototype.hasOwnProperty.call(draft, f)) {
-                        next[f] = draft[f];
+                    if (Object.prototype.hasOwnProperty.call(draft.fields, f)) {
+                        next[f] = draft.fields[f];
                     }
                 });
                 return next;
             });
+            if (draft.fingerprint && baseline?.fingerprint && draft.fingerprint !== baseline.fingerprint) {
+                onStaleDraft?.();
+            }
         } catch {
             // bozza corrotta: ignora
         }
@@ -53,11 +64,20 @@ export default function useFormDraft({
                 return;
             }
             try {
-                const draft = {};
+                const changed = {};
                 fields.forEach(f => {
-                    draft[f] = formData[f];
+                    if (!baseline || !sameValue(formData[f], baseline[f])) {
+                        changed[f] = formData[f];
+                    }
                 });
-                window.localStorage.setItem(storageKey, JSON.stringify(draft));
+                if (Object.keys(changed).length === 0) {
+                    window.localStorage.removeItem(storageKey);
+                    setSavedState({ key: storageKey, ts: null });
+                    return;
+                }
+                window.localStorage.setItem(storageKey, JSON.stringify({
+                    version: DRAFT_VERSION, fields: changed, fingerprint: baseline?.fingerprint,
+                }));
                 setSavedState({ key: storageKey, ts: Date.now() });
             } catch {
                 // storage pieno o disabilitato: ignora
@@ -67,7 +87,7 @@ export default function useFormDraft({
             if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [storageKey, enabled, fieldsKey, ...fields.map(f => formData[f])]);
+    }, [storageKey, enabled, fieldsKey, baseline, ...fields.map(f => formData[f])]);
 
     const clearDraft = () => {
         if (!storageKey) return;

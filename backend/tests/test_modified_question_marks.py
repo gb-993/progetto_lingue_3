@@ -1,10 +1,15 @@
 """Badge ✎ sulla singola domanda: chi accende il segno, chi lo spegne, cosa mostrano le pagine."""
+from datetime import datetime
+
 import pytest
 from fastapi import BackgroundTasks
 from sqlalchemy import text
 
 import models
-from routers.compilation import ParameterBlockSavePayload, QuestionAnswerPayload, get_language_compilation_data, save_parameter_block
+from routers.compilation import (
+    ParameterBlockSavePayload, QuestionAnswerPayload, get_language_compilation_data, get_param_block_for_language,
+    save_parameter_block,
+)
 from routers.parameters import get_parameter_by_language
 from routers.questions import QuestionUpdate, update_admin_question
 from services.question_delete import delete_question_permanently
@@ -133,3 +138,66 @@ def test_moving_a_question_marks_it_in_the_new_parameter(db):
 
     assert review_notice(db, "FRA", "P2")["question_id"] == "P1_Q2"
     assert review_notice(db, "ITA", "P1") == {"kind": "review", "question_id": None, "question_ids": [], "count": 0}
+
+
+def save_block_opened_at(db, language_id, parameter_id, question_id, opened_at):
+    payload = ParameterBlockSavePayload(
+        answers=[QuestionAnswerPayload(question_id=question_id, response_text="no")],
+        opened_at=opened_at,
+    )
+    save_parameter_block(language_id, parameter_id, payload, BackgroundTasks(), db, admin(db))
+
+
+def opened_at_of_block(db, language_id, parameter_id):
+    data = get_language_compilation_data(language_id, db=db, current_user=admin(db))
+    return next(p for p in data["parameters"] if p["id"] == parameter_id)["opened_at"]
+
+
+def test_a_mark_made_after_the_block_was_opened_survives_the_save(db):
+    edit_question(db, "P1_Q1")
+    opened_at = opened_at_of_block(db, "ITA", "P1")
+    edit_question(db, "P1_Q2", change_note="reworded while the linguist was working")
+
+    save_block_opened_at(db, "ITA", "P1", "P1_Q1", opened_at)
+
+    assert marks(db) == {("ITA", "P1_Q2"), ("FRA", "P1_Q1"), ("FRA", "P1_Q2")}
+    assert review_notice(db, "ITA", "P1")["question_ids"] == ["P1_Q2"]
+
+
+def test_marks_seen_when_the_block_was_opened_are_cleared(db):
+    edit_question(db, "P1_Q2")
+    opened_at = opened_at_of_block(db, "ITA", "P1")
+
+    save_block_opened_at(db, "ITA", "P1", "P1_Q1", opened_at)
+
+    assert ("ITA", "P1_Q2") not in marks(db)
+    assert review_notice(db, "ITA", "P1") is None
+
+
+def test_a_question_reworded_again_after_opening_keeps_its_mark(db):
+    edit_question(db, "P1_Q2")
+    opened_at = opened_at_of_block(db, "ITA", "P1")
+    edit_question(db, "P1_Q2", text="q2 reworded again")
+
+    save_block_opened_at(db, "ITA", "P1", "P1_Q1", opened_at)
+
+    assert ("ITA", "P1_Q2") in marks(db)
+    assert review_notice(db, "ITA", "P1")["question_ids"] == ["P1_Q2"]
+
+
+def test_the_block_page_also_sends_the_opening_time(db):
+    data = get_param_block_for_language("ITA", "P1", db, admin(db))
+    assert data["parameter"]["opened_at"]
+
+
+def test_re_marking_moves_the_mark_time_forward(db):
+    edit_question(db, "P1_Q2")
+    mark = db.query(models.ModifiedQuestionMark).filter_by(language_id="ITA", question_id="P1_Q2").one()
+    mark.created_at = datetime(2026, 1, 1)
+    db.commit()
+
+    edit_question(db, "P1_Q2", text="again")
+
+    db.expire_all()
+    mark = db.query(models.ModifiedQuestionMark).filter_by(language_id="ITA", question_id="P1_Q2").one()
+    assert mark.created_at > datetime(2026, 1, 1)

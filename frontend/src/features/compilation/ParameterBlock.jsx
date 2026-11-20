@@ -4,6 +4,7 @@ import QuestionRow from './QuestionRow';
 import { questionNotices } from '../../components/notices';
 import usePresence from '../../utils/usePresence';
 import ConfirmDialog from '../../components/ConfirmDialog';
+import { isStaleEditError, staleEditDialog } from '../../components/staleEditDialog';
 
 const buildInitialAnswers = (parameter) => {
     const initial = {};
@@ -97,6 +98,7 @@ export default function ParameterBlock({
             const payload = {
                 answers: Object.values(localAnswers),
                 expected_last_modified: blockLastModified,
+                opened_at: parameter.opened_at,
             };
             if (isAdmin) {
                 payload.admin_note = adminNote;
@@ -113,23 +115,12 @@ export default function ParameterBlock({
             setSaveCount(count => count + 1);
             onSaved();
         } catch (err) {
+            if (isStaleEditError(err)) {
+                setStaleDialog(staleEditDialog('block', onReload));
+                return;
+            }
             if (err.response?.status === 409) {
                 const detail = err.response?.data?.detail;
-                if (detail?.error === 'stale_block') {
-                    setStaleDialog({
-                        title: 'This block was changed by another user',
-                        message: (
-                            <>
-                                <p style={{ marginTop: 0 }}>Another user saved this block while you were working. Your changes have not been saved.</p>
-                                <p style={{ marginBottom: 0 }}>Reload to see their version. If you want to keep something you wrote, copy it first.</p>
-                            </>
-                        ),
-                        confirmLabel: 'Reload',
-                        cancelLabel: 'Not now',
-                        onConfirm: () => { onReload(); },
-                    });
-                    return;
-                }
                 alert(detail?.message || detail || "Conflict: reload the page.");
                 return;
             }

@@ -82,7 +82,9 @@ Le regole **C** già coperte da test vanno confermate per prime: se sono sbaglia
 
 - **CONC-1** — Se qualcun altro ha modificato il blocco dopo che l'ho aperto, il mio salvataggio è rifiutato (409) e non sovrascrive nulla. Vale anche se il blocco era vuoto quando l'ho aperto. Dopo l'avviso resto sullo stesso blocco: "Reload" lo ricarica, "Not now" mi lascia le modifiche sullo schermo. — *M* — ✅ save_block_concurrency (blocco vuoto corretto 2026-11-20; finestra dopo l'avviso solo frontend, senza test)
 - **CONC-2** — CONC-1 vale anche quando l'altro ha cambiato solo esempi o motivazioni, o quando un admin ha copiato esempi da un'altra domanda. — *M* — ✅ save_block_concurrency (corretto 2026-11-20)
-- **CONC-5** — Salvare un blocco aperto prima che un admin modificasse una domanda non toglie il ✎ di quella domanda. — *C* — ❌ — **il codice oggi lo toglie** (bug noto, non corretto)
+- **CONC-5** — Salvare un blocco aperto prima che un admin modificasse una domanda non toglie il ✎ di quella domanda. — *D (2026-11-20)* — ✅ modified_question_marks
+- **CONC-7** — Nei form Edit Parameter / Question / Language, se un altro utente ha salvato dopo che li ho aperti, il mio salvataggio è rifiutato (409) e compare la stessa finestra Reload / Not now del blocco. Disattivare il parametro o cambiare lo stato della lingua non conta. — *D (2026-11-20)* — ✅ edit_conflicts
+- **CONC-8** — La bozza di un form ricorda solo i campi che ho cambiato; le bozze del formato vecchio vengono scartate. Se riapro il form e nel frattempo un altro utente l'ha salvato, prima di usare la bozza compare la finestra Reload / Not now. — *D (2026-11-20)* — ❌ (frontend)
 - **CONC-6** — Cambiare solo la spunta "test" di un esempio conta come modifica (conflitti). — *C* — ❌ — **da decidere** (oggi non conta: niente 409 e niente riga in History)
 - **CONC-3** — Le risposte delle domande disattivate non contano per il controllo dei conflitti. — *C* — ✅ save_block_concurrency
 - **CONC-4** — Il pallino "altro utente qui" mostra chi è attivo da meno di 60 secondi, senza dire chi è. — *D* — ✅ presence_heartbeat, presence_entity_types

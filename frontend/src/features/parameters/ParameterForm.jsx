@@ -8,6 +8,8 @@ import Drawer from '../../components/Drawer';
 import DeactivateQuestionDialog from '../questions/DeactivateQuestionDialog';
 import DeleteQuestionDialog from '../questions/DeleteQuestionDialog';
 import usePresence from '../../utils/usePresence';
+import ConfirmDialog from '../../components/ConfirmDialog';
+import { isStaleEditError, staleEditDialog } from '../../components/staleEditDialog';
 
 async function downloadBlob(request, fallbackName) {
     const res = await request;
@@ -74,6 +76,8 @@ export default function ParameterForm() {
     const [syntaxError, setSyntaxError] = useState('');
     const [idWarning, setIdWarning] = useState('');
     const [isSaving, setIsSaving] = useState(false);
+    const [staleDialog, setStaleDialog] = useState(null);
+    const [reloadKey, setReloadKey] = useState(0);
 
     const [lookups, setLookups] = useState({ schemas: [], types: [], levels: [] });
     const [newLookupInputs, setNewLookupInputs] = useState({ schema: '', type: '', level: '' });
@@ -88,6 +92,8 @@ export default function ParameterForm() {
         formData,
         setFormData,
         fields: PARAMETER_DRAFT_FIELDS,
+        baseline: initialData,
+        onStaleDraft: () => setStaleDialog(staleEditDialog('parameter', reloadForm)),
         enabled: draftReady,
     });
 
@@ -123,7 +129,7 @@ export default function ParameterForm() {
             }
         };
         fetchInitialData();
-    }, [id, isEditMode]);
+    }, [id, isEditMode, reloadKey]);
 
     // ricarica solo question e log
     const wasDrawerOpenRef = useRef(false);
@@ -210,13 +216,27 @@ export default function ParameterForm() {
         try {
             const finalNote = isTestEdit ? `Test edit. ${changeNote}` : changeNote;
             const payload = { ...formData, position: parseInt(formData.position, 10), change_note: finalNote };
-            isEditMode ? await api.put(`/api/admin/parameters/${id}`, payload) : await api.post('/api/admin/parameters', payload);
+            if (isEditMode) {
+                await api.put(`/api/admin/parameters/${id}`, { ...payload, expected_fingerprint: initialData?.fingerprint });
+            } else {
+                await api.post('/api/admin/parameters', payload);
+            }
             clearDraft();
             navigate('/admin/parameters');
         } catch (err) {
-            setError(err.response?.data?.detail || 'Error while saving.');
             setIsSaving(false);
+            if (isStaleEditError(err)) {
+                setStaleDialog(staleEditDialog('parameter', reloadForm));
+                return;
+            }
+            setError(err.response?.data?.detail || 'Error while saving.');
         }
+    };
+
+    const reloadForm = () => {
+        clearDraft();
+        setError('');
+        setReloadKey(key => key + 1);
     };
 
     const handleDeleteLookup = async (kind, lookupId, label) => {
@@ -875,6 +895,8 @@ export default function ParameterForm() {
                 </div>
             </aside>
         </div>
+
+        {staleDialog && <ConfirmDialog config={staleDialog} onClose={() => setStaleDialog(null)} />}
 
         {deactivateCandidate && (
             <DeactivateQuestionDialog

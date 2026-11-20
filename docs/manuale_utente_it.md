@@ -909,7 +909,7 @@ Hai messo YES o UNSURE su una domanda con meno di 2 esempi non vuoti. Aggiungi/c
 
 ### "This block was changed by another user"
 
-Un altro utente ha salvato lo stesso blocco mentre lavoravi, e il tuo salvataggio non è stato fatto. Se hai scritto qualcosa che vuoi tenere, premi **Not now** e copialo; poi premi **Save** di nuovo e scegli **Reload** (oppure ricarica la pagina), rivedi la versione dell'altro e rifai le tue modifiche.
+Un altro utente ha salvato lo stesso blocco mentre lavoravi, e il tuo salvataggio non è stato fatto. La stessa finestra compare nei form Edit Parameter, Edit Question ed Edit Language ("This parameter / question / language was changed by another user") quando un altro admin ha salvato dopo che li avevi aperti. Se hai scritto qualcosa che vuoi tenere, premi **Not now** e copialo; poi premi **Save** di nuovo e scegli **Reload** (oppure ricarica la pagina), rivedi la versione dell'altro e rifai le tue modifiche.
 
 ### "Wrong email or password"
 
