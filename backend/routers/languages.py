@@ -8,6 +8,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 import models
+from services.permissions import ensure_can_access_language
 from dependencies import get_db, require_admin, get_current_user
 from services.versioning import record_version
 from services.param_state import active_param_questions, compute_language_completion
@@ -179,8 +180,7 @@ def get_admin_language(id: str, db: Session = Depends(get_db), current_user: mod
     if not language:
         raise HTTPException(status_code=404, detail="Language not found")
 
-    if current_user.role != "admin" and language.assigned_user_id != current_user.id:
-        raise HTTPException(status_code=403, detail="Access denied to this language.")
+    ensure_can_access_language(current_user, language)
 
     return language
 

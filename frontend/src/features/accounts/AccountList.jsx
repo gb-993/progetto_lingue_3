@@ -74,11 +74,14 @@ export default function AccountList() {
                                 ) : (
                                     <span className="muted">None</span>
                                 )}
+                                {u.role !== 'admin' && u.assigned_parameters?.length > 0 && (
+                                    <div className="small muted">Parameters: {u.assigned_parameters.join(', ')}</div>
+                                )}
                             </td>
 
                             <td className="row-actions">
                                 {showAssignBtn && (
-                                    <Link to={`/admin/accounts/${u.id}/assign`} className="btn">Assign Langs</Link>
+                                    <Link to={`/admin/accounts/${u.id}/assign`} className="btn">Assign</Link>
                                 )}
                                 <button onClick={() => handleDelete(u.id)} className="btn btn--danger" style={{color: 'var(--brand)'}}>Delete</button>
                             </td>

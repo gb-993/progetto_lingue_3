@@ -19,11 +19,11 @@ const STATUS_META = {
     },
     submitted: {
         label: 'Under review',
-        description: 'Confirmed and awaiting admin review. The form is locked until an admin decides (except for admins).'
+        description: 'Confirmed and awaiting admin review. You can still edit it.'
     },
     validated: {
         label: 'Validated',
-        description: 'Validated by an admin. Read-only for users; admins can still edit it.'
+        description: 'Validated by an admin. Any change to the answers sets it back to draft.'
     },
 };
 
@@ -135,12 +135,12 @@ export default function LanguageData() {
     };
 
     const handleSubmit = () => {
-        if (!window.confirm("Confirm this language? Once confirmed you will not be able to edit it until an admin reviews it.")) return;
+        if (!window.confirm("Confirm this language? It will be sent to an admin for review. You can still edit it.")) return;
         callWorkflow('submit');
     };
 
     const handleValidate = () => {
-        if (!window.confirm('Validate this language? It becomes read-only for everyone until an admin reopens it. The DAG will run in background.')) return;
+        if (!window.confirm('Validate this language? If its answers change later, it goes back to draft. The DAG will run in background.')) return;
         callWorkflow('validate');
     };
 
@@ -152,11 +152,6 @@ export default function LanguageData() {
     const submitSendBack = async () => {
         await callWorkflow('send_back', { note: sendBackNote });
         setShowSendBackModal(false);
-    };
-
-    const handleReopen = () => {
-        if (!window.confirm("Reopen this validated language? It goes back to draft and becomes editable again.")) return;
-        callWorkflow('reopen');
     };
 
     // super-admin: null = calcolo automatico
@@ -227,7 +222,6 @@ export default function LanguageData() {
     const completion = language.completion || 'empty';
     const completionMeta = COMPLETION_META[completion] || COMPLETION_META.empty;
     const hasOverride = !!language.completion_override;
-    const isReadOnly = isAdmin ? false : status !== 'draft';
 
     return (
         <main className="container" style={{ marginTop: 'var(--form-page-top, 2rem)', paddingBottom: '10rem' }}>
@@ -304,11 +298,6 @@ export default function LanguageData() {
                                             {actionInProgress ? '...' : 'Send back'}
                                         </button>
                                     </>
-                                )}
-                                {status === 'validated' && (
-                                    <button className="btn" disabled={actionInProgress} onClick={handleReopen}>
-                                        {actionInProgress ? '...' : 'Reopen'}
-                                    </button>
                                 )}
                             </div>
 
@@ -445,7 +434,6 @@ export default function LanguageData() {
                     notices={currentParam.notices}
                     focusRequest={focusRequest}
                     langId={language.id}
-                    isReadOnly={isReadOnly}
                     isAdmin={isAdmin}
                     onAdminNoteDirtyChange={setAdminNoteDirty}
                     onBlockDirtyChange={setBlockDirty}

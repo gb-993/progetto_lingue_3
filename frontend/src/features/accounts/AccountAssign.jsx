@@ -8,6 +8,8 @@ export default function AccountAssign() {
     const [user, setUser] = useState(null);
     const [languages, setLanguages] = useState([]);
     const [selectedLangs, setSelectedLangs] = useState(new Set());
+    const [parameters, setParameters] = useState([]);
+    const [selectedParams, setSelectedParams] = useState(new Set());
     const [error, setError] = useState('');
 
     useEffect(() => {
@@ -16,9 +18,14 @@ export default function AccountAssign() {
                 const userRes = await api.get(`/api/admin/accounts/${id}`);
                 setUser(userRes.data);
                 setSelectedLangs(new Set(userRes.data.assigned_languages));
+                setSelectedParams(new Set(userRes.data.assigned_parameters || []));
 
-                const langRes = await api.get('/api/admin/languages');
+                const [langRes, paramRes] = await Promise.all([
+                    api.get('/api/admin/languages'),
+                    api.get('/api/admin/parameters'),
+                ]);
                 setLanguages(langRes.data);
+                setParameters(paramRes.data);
             } catch {
                 setError('Could not load the data.');
             }
@@ -26,18 +33,23 @@ export default function AccountAssign() {
         fetchData();
     }, [id]);
 
-    const handleCheckboxChange = (langId) => {
-        const newSelected = new Set(selectedLangs);
-        if (newSelected.has(langId)) newSelected.delete(langId);
-        else newSelected.add(langId);
-        setSelectedLangs(newSelected);
-    };
+    const toggle = (setSelected) => (itemId) => setSelected((previous) => {
+        const next = new Set(previous);
+        if (next.has(itemId)) next.delete(itemId);
+        else next.add(itemId);
+        return next;
+    });
+    const handleCheckboxChange = toggle(setSelectedLangs);
+    const handleParameterChange = toggle(setSelectedParams);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
         try {
             await api.put(`/api/admin/accounts/${id}/languages`, {
                 language_ids: Array.from(selectedLangs)
+            });
+            await api.put(`/api/admin/accounts/${id}/parameters`, {
+                parameter_ids: Array.from(selectedParams)
             });
             navigate('/admin/accounts');
         } catch (err) {
@@ -51,7 +63,7 @@ export default function AccountAssign() {
         <div className="container" style={{ marginTop: 'var(--form-page-top, 2rem)' }}>
             <div className="card">
                 <header style={{ marginBottom: 'var(--form-card-header-mb, 1.5rem)' }}>
-                    <h2>Assign Languages to: {user.name} {user.surname}</h2>
+                    <h2>Assignments: {user.name} {user.surname}</h2>
                     <p className="muted">{user.email}</p>
                 </header>
 
@@ -64,6 +76,7 @@ export default function AccountAssign() {
                 </div>
 
                 <form onSubmit={handleSubmit}>
+                    <h3>Languages</h3>
                     <div style={{ maxHeight: '400px', overflowY: 'auto', border: '1px solid var(--border)', borderRadius: '8px', padding: 'var(--form-box-pad, 1rem)', marginBottom: 'var(--form-col-gap, 1.5rem)' }}>
                         {languages.map(lang => (
                             <label key={lang.id} style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.5rem 0', borderBottom: '1px solid var(--surface-2)' }}>
@@ -79,6 +92,20 @@ export default function AccountAssign() {
                                         Assigned to others (will be transferred)
                                     </span>
                                 )}
+                            </label>
+                        ))}
+                    </div>
+                    <h3>Parameters</h3>
+                    <p className="muted small">The user fills in these parameters in every language. A parameter can have more than one user.</p>
+                    <div style={{ maxHeight: '400px', overflowY: 'auto', border: '1px solid var(--border)', borderRadius: '8px', padding: 'var(--form-box-pad, 1rem)', marginBottom: 'var(--form-col-gap, 1.5rem)' }}>
+                        {parameters.map(parameter => (
+                            <label key={parameter.id} style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.5rem 0', borderBottom: '1px solid var(--surface-2)' }}>
+                                <input
+                                    type="checkbox"
+                                    checked={selectedParams.has(parameter.id)}
+                                    onChange={() => handleParameterChange(parameter.id)}
+                                />
+                                <span><strong>{parameter.id}</strong> — {parameter.name}</span>
                             </label>
                         ))}
                     </div>

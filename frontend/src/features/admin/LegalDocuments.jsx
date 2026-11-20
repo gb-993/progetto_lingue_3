@@ -219,17 +219,7 @@ function UploadCard({ type, title, hint, onPublished }) {
             <p className="small muted" style={{ marginTop: '-0.25rem' }}>{hint}</p>
 
             {successMsg && (
-                <div
-                    style={{
-                        padding: '0.6rem 0.85rem',
-                        borderRadius: '4px',
-                        background: '#dcfce7',
-                        color: '#166534',
-                        border: '1px solid #86efac',
-                        marginBottom: '1rem',
-                        fontSize: '0.9rem',
-                    }}
-                >
+                <div className="alert alert-success">
                     {successMsg}
                 </div>
             )}

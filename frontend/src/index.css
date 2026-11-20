@@ -34,6 +34,15 @@
   --pill-ok-bg:#e3f5e8;
   --pill-bad-bg:color-mix(in oklab, var(--brand) 10%, transparent);
   --pill-warn-bg:#fff5d9;
+  --info:#084298;
+  --pill-info-bg:#e7f3ff;
+  --variation:#7c3aed;
+  --progress-gradient:linear-gradient(90deg, var(--brand), #6366f1);
+  --square-ok:#198754;
+  --square-ok-border:#0f5132;
+  --square-warn:#e8a317;
+  --square-warn-border:#b3801a;
+  --square-warn-text:#3a2c00;
 
   /* Tipografia */
   --ff: system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans","Liberation Sans",sans-serif;
@@ -86,6 +95,13 @@
   --pill-ok-bg: rgba(74,222,128,.14);
   --pill-bad-bg: color-mix(in oklab, var(--brand) 15%, transparent);
   --pill-warn-bg: rgba(251,191,36,.16);
+  --info:#9ec5fe;
+  --pill-info-bg:#12283b;
+  --square-ok:#1f9b62;
+  --square-ok-border:#135f3d;
+  --square-warn:#c98a14;
+  --square-warn-border:#8f6510;
+  --square-warn-text:#221900;
 
   /* Ombre */
   --shadow: 0 1px 2px rgba(0,0,0,.5), 0 6px 18px rgba(0,0,0,.45);
@@ -912,7 +928,7 @@ button.btn {
 /* pallino giallo fisso: parametro con sezioni da completare (lista parametri, colonna To do) */
 .todo-dot{
   display:inline-block; width:.75rem; height:.75rem; border-radius:50%;
-  background:#f5c518; box-shadow:0 0 0 1px rgba(0,0,0,.18);
+  background:var(--warn); box-shadow:0 0 0 1px rgba(0,0,0,.18);
   cursor:help; vertical-align:middle;
 }
 
@@ -1190,16 +1206,11 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{ outline:2px sol
   line-height: 1.4;
 }
 
-.alert-info    { background: #e7f3ff; border-color: #b3d6ff; color: #084298; }
-.alert-success { background: #e6f7e9; border-color: #b9e6c0; color: #0f5132; }
-.alert-warning { background: #fff6d9; border-color: #ffe39c; color: #664d03; }
+.alert-info    { background: var(--pill-info-bg); border-color: color-mix(in oklab, var(--info) 25%, var(--border)); color: var(--info); }
+.alert-success { background: var(--pill-ok-bg); border-color: color-mix(in oklab, var(--ok) 25%, var(--border)); color: var(--ok); }
+.alert-warning { background: var(--pill-warn-bg); border-color: color-mix(in oklab, var(--warn) 35%, var(--border)); color: var(--warn-text); }
 .alert-error   { background: var(--pill-bad-bg); border-color: color-mix(in oklab, var(--bad) 25%, var(--border)); color: var(--bad); }
 
-
-/* Dark */
-:root[data-theme='dark'] .alert-info    { background:#12283b; color:#9ec5fe; }
-:root[data-theme='dark'] .alert-success { background:#10291a; color:#b1dfbb; }
-:root[data-theme='dark'] .alert-warning { background:#392f0a; color:#ffda6a; }
 
 /* Dashboard */
 .dashboard-flex {
@@ -1411,7 +1422,7 @@ details > summary::-webkit-details-marker { display:none; }
 }
 .notice-icon.is-conflict { background: var(--brand); color: #fff; }
 .notice-icon.is-review { background: var(--warn); color: #000; }
-.notice-icon.is-variation { background: #7c3aed; color: #fff; }
+.notice-icon.is-variation { background: var(--variation); color: #fff; }
 .example-undo {
   display: flex; justify-content: flex-end; align-items: center; gap: .5rem;
   margin-bottom: var(--form-field-mb, 1rem);
@@ -1876,8 +1887,8 @@ details.help-info > div { padding: .35rem .5rem; border-left: 3px solid var(--bo
   transform: scale(0.97);
 }
 .status-cell.is-active {
-  background: rgba(59, 130, 246, 0.10);
-  border-color: #3b82f6;
+  background: color-mix(in oklab, var(--focus) 10%, transparent);
+  border-color: var(--focus);
 }
 .status-num {
   font-size: 1.1rem;
@@ -2020,27 +2031,18 @@ details.help-info > div { padding: .35rem .5rem; border-left: 3px solid var(--bo
   border-color: color-mix(in oklab, var(--brand) 75%, black);
 }
 .param-nav .param-btn.is-complete {
-  background: #198754;
+  background: var(--square-ok);
   color: #fff;
-  border-color: #0f5132;
+  border-color: var(--square-ok-border);
 }
 /* giallo: da ricontrollare */
 .param-nav .param-btn.is-warning {
-  background: #e8a317;
-  color: #3a2c00;
-  border-color: #b3801a;
+  background: var(--square-warn);
+  color: var(--square-warn-text);
+  border-color: var(--square-warn-border);
 }
 .param-nav .param-btn.is-active {
   border-bottom: 3px solid var(--text);
-}
-:root[data-theme="dark"] .param-nav .param-btn.is-complete {
-  background: #1f9b62;
-  border-color: #135f3d;
-}
-:root[data-theme="dark"] .param-nav .param-btn.is-warning {
-  background: #c98a14;
-  border-color: #8f6510;
-  color: #221900;
 }
 
 /* quadratino trovato con la ricerca: anello blu */
@@ -2159,8 +2161,8 @@ details.help-info > div { padding: .35rem .5rem; border-left: 3px solid var(--bo
   font-weight: 800; font-size: 1rem; cursor: pointer;
   transition: background .12s ease, color .12s ease, border-color .12s ease;
 }
-.variation-toggle__btn:hover { border-color: #7c3aed; color: #7c3aed; }
-.variation-toggle__btn.is-on { background: #7c3aed; border-color: #7c3aed; color: #fff; }
+.variation-toggle__btn:hover { border-color: var(--variation); color: var(--variation); }
+.variation-toggle__btn.is-on { background: var(--variation); border-color: var(--variation); color: #fff; }
 .variation-toggle__btn.is-on:hover { filter: brightness(.9); }
 .variation-toggle__btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .variation-toggle__btn:disabled { opacity: .5; cursor: not-allowed; }
@@ -2188,14 +2190,6 @@ details.help-info > div { padding: .35rem .5rem; border-left: 3px solid var(--bo
   color: var(--text);
   border-radius: 8px;
   border: 1px solid var(--border);
-}
-.form-locked-banner {
-  padding: 0.75rem 1rem;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  color: var(--text-muted);
-  font-size: 0.9rem;
 }
 
 /* bordo rosso temporaneo per esempi mancanti */

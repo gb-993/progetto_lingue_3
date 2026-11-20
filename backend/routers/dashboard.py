@@ -209,4 +209,12 @@ def get_user_dashboard(db: Session = Depends(get_db), current_user: models.User 
             "reviewed_at": l.reviewed_at.isoformat() if l.reviewed_at else None,
         })
 
-    return {"languages": languages}
+    parameters = [
+        {"id": p.id, "name": p.name}
+        for p in db.query(models.ParameterDef)
+        .join(models.UserParameterAssignment, models.UserParameterAssignment.parameter_id == models.ParameterDef.id)
+        .filter(models.UserParameterAssignment.user_id == current_user.id)
+        .order_by(models.ParameterDef.id)
+    ]
+
+    return {"languages": languages, "parameters": parameters}

@@ -42,11 +42,11 @@ function ExpandedCell({ children }) {
 const STATUS_META = {
     neutralized:        { label: 'NEUTRALIZED (0)',           bg: 'var(--pill-bad-bg)', fg: 'var(--brand)', border: 'var(--brand)' },
     active:             { label: 'ACTIVE',                    bg: 'var(--pill-ok-bg)', fg: 'var(--ok)', border: 'var(--ok)' },
-    set_directly:       { label: 'SET DIRECTLY (from answer)',bg: 'var(--pill-warn-bg)', fg: '#856404', border: '#ffc107' },
-    warning_propagated: { label: 'WARNING (?)',               bg: 'var(--pill-warn-bg)', fg: '#856404', border: '#ffc107' },
-    no_condition:       { label: 'NO CONDITION',              bg: '#e2e3e5', fg: '#383d41', border: '#6c757d' },
+    set_directly:       { label: 'SET DIRECTLY (from answer)',bg: 'var(--pill-warn-bg)', fg: 'var(--warn-text)', border: 'var(--warn)' },
+    warning_propagated: { label: 'WARNING (?)',               bg: 'var(--pill-warn-bg)', fg: 'var(--warn-text)', border: 'var(--warn)' },
+    no_condition:       { label: 'NO CONDITION',              bg: 'var(--surface-2)', fg: 'var(--text)', border: 'var(--border)' },
     parse_error:        { label: 'PARSE ERROR',               bg: 'var(--pill-bad-bg)', fg: 'var(--brand)', border: 'var(--brand)' },
-    no_answers:         { label: 'NO ANSWERS',                bg: '#e2e3e5', fg: '#383d41', border: '#6c757d' },
+    no_answers:         { label: 'NO ANSWERS',                bg: 'var(--surface-2)', fg: 'var(--text)', border: 'var(--border)' },
 };
 
 export default function BlameTable({ q3Response, langId, depth = 0, cache: parentCache }) {
@@ -387,7 +387,7 @@ export function AnswersList({ answers, languageId, title, emptyMessage, embedded
                             <tr key={answer.q_id}>
                                 <td style={{
                                     textAlign: 'center', fontWeight: 700,
-                                    color: answer.response === 'yes' ? 'var(--ok)' : answer.response === 'no' ? 'var(--brand)' : '#6c757d'
+                                    color: answer.response === 'yes' ? 'var(--ok)' : answer.response === 'no' ? 'var(--brand)' : 'var(--text-muted)'
                                 }}>
                                     {(answer.response || '—').toUpperCase()}
                                 </td>

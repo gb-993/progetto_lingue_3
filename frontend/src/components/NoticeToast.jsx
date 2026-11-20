@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 
 const COLORS = {
     success: 'var(--ok)',
-    warning: '#d97706',
+    warning: 'var(--warn-text)',
     error: 'var(--brand)',
 };
 

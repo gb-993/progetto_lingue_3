@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 import models
+from services.permissions import assigned_parameter_ids
 import auth
 from config import SITE_URL
 from dependencies import get_db, require_admin, get_current_user, is_super_admin, super_admin_email
@@ -59,6 +60,10 @@ class AccountCreate(BaseModel):
 class LanguageAssign(BaseModel):
     language_ids: list[str]
 
+
+class ParameterAssign(BaseModel):
+    parameter_ids: list[str]
+
 @router.get("/api/admin/accounts")
 def get_all_accounts(db: Session = Depends(get_db), current_user: models.User = Depends(require_admin)):
     users = db.query(models.User).order_by(models.User.role, models.User.surname).all()
@@ -70,7 +75,8 @@ def get_all_accounts(db: Session = Depends(get_db), current_user: models.User = 
             "name": u.name,
             "surname": u.surname,
             "role": u.role,
-            "assigned_languages": [l.id for l in u.assigned_languages]
+            "assigned_languages": [l.id for l in u.assigned_languages],
+            "assigned_parameters": assigned_parameter_ids(db, u),
         })
     return result
 
@@ -85,7 +91,8 @@ def get_single_account(user_id: int, db: Session = Depends(get_db), current_user
         "name": u.name,
         "surname": u.surname,
         "role": u.role,
-        "assigned_languages": [l.id for l in u.assigned_languages]
+        "assigned_languages": [l.id for l in u.assigned_languages],
+        "assigned_parameters": assigned_parameter_ids(db, u),
     }
 
 @router.post("/api/admin/accounts", status_code=status.HTTP_201_CREATED)
@@ -158,6 +165,27 @@ def assign_languages(user_id: int, data: LanguageAssign, db: Session = Depends(g
     db.commit()
     return {"detail": "Languages assigned successfully."}
 
+@router.put("/api/admin/accounts/{user_id}/parameters")
+def assign_parameters(user_id: int, data: ParameterAssign, db: Session = Depends(get_db), current_user: models.User = Depends(require_admin)):
+    target_user = db.query(models.User).filter(models.User.id == user_id).first()
+    if not target_user:
+        raise HTTPException(status_code=404, detail="User not found.")
+    if target_user.role == "admin":
+        raise HTTPException(status_code=400, detail="Admins already have global access to all parameters.")
+
+    parameter_ids = set(data.parameter_ids)
+    existing = {pid for (pid,) in db.query(models.ParameterDef.id).filter(models.ParameterDef.id.in_(parameter_ids))}
+    unknown = sorted(parameter_ids - existing)
+    if unknown:
+        raise HTTPException(status_code=400, detail=f"Unknown parameters: {', '.join(unknown)}")
+
+    db.query(models.UserParameterAssignment).filter(models.UserParameterAssignment.user_id == user_id).delete()
+    for parameter_id in sorted(parameter_ids):
+        db.add(models.UserParameterAssignment(user_id=user_id, parameter_id=parameter_id))
+
+    db.commit()
+    return {"detail": "Parameters assigned successfully."}
+
 @router.delete("/api/admin/accounts/{user_id}")
 def delete_account(user_id: int, db: Session = Depends(get_db), current_user: models.User = Depends(require_admin)):
     target_user = db.query(models.User).filter(models.User.id == user_id).first()
@@ -177,6 +205,7 @@ def delete_account(user_id: int, db: Session = Depends(get_db), current_user: mo
             raise HTTPException(status_code=400, detail="Operation blocked: you cannot delete the last remaining administrator.")
 
     db.query(models.Language).filter(models.Language.assigned_user_id == user_id).update({"assigned_user_id": None})
+    db.query(models.UserParameterAssignment).filter(models.UserParameterAssignment.user_id == user_id).delete()
 
     db.delete(target_user)
     db.commit()

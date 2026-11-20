@@ -80,6 +80,7 @@ _WIPE_TABLES_FK_SAFE = [
     "question_allowed_motivations",
     "questions",
     "parameter_change_logs",
+    "user_parameter_assignments",
     "parameter_defs",
     "motivations",
     "languages",
@@ -826,7 +827,7 @@ def _restore_users(
     from auth import get_password_hash
 
     valid_roles = {"admin", "user", "public"}
-    inserted = updated = assigned = skipped_assign = 0
+    inserted = updated = assigned = skipped_assign = parameters_assigned = 0
     for row in rows:
         email = (str(row.get("Email")) if row.get("Email") is not None else "").strip()
         if not email:
@@ -878,11 +879,30 @@ def _restore_users(
             resolved.language.assigned_user_id = user.id
             assigned += 1
 
+        assigned_parameters_raw = str(row.get("Assigned Parameters") or "")
+        for parameter_id in [assigned_id.strip() for assigned_id in assigned_parameters_raw.split(",") if assigned_id.strip()]:
+            resolved_parameter = resolve_parameter(db, parameter_id).parameter
+            if resolved_parameter is None:
+                report.errors.append({
+                    "_file": name,
+                    "reason": f"Assigned parameter '{parameter_id}' for user '{email}' not found.",
+                })
+                skipped_assign += 1
+                continue
+            already = db.query(models.UserParameterAssignment).filter_by(
+                user_id=user.id, parameter_id=resolved_parameter.id,
+            ).first()
+            if already is None:
+                db.add(models.UserParameterAssignment(user_id=user.id, parameter_id=resolved_parameter.id))
+                db.flush()
+            parameters_assigned += 1
+
     db.commit()
     report.files_processed.append(name)
     report.by_file[name] = {
         "inserted": inserted, "updated": updated,
-        "languages_assigned": assigned, "assignments_skipped": skipped_assign,
+        "languages_assigned": assigned, "parameters_assigned": parameters_assigned,
+        "assignments_skipped": skipped_assign,
     }
 
 

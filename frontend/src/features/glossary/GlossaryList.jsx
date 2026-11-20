@@ -66,7 +66,7 @@ export default function GlossaryList() {
                         placeholder="Search by term or description..."
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
-                        style={{ width: '100%', padding: 'var(--form-input-pad, 0.75rem)', borderRadius: '4px', border: '1px solid #ccc' }}
+                        style={{ width: '100%', padding: 'var(--form-input-pad, 0.75rem)', borderRadius: '4px', border: '1px solid var(--border)' }}
                     />
                 </div>
                 {isAdmin && (
@@ -78,16 +78,16 @@ export default function GlossaryList() {
 
             <div className="card" style={{padding: 0, overflow: 'hidden'}}>
                 <table className="table" style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed' }}>
-                    <thead style={{ backgroundColor: '#f9f9f9', textAlign: 'left' }}>
+                    <thead style={{ textAlign: 'left' }}>
                     <tr>
-                        <th style={{ padding: 'var(--form-box-pad, 1rem)', width: '25%', borderBottom: '2px solid #eee' }}>Term</th>
-                        <th style={{ padding: 'var(--form-box-pad, 1rem)', width: isAdmin ? '45%' : '75%', borderBottom: '2px solid #eee' }}>Description</th>
-                        {isAdmin && <th style={{ padding: 'var(--form-box-pad, 1rem)', width: '22%', textAlign: 'right', borderBottom: '2px solid #eee' }}>Actions</th>}
+                        <th style={{ padding: 'var(--form-box-pad, 1rem)', width: '25%', borderBottom: '2px solid var(--border)' }}>Term</th>
+                        <th style={{ padding: 'var(--form-box-pad, 1rem)', width: isAdmin ? '45%' : '75%', borderBottom: '2px solid var(--border)' }}>Description</th>
+                        {isAdmin && <th style={{ padding: 'var(--form-box-pad, 1rem)', width: '22%', textAlign: 'right', borderBottom: '2px solid var(--border)' }}>Actions</th>}
                     </tr>
                     </thead>
                     <tbody>
                     {filteredGlossary.map(item => (
-                        <tr key={item.id} style={{ borderBottom: '1px solid #eee' }}>
+                        <tr key={item.id} style={{ borderBottom: '1px solid var(--border)' }}>
                             
                             <td style={{ fontWeight: 'bold', padding: 'var(--form-box-pad, 1rem)', verticalAlign: 'top', wordWrap: 'break-word' }}>
                                 {item.word}

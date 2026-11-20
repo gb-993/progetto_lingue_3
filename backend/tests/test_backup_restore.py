@@ -705,3 +705,26 @@ def test_streamed_workbook_empty_sheet_has_only_header(db_session):
     assert ws.max_row == 1
     assert not ws.tables
     assert ws.freeze_panes is None
+
+
+def test_full_backup_restores_parameter_assignments(db_session):
+    user = _seed_full(db_session)
+    bob = models.User(id=2, email="bob@test.it", hashed_password="h", role="user")
+    db_session.add(bob)
+    parameter_id = db_session.query(models.ParameterDef.id).first()[0]
+    db_session.add(models.UserParameterAssignment(user_id=2, parameter_id=parameter_id))
+    db_session.commit()
+
+    zip_bytes = build_full_backup_zip_bytes(db_session, db_session.query(models.Language).all())
+
+    db_session.query(models.UserParameterAssignment).delete()
+    db_session.query(models.User).filter_by(email="bob@test.it").delete()
+    db_session.commit()
+    user_id = user.id
+    db_session.expunge_all()
+    restore_backup_bundle(db_session, zip_bytes, user_id, wipe=True)
+    db_session.commit()
+
+    bob2 = db_session.query(models.User).filter_by(email="bob@test.it").one()
+    assignments = db_session.query(models.UserParameterAssignment).filter_by(user_id=bob2.id).all()
+    assert [a.parameter_id for a in assignments] == [parameter_id]

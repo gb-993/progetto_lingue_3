@@ -10,7 +10,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload, selectinload
 import auth
 import models
-from dependencies import get_db, require_admin
+from services.permissions import ensure_can_access_parameter
+from dependencies import get_db, require_admin, get_current_user
 from services.condition_rules import ConditionError, check_condition, parameters_citing
 from services.logic_parser import rename_param_in_expression
 from services.recompute import recompute_parameter_for_all_languages
@@ -635,8 +636,9 @@ def get_parameter_usage(id: str, db: Session = Depends(get_db), current_user: mo
 def get_parameter_by_language(
     param_id: str,
     db: Session = Depends(get_db),
-    current_user: models.User = Depends(require_admin),
+    current_user: models.User = Depends(get_current_user),
 ):
+    ensure_can_access_parameter(db, current_user, param_id)
 
     parameter = (
         db.query(models.ParameterDef)

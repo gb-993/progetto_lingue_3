@@ -16,6 +16,8 @@ from services.recompute import recompute_language
 from services.versioning import record_version, serialize_entity
 from services.param_state import param_color, language_completion_from_colors, clear_needs_review, modified_question_ids
 from services.cell_notices import cell_notices, jump_targets, summarize_answer
+from services import permissions
+from services.permissions import ensure_can_access_language, ensure_can_edit_block, ensure_can_submit
 
 logger = logging.getLogger(__name__)
 
@@ -31,19 +33,6 @@ def _run_dag_in_background(language_id: str) -> None:
         logger.error("DAG background run failed for language %s: %s", language_id, e, exc_info=True)
     finally:
         db.close()
-
-
-def _ensure_can_modify(language: models.Language, current_user: models.User):
-
-    if current_user.role == "admin":
-        return
-    if language.assigned_user_id != current_user.id:
-        raise HTTPException(status_code=403, detail="You are not authorized to modify this language.")
-    if language.status != "draft":
-        raise HTTPException(
-            status_code=409,
-            detail=f"Language locked (status: {language.status}). Wait for the admin review.",
-        )
 
 
 router = APIRouter(prefix="/api/languages", tags=["Compilation & Workflow"])
@@ -140,8 +129,7 @@ def search_examples(
 def get_language_compilation_data(lang_id: str, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
     language = db.query(models.Language).filter(models.Language.id == lang_id).first()
     if not language: raise HTTPException(status_code=404, detail="Language not found")
-    if current_user.role != "admin" and language.assigned_user_id != current_user.id:
-        raise HTTPException(status_code=403, detail="You are not authorized to view this language.")
+    ensure_can_access_language(current_user, language)
 
     parameters = (
         db.query(models.ParameterDef)
@@ -310,12 +298,13 @@ def get_param_block_for_language(
     lang_id: str,
     param_id: str,
     db: Session = Depends(get_db),
-    current_user: models.User = Depends(require_admin),
+    current_user: models.User = Depends(get_current_user),
 ):
 
     language = db.query(models.Language).filter(models.Language.id == lang_id).first()
     if not language:
         raise HTTPException(status_code=404, detail="Language not found")
+    ensure_can_edit_block(db, current_user, language, param_id)
     parameter = (
         db.query(models.ParameterDef)
         .filter(models.ParameterDef.id == param_id)
@@ -354,7 +343,7 @@ def get_param_block_for_language(
         models.LanguageParameterStatus.language_id == language.id,
         models.LanguageParameterStatus.parameter_id == param_id,
     ).first()
-    admin_note = (status_entry.admin_note or "") if status_entry else ""
+    admin_note = (status_entry.admin_note or "") if status_entry and current_user.role == "admin" else ""
 
     block_last_modified = None
     for q in active_questions:
@@ -425,7 +414,13 @@ def _block_last_modified_iso(db: Session, language_id: str, param_id: str) -> Op
 def save_parameter_block(lang_id: str, param_id: str, payload: ParameterBlockSavePayload, background_tasks: BackgroundTasks, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
     language = db.query(models.Language).with_for_update().filter(models.Language.id == lang_id).first()
     if not language: raise HTTPException(status_code=404, detail="Language not found")
-    _ensure_can_modify(language, current_user)
+    ensure_can_edit_block(db, current_user, language, param_id)
+    if not permissions.is_admin(current_user) and not permissions.is_assigned_to_language(current_user, language):
+        parameter_question_ids = {
+            qid for (qid,) in db.query(models.Question.id).filter(models.Question.parameter_id == param_id)
+        }
+        if any(a.question_id not in parameter_question_ids for a in payload.answers):
+            raise HTTPException(status_code=403, detail="You can only save questions of this parameter.")
 
     if payload.expected_last_modified is not None:
         current_iso = _block_last_modified_iso(db, language.id, param_id)
@@ -511,15 +506,20 @@ def save_parameter_block(lang_id: str, param_id: str, payload: ParameterBlockSav
     for answer, _, _ in touched:
         db.expire(answer)
 
+    any_answer_changed = False
     for answer, was_new, old_snapshot in touched:
         new_snapshot = serialize_entity(answer)
         if was_new or new_snapshot != old_snapshot:
+            any_answer_changed = True
             record_version(
                 db, answer,
                 operation="create" if was_new else "update",
                 source="manual",
                 user_id=current_user.id,
             )
+
+    if any_answer_changed and language.status == "validated":
+        language.status = "draft"
 
     db.commit()
     # passo 1: dalle risposte appena salvate al valore grezzo di questo parametro
@@ -547,10 +547,7 @@ def submit_language(lang_id: str, db: Session = Depends(get_db), current_user: m
     language = db.query(models.Language).filter(models.Language.id == lang_id).first()
     if not language: raise HTTPException(status_code=404, detail="Language not found")
 
-    if current_user.role == "admin":
-        raise HTTPException(status_code=403, detail="Confirm is reserved for the assigned user. Admins validate or send back.")
-    if language.assigned_user_id != current_user.id:
-        raise HTTPException(status_code=403, detail="Only the user assigned to this language can confirm it.")
+    ensure_can_submit(current_user, language)
     if language.status != "draft":
         raise HTTPException(status_code=409, detail=f"Cannot confirm: current status '{language.status}'.")
 
@@ -595,20 +592,6 @@ def send_back_language(lang_id: str, payload: NotePayload, db: Session = Depends
     language.rejection_note = (payload.note or "").strip() or None
     db.commit()
     return {"detail": "Language sent back to the user.", "status": language.status, "rejection_note": language.rejection_note}
-
-
-@router.post("/{lang_id}/workflow/reopen")
-def reopen_language(lang_id: str, db: Session = Depends(get_db), current_user: models.User = Depends(require_admin)):
-    """validated -> draft: riapre una lingua validata (solo admin)."""
-    language = db.query(models.Language).filter(models.Language.id == lang_id).first()
-    if not language: raise HTTPException(status_code=404, detail="Language not found")
-    if language.status != "validated":
-        raise HTTPException(status_code=409, detail=f"Cannot reopen: current status '{language.status}'.")
-
-    language.status = "draft"
-    language.rejection_note = None
-    db.commit()
-    return {"detail": "Language reopened.", "status": language.status}
 
 
 # override manuale del completamento (solo super-admin)

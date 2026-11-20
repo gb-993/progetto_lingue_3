@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import api from '../../api';
+import { useAuth } from '../../context/AuthContext';
 import ParameterBlock from '../compilation/ParameterBlock';
 import useUnsavedChangesGuard from '../../utils/useUnsavedChangesGuard';
 import usePersistentState from '../../utils/usePersistentState';
@@ -15,10 +16,9 @@ import useParamRadial from '../compilation/useParamRadial';
 // un parametro, un quadratino per lingua
 
 const STATUS_LABELS = {
-    pending: 'Pending',
-    waiting_for_approval: 'Waiting',
-    approved: 'Approved',
-    rejected: 'Rejected',
+    draft: 'Draft',
+    submitted: 'Under review',
+    validated: 'Validated',
 };
 
 const INITIAL_FILTERS = {
@@ -28,8 +28,11 @@ const INITIAL_FILTERS = {
     completion: '',
 };
 
-export default function ParameterByLanguage() {
-    const { id: paramId } = useParams();
+export default function ParameterByLanguage({ paramId: paramIdProp, embedded = false, onDirtyChange }) {
+    const { id: routeParamId } = useParams();
+    const paramId = paramIdProp || routeParamId;
+    const { isAdmin } = useAuth();
+    const pageClass = embedded ? '' : 'container';
 
     const [meta, setMeta] = useState(null);
     const [languages, setLanguages] = useState([]);
@@ -47,6 +50,7 @@ export default function ParameterByLanguage() {
     const [adminNoteDirty, setAdminNoteDirty] = useState(false);
     const [blockDirty, setBlockDirty] = useState(false);
     const anyDirty = adminNoteDirty || blockDirty;
+    useEffect(() => { onDirtyChange?.(anyDirty); }, [anyDirty, onDirtyChange]);
     const [focusRequest, setFocusRequest] = useState(null);
     const radial = useParamRadial();
 
@@ -124,7 +128,7 @@ export default function ParameterByLanguage() {
         return languages.filter(lang => {
             if (filters.top_family && lang.top_level_family !== filters.top_family) return false;
             if (filters.family && lang.family !== filters.family) return false;
-            if (filters.status && lang.status !== filters.status) return false;
+            if (filters.status in STATUS_LABELS && lang.status !== filters.status) return false;
             // un vecchio filtro "unsure" rimasto salvato nella sessione viene ignorato
             if (['empty', 'partial', 'complete'].includes(filters.completion)
                 && completionOf(lang) !== filters.completion) return false;
@@ -223,10 +227,10 @@ export default function ParameterByLanguage() {
     };
 
     if (loading) {
-        return <div className="container" style={{ marginTop: 'var(--form-page-top, 2rem)' }}>Loading...</div>;
+        return <div className={pageClass} style={{ marginTop: 'var(--form-page-top, 2rem)' }}>Loading...</div>;
     }
     if (error) {
-        return <div className="container alert alert-error" style={{ marginTop: 'var(--form-page-top, 2rem)' }}>{error}</div>;
+        return <div className={`${pageClass} alert alert-error`} style={{ marginTop: 'var(--form-page-top, 2rem)' }}>{error}</div>;
     }
 
     const selectedLang = block?.language
@@ -241,7 +245,7 @@ export default function ParameterByLanguage() {
     };
 
     return (
-        <div className="container" style={{ paddingBottom: '8rem' }}>
+        <div className={pageClass} style={{ paddingBottom: embedded ? 0 : '8rem' }}>
             <header className="dashboard-hero" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
                 <div>
                     <h1 style={{ marginBottom: '0.25rem' }}>
@@ -258,10 +262,12 @@ export default function ParameterByLanguage() {
                         </p>
                     )}
                 </div>
-                <div style={{ display: 'flex', gap: '0.5rem' }}>
-                    <Link to={`/admin/parameters/${paramId}/edit`} className="btn btn--small">Edit definition</Link>
-                    <Link to="/admin/parameters" className="btn btn--small">← Parameters</Link>
-                </div>
+                {isAdmin && (
+                    <div style={{ display: 'flex', gap: '0.5rem' }}>
+                        <Link to={`/admin/parameters/${paramId}/edit`} className="btn btn--small">Edit definition</Link>
+                        <Link to="/admin/parameters" className="btn btn--small">← Parameters</Link>
+                    </div>
+                )}
             </header>
 
             <div className="card" style={{
@@ -300,10 +306,7 @@ export default function ParameterByLanguage() {
                     <FilterField label="Status">
                         <select name="status" value={filters.status} onChange={handleFilter} style={inputStyle}>
                             <option value="">All</option>
-                            <option value="pending">Pending</option>
-                            <option value="waiting_for_approval">Waiting</option>
-                            <option value="approved">Approved</option>
-                            <option value="rejected">Rejected</option>
+                            {Object.entries(STATUS_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                         </select>
                     </FilterField>
                     <FilterField label="Data">
@@ -378,9 +381,11 @@ export default function ParameterByLanguage() {
                                 <h3 style={{ margin: 0 }}>
                                     {selectedLang.id} <span className="muted" style={{ fontWeight: 400 }}>— {selectedLang.name_full}</span>
                                 </h3>
-                                <Link to={`/languages/${selectedLang.id}/data`} className="btn btn--small" title="Open the full compilation page of this language">
-                                    Open full language ↗
-                                </Link>
+                                {isAdmin && (
+                                    <Link to={`/languages/${selectedLang.id}/data`} className="btn btn--small" title="Open the full compilation page of this language">
+                                        Open full language ↗
+                                    </Link>
+                                )}
                             </div>
                         )}
                         {blockLoading && <div className="card muted" style={{ padding: '1.5rem' }}>Loading block…</div>}
@@ -392,8 +397,7 @@ export default function ParameterByLanguage() {
                                 notices={languages.find((lang) => lang.id === selectedId)?.notices}
                                 focusRequest={focusRequest}
                                 langId={selectedId}
-                                isReadOnly={false}
-                                isAdmin={true}
+                                isAdmin={isAdmin}
                                 onAdminNoteDirtyChange={setAdminNoteDirty}
                                 onBlockDirtyChange={setBlockDirty}
                                 onSaved={handleSaved}

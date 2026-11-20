@@ -779,6 +779,7 @@ QUESTION_ALIASES_HEADERS = ["Old ID", "Question ID", "Created At"]
 USERS_HEADERS = [
     "ID", "Email", "Name", "Surname", "Role", "Is Active",
     "Terms Accepted", "Terms Accepted At", "Date Joined", "Assigned Languages",
+    "Assigned Parameters",
 ]
 
 LEGAL_DOCUMENTS_HEADERS = [
@@ -1110,6 +1111,9 @@ def build_users_workbook(db: Session) -> Workbook:
     assigned_by_user: dict[int, list[str]] = {}
     for L in db.query(models.Language).filter(models.Language.assigned_user_id.isnot(None)).all():
         assigned_by_user.setdefault(L.assigned_user_id, []).append(L.id)
+    parameters_by_user: dict[int, list[str]] = {}
+    for assignment in db.query(models.UserParameterAssignment).all():
+        parameters_by_user.setdefault(assignment.user_id, []).append(assignment.parameter_id)
 
     for u in db.query(models.User).order_by(models.User.id).all():
         ws.append([
@@ -1123,8 +1127,9 @@ def build_users_workbook(db: Session) -> Workbook:
             _xlsx_sanitize(u.terms_accepted_at),
             _xlsx_sanitize(u.date_joined),
             ", ".join(sorted(assigned_by_user.get(u.id, []))),
+            ", ".join(sorted(parameters_by_user.get(u.id, []))),
         ])
-    _style_table(ws, "Users", len(USERS_HEADERS), [8, 30, 16, 16, 10, 10, 13, 18, 18, 30])
+    _style_table(ws, "Users", len(USERS_HEADERS), [8, 30, 16, 16, 10, 10, 13, 18, 18, 30, 30])
     apply_excel_citation(wb)
     return wb
 

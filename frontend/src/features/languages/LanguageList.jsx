@@ -1110,7 +1110,7 @@ function ProgressToast({
                         <div style={{
                             width: `${percent}%`,
                             height: '100%',
-                            background: 'linear-gradient(90deg, var(--brand), #6366f1)',
+                            background: 'var(--progress-gradient)',
                             transition: 'width 0.4s ease',
                         }} />
                     </div>

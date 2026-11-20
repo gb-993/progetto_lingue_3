@@ -52,11 +52,10 @@ Le regole **C** già coperte da test vanno confermate per prime: se sono sbaglia
 - **STATO-1** — Gli stati sono tre: draft → submitted → validated. — *D (giu 2026)* — ⚠️ http_permissions
 - **STATO-2** — Solo il linguista assegnato fa Submit, e solo da draft. L'admin non può fare Submit. — *D* (la parte "l'admin no" è *C*) — ✅ http_permissions
 - **STATO-3** — Il Submit si può fare quando si vuole: non serve che la lingua sia completa. — *D (giu 2026)* — ❌
-- **STATO-4** — Solo l'admin valida (solo da submitted), rimanda indietro (solo da submitted, con nota) e riapre (solo da validated). Queste azioni riportano la lingua in draft, tranne Validate che la porta in validated. — *D (giu 2026)* — ✅ http_permissions
+- **STATO-4** — Solo l'admin valida (solo da submitted) e rimanda indietro (solo da submitted, con nota). Send back riporta la lingua in draft, Validate la porta in validated. Reopen non esiste più. — *D (giu 2026, nov 2026)* — ✅ http_permissions
 - **STATO-5** — La nota di rinvio si cancella al Submit successivo. — *C* — ✅ http_permissions
-- **STATO-6** — Il linguista può modificare solo in draft. In submitted e validated è bloccato. — *D* — ✅ http_permissions
-- **STATO-7** — L'admin può modificare in draft e in submitted. — *D* — ✅ http_permissions
-- **STATO-8** — **L'admin può modificare una lingua validated senza riaprirla?** — **IN CONTRADDIZIONE**: il codice e il manuale dicono sì; la decisione di giugno e il messaggio di conferma di "Validate" dicono no. — ✅ http_permissions oggi verifica "sì": **da decidere**
+- **STATO-6** — Nessun blocco: il linguista assegnato e l'admin possono modificare in ogni stato. — *D (nov 2026)* — ✅ http_permissions
+- **STATO-7** — Se una risposta cambia davvero (risposta, commento, esempi, motivazioni), una lingua validated torna in draft, chiunque salvi. Un salvataggio senza modifiche la lascia validated. Una lingua submitted resta submitted. — *D (nov 2026)* — ✅ http_permissions
 - **STATO-9** — Validate ricalcola i valori finali della lingua. — *D (giu 2026)* — ❌
 - **STATO-10** — Il completamento (empty / incomplete / complete) si calcola dai colori dei quadratini e non si salva. "Complete" = tutti verdi. — *D (giu 2026)* — ✅ dashboard
 - **STATO-11** — L'override del completamento del super-admin vince sul calcolo. Un valore non valido è rifiutato; il campo vuoto toglie l'override. — *D* (rifiuto e svuotamento: *C*) — ✅ dashboard, http_permissions
@@ -235,17 +234,16 @@ Le regole **C** già coperte da test vanno confermate per prime: se sono sbaglia
 
 ## Da decidere (contraddizioni e regole mancanti)
 
-1. **STATO-8** — L'admin modifica una lingua validated senza riaprirla? Oggi il test dice sì.
-2. **PERM-7** — La ricerca esempi deve mostrare a un linguista anche le lingue di altri?
-3. **PERM-8** — I linguisti possono vedere l'elenco di tutte le lingue nei filtri?
-4. **COMP-4** — Solo motivazioni ammesse per quella domanda?
-5. **COMP-6** — Le risposte NO e MISSING possono avere esempi?
-6. **COMP-8** — Il backend deve rifiutare domande disattivate o di un altro parametro?
-7. **QF-5** — Il quick fill deve saltare le lingue submitted/validated?
-8. **LEG-2** — Anche gli admin bloccati finché non accettano i documenti?
-9. **COL-10** — Lo stato "rejected" delle singole risposte serve ancora?
-10. **CONS-8** — Come contano UNSURE e MISSING nel valore iniziale (gruppo di ricerca).
-11. **AUTH-2** — Le 10 pagine pubbliche sono tutte giuste?
+1. **PERM-7** — La ricerca esempi deve mostrare a un linguista anche le lingue di altri?
+2. **PERM-8** — I linguisti possono vedere l'elenco di tutte le lingue nei filtri?
+3. **COMP-4** — Solo motivazioni ammesse per quella domanda?
+4. **COMP-6** — Le risposte NO e MISSING possono avere esempi?
+5. **COMP-8** — Il backend deve rifiutare domande disattivate o di un altro parametro?
+6. **QF-5** — Il quick fill deve saltare le lingue submitted/validated?
+7. **LEG-2** — Anche gli admin bloccati finché non accettano i documenti?
+8. **COL-10** — Lo stato "rejected" delle singole risposte serve ancora?
+9. **CONS-8** — Come contano UNSURE e MISSING nel valore iniziale (gruppo di ricerca).
+10. **AUTH-2** — Le 10 pagine pubbliche sono tutte giuste?
 
 ## Altre cose trovate
 

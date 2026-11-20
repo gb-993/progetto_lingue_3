@@ -451,12 +451,12 @@ function Row({
                 gap: '0.25rem',
                 padding: '0.4rem 0.5rem',
                 border: isDragOver
-                    ? '2px dashed #3b82f6'
+                    ? '2px dashed var(--focus)'
                     : (active || highlighted) ? '1px solid var(--brand)' : '1px solid var(--border)',
                 background: isDragOver
-                    ? 'rgba(59,130,246,0.15)'
-                    : active ? 'rgba(59,130,246,0.08)' : 'transparent',
-                boxShadow: highlighted ? '0 0 0 3px rgba(59,130,246,0.35)' : 'none',
+                    ? 'color-mix(in oklab, var(--focus) 15%, transparent)'
+                    : active ? 'color-mix(in oklab, var(--focus) 8%, transparent)' : 'transparent',
+                boxShadow: highlighted ? '0 0 0 3px color-mix(in oklab, var(--focus) 35%, transparent)' : 'none',
                 transition: 'box-shadow 0.3s',
                 borderRadius: '5px',
                 cursor: onClick ? (draggable ? 'grab' : 'pointer') : (draggable ? 'grab' : 'default'),

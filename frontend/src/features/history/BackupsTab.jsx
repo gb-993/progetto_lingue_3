@@ -148,7 +148,7 @@ function LanguagesBackupsPanel() {
                             <tr key={idx}>
                                 <td><strong>{formatBackendDate(f.timestamp)}</strong></td>
                                 <td>{f.note || '—'}</td>
-                                <td><span style={{ background: '#e2e8f0', padding: '0.1rem 0.55rem', borderRadius: '999px', fontSize: '0.78rem', fontWeight: 700 }}>{f.lang_count}</span></td>
+                                <td><span style={{ background: 'var(--surface-2)', padding: '0.1rem 0.55rem', borderRadius: '999px', fontSize: '0.78rem', fontWeight: 700 }}>{f.lang_count}</span></td>
                                 <td className="small">{f.user_email}</td>
                                 <td style={{ textAlign: 'right' }}>
                                     <Link to={`/admin/backups/${encodeURIComponent(f.timestamp)}`} className="btn btn--small btn--primary">Open</Link>
@@ -260,7 +260,7 @@ function ParametersBackupsPanel() {
                             <tr key={idx}>
                                 <td><strong>{formatBackendDate(f.timestamp)}</strong></td>
                                 <td>{f.note || '—'}</td>
-                                <td><span style={{ background: '#e2e8f0', padding: '0.1rem 0.55rem', borderRadius: '999px', fontSize: '0.78rem', fontWeight: 700 }}>{f.param_count}</span></td>
+                                <td><span style={{ background: 'var(--surface-2)', padding: '0.1rem 0.55rem', borderRadius: '999px', fontSize: '0.78rem', fontWeight: 700 }}>{f.param_count}</span></td>
                                 <td className="small">{f.user_email}</td>
                                 <td style={{ textAlign: 'right' }}>
                                     <Link to={`/admin/backups/parameters/${encodeURIComponent(f.timestamp)}`} className="btn btn--small btn--primary">Open</Link>
@@ -285,7 +285,7 @@ function BackupProgress({ label }) {
     return (
         <div style={{ textAlign: 'center', padding: '1rem 0' }}>
             <h4 style={{ color: 'var(--brand)', marginBottom: '0.5rem' }}>{label}</h4>
-            <div style={{ width: '100%', background: '#e9ecef', height: '10px', borderRadius: '5px', overflow: 'hidden', margin: '1rem 0', position: 'relative' }}>
+            <div style={{ width: '100%', background: 'var(--surface-2)', height: '10px', borderRadius: '5px', overflow: 'hidden', margin: '1rem 0', position: 'relative' }}>
                 <div className="progress-bar-moving" style={{ height: '100%', background: 'var(--brand)', borderRadius: '5px', position: 'absolute', width: '30%', animation: 'progress-loop 2s infinite linear' }}></div>
             </div>
             <div className="alert" style={{ backgroundColor: 'var(--pill-bad-bg)', color: 'var(--brand)', padding: '0.6rem', display: 'inline-block', borderRadius: '4px', fontWeight: '600', fontSize: '0.85rem' }}>

@@ -295,6 +295,15 @@ class ModifiedQuestionMark(Base):
     __table_args__ = (UniqueConstraint('language_id', 'question_id', name='uq_modified_question_mark'),)
 
 
+class UserParameterAssignment(Base):
+    __tablename__ = "user_parameter_assignments"
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    parameter_id = Column(String(10), ForeignKey("parameter_defs.id", onupdate="CASCADE", ondelete="CASCADE"), nullable=False, index=True)
+
+    __table_args__ = (UniqueConstraint('user_id', 'parameter_id', name='uq_user_parameter_assignment'),)
+
+
 class Question(Base):
     __tablename__ = "questions"
     id = Column(String(40), primary_key=True)

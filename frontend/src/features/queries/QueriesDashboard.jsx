@@ -32,8 +32,8 @@ const QUERY_TABS = [
 const ANSWER_TABS = {
     q8:  { label: 'YES',     color: 'var(--ok)' },
     q9:  { label: 'NO',      color: 'var(--brand)' },
-    q12: { label: 'UNSURE',  color: '#a16207' },
-    q13: { label: 'MISSING', color: '#a16207' },
+    q12: { label: 'UNSURE',  color: 'var(--warn-text)' },
+    q13: { label: 'MISSING', color: 'var(--warn-text)' },
 };
 
 export default function QueriesDashboard() {
@@ -454,8 +454,8 @@ export default function QueriesDashboard() {
                                             </table>
                                         </div>
 
-                                        <div className="card" style={{ padding: 0, border: '1px solid #6c757d' }}>
-                                            <div style={{ background: '#e2e3e5', padding: '0.75rem 1rem', fontWeight: 'bold', color: '#383d41' }}>
+                                        <div className="card" style={{ padding: 0, border: '1px solid var(--border)' }}>
+                                            <div style={{ background: 'var(--surface-2)', padding: '0.75rem 1rem', fontWeight: 'bold', color: 'var(--text)' }}>
                                                 Value: 0 (neutralized) ({results.zero.length} languages)
                                             </div>
                                             <table className="table" style={{ margin: 0 }}>
@@ -625,7 +625,7 @@ function ParamValueRowsTable({ params, language, activeTab, onJumpToQ3 }) {
         }
     };
 
-    const valueColor = activeTab === 'q4' ? 'var(--ok)' : activeTab === 'q5' ? 'var(--brand)' : '#6c757d';
+    const valueColor = activeTab === 'q4' ? 'var(--ok)' : activeTab === 'q5' ? 'var(--brand)' : 'var(--text-muted)';
     const valueLabel = activeTab === 'q4' ? '+' : activeTab === 'q5' ? '-' : '0';
     const colCount = activeTab === 'q6' ? 5 : 3;
 
@@ -795,7 +795,7 @@ function ByQuestionTable({ result }) {
     const rows = result.rows || [];
     const visibleRows = onlyAnswered ? rows.filter(row => row.response) : rows;
     const answeredCount = rows.filter(row => row.response).length;
-    const responseColor = (response) => response === 'yes' ? 'var(--ok)' : response === 'no' ? 'var(--brand)' : (response === 'unsure' || response === 'missing') ? '#a16207' : 'var(--text-muted)';
+    const responseColor = (response) => response === 'yes' ? 'var(--ok)' : response === 'no' ? 'var(--brand)' : (response === 'unsure' || response === 'missing') ? 'var(--warn-text)' : 'var(--text-muted)';
 
     return (
         <div>

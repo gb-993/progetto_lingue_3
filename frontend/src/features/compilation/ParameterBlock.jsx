@@ -34,15 +34,13 @@ const stableStringify = (value) => JSON.stringify(value, (key, val) => {
 });
 
 export default function ParameterBlock({
-    parameter, langId, onSaved, isReadOnly, focusRequest = null,
+    parameter, langId, onSaved, focusRequest = null,
     isAdmin = false, onAdminNoteDirtyChange, onBlockDirtyChange, notices = [],
 }) {
     const [isSaving, setIsSaving] = useState(false);
     const [saveCount, setSaveCount] = useState(0);
 
-    const othersEditing = usePresence(
-        'language_parameter', `${langId}:${parameter.id}`, !isReadOnly
-    );
+    const othersEditing = usePresence('language_parameter', `${langId}:${parameter.id}`);
 
     // si salva insieme al blocco
     const initialAdminNote = parameter.admin_note || '';
@@ -242,7 +240,6 @@ export default function ParameterBlock({
                         question={question}
                         value={localAnswers[question.id]}
                         onChange={(newData) => updateAnswer(question.id, newData)}
-                        isReadOnly={isReadOnly}
                         currentLangId={langId}
                         isHighlighted={highlightedQuestionId === question.id}
                         scrollRequest={scrollQuestionId === question.id ? focusRequest : null}
@@ -272,14 +269,8 @@ export default function ParameterBlock({
                     display: 'flex',
                     flexDirection: 'column',
                     gap: '0.6rem',
-                    opacity: isReadOnly ? 0.6 : 1,
                 }}
             >
-                {isReadOnly && (
-                    <div className="form-locked-banner">
-                        Form locked by the current language status. Changes cannot be saved.
-                    </div>
-                )}
                 <div style={{
                     display: 'flex',
                     alignItems: 'center',
@@ -290,7 +281,7 @@ export default function ParameterBlock({
                     <button
                         className="btn btn--ok"
                         onClick={handleFinalSave}
-                        disabled={isSaving || isReadOnly}
+                        disabled={isSaving}
                         style={{ minWidth: '180px', background: 'var(--ok-solid)', borderColor: 'color-mix(in oklab, var(--ok-solid) 75%, black)', color: '#fff' }}
                     >
                         {isSaving ? 'Saving...' : 'Save → Next'}

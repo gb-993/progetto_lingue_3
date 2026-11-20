@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import func, or_
 
 import models
+from services.permissions import ensure_can_access_language
 from database import SessionLocal
 from dependencies import get_db, get_current_user, require_admin
 from services.excel_export import (
@@ -68,9 +69,8 @@ def export_single_language(
     if not lang:
         raise HTTPException(status_code=404, detail="Language not found")
 
+    ensure_can_access_language(current_user, lang)
     is_admin = current_user.role == "admin"
-    if not is_admin and lang.assigned_user_id != current_user.id:
-        raise HTTPException(status_code=403, detail="You cannot export this language.")
 
     wb = build_language_workbook(db, lang, is_admin=is_admin)
     suffix = "full" if is_admin else "examples"

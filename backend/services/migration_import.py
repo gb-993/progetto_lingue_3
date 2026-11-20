@@ -157,6 +157,7 @@ WIPE_ORDER = [
     "question_allowed_motivations",
     "questions",
     "motivations",
+    "user_parameter_assignments",
     "parameter_defs",
     "param_schemas",
     "param_types",

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../api';
+import ParameterByLanguage from '../parameters/ParameterByLanguage';
 
 // Asse B (review): senza colori
 const STATUS_BADGE = {
@@ -350,9 +351,11 @@ function UserDashboard() {
     if (error) return <div className="container alert alert-error">{error}</div>;
     if (!data) return null;
 
-    const { languages } = data;
+    const { languages, parameters = [] } = data;
 
     return (
+        <>
+        {(languages.length > 0 || parameters.length === 0) && (
         <section className="card dashboard-section">
             <h3 style={{ marginTop: 0 }}>Your assigned languages ({languages.length})</h3>
             {languages.length === 0 ? (
@@ -372,7 +375,7 @@ function UserDashboard() {
                                     <StatusBadge status={l.status} />
                                 </div>
                                 <Link to={`/languages/${l.id}/data`} className="btn btn--primary btn--small">
-                                    {l.status === 'draft' ? 'Fill in' : 'View'}
+                                    Fill in
                                 </Link>
                             </div>
                             <div title={`${completionMeta(l.completion).label}${l.completion_forced ? ' (forced by a super-admin)' : ''}`}>
@@ -396,6 +399,45 @@ function UserDashboard() {
                     ))}
                 </div>
             )}
+        </section>
+        )}
+        {parameters.length > 0 && <AssignedParameters parameters={parameters} />}
+        </>
+    );
+}
+
+function AssignedParameters({ parameters }) {
+    const [selectedId, setSelectedId] = useState(parameters[0].id);
+    const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+
+    const selectParameter = (parameterId) => {
+        if (parameterId === selectedId) return;
+        if (hasUnsavedChanges && !window.confirm(
+            'You have unsaved changes for this parameter. Switching parameter will discard them. Continue?'
+        )) return;
+        setHasUnsavedChanges(false);
+        setSelectedId(parameterId);
+    };
+
+    return (
+        <section className="dashboard-section" style={{ marginTop: '2rem' }}>
+            <h3 style={{ marginTop: 0 }}>Your assigned parameters ({parameters.length})</h3>
+            {parameters.length > 1 && (
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1rem' }}>
+                    {parameters.map((parameter) => (
+                        <button
+                            key={parameter.id}
+                            type="button"
+                            className={`btn btn--small${parameter.id === selectedId ? ' btn--primary' : ''}`}
+                            onClick={() => selectParameter(parameter.id)}
+                            title={parameter.name}
+                        >
+                            {parameter.id}
+                        </button>
+                    ))}
+                </div>
+            )}
+            <ParameterByLanguage key={selectedId} paramId={selectedId} embedded onDirtyChange={setHasUnsavedChanges} />
         </section>
     );
 }

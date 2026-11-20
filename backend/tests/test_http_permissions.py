@@ -156,6 +156,7 @@ def site(monkeypatch):
 
 
 SAVE_NO = {"answers": [{"question_id": "P1_01", "response_text": "no"}]}
+SAVE_NO_COMMENTED = {"answers": [{"question_id": "P1_01", "response_text": "no", "comments": "changed"}]}
 
 
 def test_public_routes_are_only_the_known_ones():
@@ -286,13 +287,49 @@ def test_linguist_cannot_save_a_language_of_someone_else(site):
 
 
 @pytest.mark.parametrize("status", ["submitted", "validated"])
-def test_linguist_cannot_save_a_locked_language(site, status):
+def test_linguist_saves_in_every_status(site, status):
     site.set_status("ITA", status)
 
     response = site.call("POST", "/api/languages/ITA/parameters/P1/save_block", user=site.linguist, json=SAVE_NO)
 
-    assert response.status_code == 409
-    assert site.db.query(models.Answer).count() == 0
+    assert response.status_code == 200
+    assert site.db.query(models.Answer).count() == 1
+
+
+@pytest.mark.parametrize("user_attr", ["linguist", "admin"])
+def test_a_change_sets_a_validated_language_back_to_draft(site, user_attr):
+    site.set_status("ITA", "validated")
+
+    site.call("POST", "/api/languages/ITA/parameters/P1/save_block", user=getattr(site, user_attr), json=SAVE_NO)
+
+    assert site.language("ITA").status == "draft"
+
+
+def test_a_save_without_changes_keeps_the_language_validated(site):
+    site.call("POST", "/api/languages/ITA/parameters/P1/save_block", user=site.linguist, json=SAVE_NO)
+    site.set_status("ITA", "validated")
+
+    response = site.call("POST", "/api/languages/ITA/parameters/P1/save_block", user=site.linguist, json=SAVE_NO)
+
+    assert response.status_code == 200
+    assert site.language("ITA").status == "validated"
+
+
+def test_a_change_keeps_a_submitted_language_submitted(site):
+    site.set_status("ITA", "submitted")
+
+    site.call("POST", "/api/languages/ITA/parameters/P1/save_block", user=site.linguist, json=SAVE_NO)
+
+    assert site.language("ITA").status == "submitted"
+
+
+def test_reopen_no_longer_exists(site):
+    site.set_status("ITA", "validated")
+
+    response = site.call("POST", "/api/languages/ITA/workflow/reopen", user=site.admin)
+
+    assert response.status_code in (404, 405)
+    assert site.language("ITA").status == "validated"
 
 
 @pytest.mark.parametrize("status", ["draft", "submitted", "validated"])
@@ -331,7 +368,6 @@ def test_only_the_assigned_linguist_can_submit(site):
 @pytest.mark.parametrize("action, from_status, to_status", [
     ("validate", "submitted", "validated"),
     ("send_back", "submitted", "draft"),
-    ("reopen", "validated", "draft"),
 ])
 def test_review_actions_are_for_admins_only(site, action, from_status, to_status):
     site.set_status("ITA", from_status)
@@ -348,7 +384,6 @@ def test_review_actions_are_for_admins_only(site, action, from_status, to_status
     ("submit", ["submitted", "validated"]),
     ("validate", ["draft", "validated"]),
     ("send_back", ["draft", "validated"]),
-    ("reopen", ["draft", "submitted"]),
 ])
 def test_workflow_action_from_a_wrong_status_is_409(site, action, wrong_statuses):
     user = site.linguist if action == "submit" else site.admin
@@ -372,11 +407,11 @@ def test_full_review_cycle(site):
 
     site.call("POST", "/api/languages/ITA/workflow/validate", user=admin)
     assert site.language("ITA").status == "validated"
-    assert site.call("POST", "/api/languages/ITA/parameters/P1/save_block", user=ling, json=SAVE_NO).status_code == 409
-
-    site.call("POST", "/api/languages/ITA/workflow/reopen", user=admin)
-    assert site.language("ITA").status == "draft"
     assert site.call("POST", "/api/languages/ITA/parameters/P1/save_block", user=ling, json=SAVE_NO).status_code == 200
+    assert site.language("ITA").status == "validated"
+
+    assert site.call("POST", "/api/languages/ITA/parameters/P1/save_block", user=ling, json=SAVE_NO_COMMENTED).status_code == 200
+    assert site.language("ITA").status == "draft"
 
 
 def test_super_admin_sets_and_clears_the_completion_override(site):
@@ -442,3 +477,138 @@ def test_missing_consent_blocks_writes_too(site):
 
     assert response.status_code == 403
     assert site.db.query(models.Answer).count() == 0
+
+
+def _assign_parameter(site, user, parameter_id="P1"):
+    site.db.add(models.UserParameterAssignment(user_id=user.id, parameter_id=parameter_id))
+    site.db.commit()
+
+
+def _add_second_parameter(site):
+    site.db.add_all([
+        models.ParameterDef(id="P2", name="P2", position=2, is_active=True),
+        models.Question(id="P2_01", parameter_id="P2", text="q", is_active=True),
+    ])
+    site.db.commit()
+
+
+def test_parameter_linguist_saves_his_parameter_in_any_language(site):
+    _assign_parameter(site, site.other_linguist)
+
+    response = site.call("POST", "/api/languages/ITA/parameters/P1/save_block", user=site.other_linguist, json=SAVE_NO)
+
+    assert response.status_code == 200
+    assert site.db.query(models.Answer).filter_by(language_id="ITA", question_id="P1_01").count() == 1
+
+
+def test_parameter_linguist_change_sets_a_validated_language_back_to_draft(site):
+    _assign_parameter(site, site.other_linguist)
+    site.set_status("ITA", "validated")
+
+    site.call("POST", "/api/languages/ITA/parameters/P1/save_block", user=site.other_linguist, json=SAVE_NO)
+
+    assert site.language("ITA").status == "draft"
+
+
+def test_parameter_linguist_cannot_save_another_parameter(site):
+    _assign_parameter(site, site.other_linguist)
+    _add_second_parameter(site)
+    payload = {"answers": [{"question_id": "P2_01", "response_text": "no"}]}
+
+    response = site.call("POST", "/api/languages/ITA/parameters/P2/save_block", user=site.other_linguist, json=payload)
+
+    assert response.status_code == 403
+    assert site.db.query(models.Answer).count() == 0
+
+
+def test_parameter_linguist_cannot_slip_questions_of_another_parameter_into_his_block(site):
+    _assign_parameter(site, site.other_linguist)
+    _add_second_parameter(site)
+    payload = {"answers": [{"question_id": "P2_01", "response_text": "no"}]}
+
+    response = site.call("POST", "/api/languages/ITA/parameters/P1/save_block", user=site.other_linguist, json=payload)
+
+    assert response.status_code == 403
+    assert site.db.query(models.Answer).count() == 0
+
+
+@pytest.mark.parametrize("method, path", [
+    ("GET", "/api/languages/ITA/compilation"),
+    ("GET", "/api/admin/languages/ITA"),
+    ("GET", "/api/export/language/ITA/xlsx"),
+    ("POST", "/api/languages/ITA/workflow/submit"),
+])
+def test_parameter_linguist_does_not_get_the_whole_language(site, method, path):
+    _assign_parameter(site, site.other_linguist)
+
+    assert site.call(method, path, user=site.other_linguist).status_code == 403
+    assert site.language("ITA").status == "draft"
+
+
+def test_parameter_page_follows_the_parameter_assignment(site):
+    _assign_parameter(site, site.other_linguist)
+    _add_second_parameter(site)
+
+    assert site.call("GET", "/api/admin/parameters/P1/by-language", user=site.other_linguist).status_code == 200
+    assert site.call("GET", "/api/admin/parameters/P2/by-language", user=site.other_linguist).status_code == 403
+    assert site.call("GET", "/api/admin/parameters/P1/by-language", user=site.linguist).status_code == 403
+    assert site.call("GET", "/api/admin/parameters/P1/by-language", user=site.admin).status_code == 200
+
+
+def test_block_is_readable_by_whoever_can_edit_it_without_the_admin_note(site):
+    site.db.add(models.LanguageParameterStatus(language_id="ITA", parameter_id="P1", admin_note="secret"))
+    site.db.commit()
+    _assign_parameter(site, site.other_linguist)
+    path = "/api/languages/ITA/parameters/P1/block"
+
+    for user in (site.linguist, site.other_linguist):
+        response = site.call("GET", path, user=user)
+        assert response.status_code == 200
+        assert response.json()["parameter"]["admin_note"] == ""
+    assert site.call("GET", path, user=site.admin).json()["parameter"]["admin_note"] == "secret"
+    assert site.call("GET", "/api/languages/ENG/parameters/P1/block", user=site.linguist).status_code == 403
+
+
+def test_admin_assigns_parameters_to_a_linguist(site):
+    _add_second_parameter(site)
+    path = f"/api/admin/accounts/{site.linguist.id}/parameters"
+
+    assert site.call("PUT", path, user=site.admin, json={"parameter_ids": ["P1", "P2"]}).status_code == 200
+    assert site.call("PUT", path, user=site.admin, json={"parameter_ids": ["P2"]}).status_code == 200
+
+    account = site.call("GET", f"/api/admin/accounts/{site.linguist.id}", user=site.admin).json()
+    assert account["assigned_parameters"] == ["P2"]
+    assert account["assigned_languages"] == ["ITA"]
+
+
+def test_parameter_assignment_rejects_unknown_parameters_and_admins(site):
+    linguist_path = f"/api/admin/accounts/{site.linguist.id}/parameters"
+    admin_path = f"/api/admin/accounts/{site.admin.id}/parameters"
+
+    assert site.call("PUT", linguist_path, user=site.admin, json={"parameter_ids": ["NOPE"]}).status_code == 400
+    assert site.call("PUT", admin_path, user=site.admin, json={"parameter_ids": ["P1"]}).status_code == 400
+    assert site.db.query(models.UserParameterAssignment).count() == 0
+
+
+def test_a_parameter_can_have_more_linguists(site):
+    _assign_parameter(site, site.linguist)
+    _assign_parameter(site, site.other_linguist)
+
+    for user in (site.linguist, site.other_linguist):
+        assert site.call("GET", "/api/admin/parameters/P1/by-language", user=user).status_code == 200
+
+
+def test_user_dashboard_lists_the_assigned_parameters(site):
+    _assign_parameter(site, site.linguist)
+
+    dashboard = site.call("GET", "/api/user/dashboard", user=site.linguist).json()
+
+    assert dashboard["parameters"] == [{"id": "P1", "name": "P1"}]
+    assert [lang["id"] for lang in dashboard["languages"]] == ["ITA"]
+
+
+def test_deleting_an_account_removes_its_parameter_assignments(site):
+    _assign_parameter(site, site.other_linguist)
+
+    assert site.call("DELETE", f"/api/admin/accounts/{site.other_linguist.id}", user=site.admin).status_code == 200
+    assert site.db.query(models.UserParameterAssignment).count() == 0

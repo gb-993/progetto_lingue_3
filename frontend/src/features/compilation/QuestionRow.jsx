@@ -75,7 +75,7 @@ const formatExampleOption = (example) => {
     };
 };
 
-export default function QuestionRow({ question, value, onChange, isReadOnly, currentLangId, isHighlighted, scrollRequest = null, isAdmin = false, saveCount = 0, notices = [] }) {
+export default function QuestionRow({ question, value, onChange, currentLangId, isHighlighted, scrollRequest = null, isAdmin = false, saveCount = 0, notices = [] }) {
 
     const [removed, setRemoved] = useState({ saveCount, items: [] });
     const removedExamples = removed.saveCount === saveCount ? removed.items : [];
@@ -327,7 +327,7 @@ export default function QuestionRow({ question, value, onChange, isReadOnly, cur
                             className={`answer-choice__btn is-${answer.value}${value.response_text === answer.value ? ' is-selected' : ''}`}
                             aria-pressed={value.response_text === answer.value}
                             onClick={() => handleAnswer(answer.value)}
-                            disabled={isReadOnly}
+                           
                             title={value.response_text === answer.value ? 'Click again to clear the answer' : undefined}
                         >
                             {answer.label}
@@ -341,12 +341,12 @@ export default function QuestionRow({ question, value, onChange, isReadOnly, cur
                         {question.allowed_motivations.length > 0 ? (
                             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', background: 'var(--surface-2)', padding: 'var(--form-box-pad, 1rem)', borderRadius: '6px' }}>
                                 {question.allowed_motivations.map(motivation => (
-                                    <label key={motivation.id} style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', cursor: isReadOnly ? 'not-allowed' : 'pointer' }}>
+                                    <label key={motivation.id} style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', cursor: 'pointer' }}>
                                         <input
                                             type="checkbox"
                                             checked={value.motivation_ids.includes(motivation.id)}
                                             onChange={() => handleMotivationToggle(motivation.id)}
-                                            disabled={isReadOnly}
+                                           
                                         />
                                         <strong>{motivation.label}</strong>
                                     </label>
@@ -382,7 +382,7 @@ export default function QuestionRow({ question, value, onChange, isReadOnly, cur
                                     <button
                                         type="button"
                                         onClick={() => handleMoveExample(example.tempId, -1)}
-                                        disabled={isReadOnly || index === 0}
+                                        disabled={index === 0}
                                         className="btn btn--small"
                                         style={{ borderColor: 'transparent', padding: '0.2rem 0.45rem' }}
                                         title="Move this example up"
@@ -393,7 +393,7 @@ export default function QuestionRow({ question, value, onChange, isReadOnly, cur
                                     <button
                                         type="button"
                                         onClick={() => handleMoveExample(example.tempId, 1)}
-                                        disabled={isReadOnly || index === value.examples.length - 1}
+                                        disabled={index === value.examples.length - 1}
                                         className="btn btn--small"
                                         style={{ borderColor: 'transparent', padding: '0.2rem 0.45rem' }}
                                         title="Move this example down"
@@ -404,24 +404,24 @@ export default function QuestionRow({ question, value, onChange, isReadOnly, cur
                                     <button
                                         type="button"
                                         onClick={() => handleCopyExample(example)}
-                                        disabled={isReadOnly}
+                                       
                                         className="btn btn--small"
                                         style={{ borderColor: 'transparent', color: recentlyCopiedTempId === example.tempId ? 'var(--ok)' : 'inherit' }}
                                         title="Copy this example to the clipboard (paste it into any question of this language)"
                                     >
                                         {recentlyCopiedTempId === example.tempId ? '✓ Copied!' : 'Copy'}
                                     </button>
-                                    <button type="button" onClick={() => handleRemoveExample(example.tempId)} disabled={isReadOnly} className="btn btn--small" style={{ color: 'var(--brand)', borderColor: 'transparent' }}>Remove</button>
+                                    <button type="button" onClick={() => handleRemoveExample(example.tempId)} className="btn btn--small" style={{ color: 'var(--brand)', borderColor: 'transparent' }}>Remove</button>
                                 </div>
                                 <div className="example-card__head">
                                     <h4>Example #{index + 1}</h4>
                                     {isAdmin ? (
-                                        <label className="small" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', cursor: isReadOnly ? 'not-allowed' : 'pointer', color: example.is_test ? 'var(--test-text)' : 'var(--text-muted)', fontWeight: example.is_test ? 700 : 400 }}>
+                                        <label className="small" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', cursor: 'pointer', color: example.is_test ? 'var(--test-text)' : 'var(--text-muted)', fontWeight: example.is_test ? 700 : 400 }}>
                                             <input
                                                 type="checkbox"
                                                 checked={!!example.is_test}
                                                 onChange={e => handleExampleChange(example.tempId, 'is_test', e.target.checked)}
-                                                disabled={isReadOnly}
+                                               
                                             />
                                             Mark as fake example
                                         </label>
@@ -432,15 +432,15 @@ export default function QuestionRow({ question, value, onChange, isReadOnly, cur
 
                                 <div className="example-card__fields">
                                     <label className="small" htmlFor={`ex-${example.tempId}-textarea`}>Example text</label>
-                                    <textarea id={`ex-${example.tempId}-textarea`} rows="1" value={example.textarea || ''} onChange={e => handleExampleChange(example.tempId, 'textarea', e.target.value)} disabled={isReadOnly} style={{ width: '100%', resize: 'vertical', minHeight: 'unset' }} />
+                                    <textarea id={`ex-${example.tempId}-textarea`} rows="1" value={example.textarea || ''} onChange={e => handleExampleChange(example.tempId, 'textarea', e.target.value)} style={{ width: '100%', resize: 'vertical', minHeight: 'unset' }} />
                                     <label className="small" htmlFor={`ex-${example.tempId}-transliteration`}>Transliteration</label>
-                                    <textarea id={`ex-${example.tempId}-transliteration`} rows="1" value={example.transliteration || ''} onChange={e => handleExampleChange(example.tempId, 'transliteration', e.target.value)} disabled={isReadOnly} style={{ width: '100%', resize: 'vertical', minHeight: 'unset' }} />
+                                    <textarea id={`ex-${example.tempId}-transliteration`} rows="1" value={example.transliteration || ''} onChange={e => handleExampleChange(example.tempId, 'transliteration', e.target.value)} style={{ width: '100%', resize: 'vertical', minHeight: 'unset' }} />
                                     <label className="small" htmlFor={`ex-${example.tempId}-gloss`}>Gloss</label>
-                                    <textarea id={`ex-${example.tempId}-gloss`} rows="1" value={example.gloss || ''} onChange={e => handleExampleChange(example.tempId, 'gloss', e.target.value)} disabled={isReadOnly} style={{ width: '100%', resize: 'vertical', minHeight: 'unset' }} />
+                                    <textarea id={`ex-${example.tempId}-gloss`} rows="1" value={example.gloss || ''} onChange={e => handleExampleChange(example.tempId, 'gloss', e.target.value)} style={{ width: '100%', resize: 'vertical', minHeight: 'unset' }} />
                                     <label className="small" htmlFor={`ex-${example.tempId}-translation`}>English Translation</label>
-                                    <textarea id={`ex-${example.tempId}-translation`} rows="1" value={example.translation || ''} onChange={e => handleExampleChange(example.tempId, 'translation', e.target.value)} disabled={isReadOnly} style={{ width: '100%', resize: 'vertical', minHeight: 'unset' }} />
+                                    <textarea id={`ex-${example.tempId}-translation`} rows="1" value={example.translation || ''} onChange={e => handleExampleChange(example.tempId, 'translation', e.target.value)} style={{ width: '100%', resize: 'vertical', minHeight: 'unset' }} />
                                     <label className="small" htmlFor={`ex-${example.tempId}-reference`}>Reference</label>
-                                    <input id={`ex-${example.tempId}-reference`} type="text" value={example.reference || ''} onChange={e => handleExampleChange(example.tempId, 'reference', e.target.value)} disabled={isReadOnly} style={{ width: '100%' }} />
+                                    <input id={`ex-${example.tempId}-reference`} type="text" value={example.reference || ''} onChange={e => handleExampleChange(example.tempId, 'reference', e.target.value)} style={{ width: '100%' }} />
                                 </div>
                             </div>
                         ))}
@@ -454,7 +454,7 @@ export default function QuestionRow({ question, value, onChange, isReadOnly, cur
                             <button
                                 type="button"
                                 onClick={handleUndoRemove}
-                                disabled={isReadOnly}
+                               
                                 className="example-undo__btn"
                                 aria-label="Undo: put back the last removed example"
                                 title="Put back the last removed example (possible until you save)"
@@ -478,7 +478,7 @@ export default function QuestionRow({ question, value, onChange, isReadOnly, cur
                                 <button
                                     type="button"
                                     onClick={handlePasteFromClipboard}
-                                    disabled={isReadOnly}
+                                   
                                     className="btn btn--small"
                                     style={{ borderColor: 'transparent', color: 'var(--ok)', fontWeight: 600 }}
                                     title="Paste the copied example(s) as new examples here (clipboard remains, you can paste into more questions)"
@@ -541,13 +541,13 @@ export default function QuestionRow({ question, value, onChange, isReadOnly, cur
                     )}
 
                     <div className="ex-toolbar">
-                        <button type="button" onClick={handleAddExample} disabled={isReadOnly} className="btn btn--primary">
+                        <button type="button" onClick={handleAddExample} className="btn btn--primary">
                             + Add example
                         </button>
                         <button
                             type="button"
                             onClick={handleCopyAllExamples}
-                            disabled={isReadOnly || !hasCopyableExamples}
+                            disabled={!hasCopyableExamples}
                             className="btn"
                             style={copiedAllCount ? { color: 'var(--ok)', borderColor: 'var(--ok)' } : undefined}
                             title="Copy all examples of this question to the clipboard (paste them into another question of this language)"
@@ -557,7 +557,7 @@ export default function QuestionRow({ question, value, onChange, isReadOnly, cur
                         <div className="ex-toolbar__import">
                             <AsyncSelect
                                 isClearable
-                                isDisabled={isReadOnly}
+                               
                                 cacheOptions
                                 defaultOptions
                                 loadOptions={loadExampleOptions}
@@ -581,7 +581,7 @@ export default function QuestionRow({ question, value, onChange, isReadOnly, cur
                                 ? 'This answer differs from the answer to another question of this language (different speakers). Click to turn on or off.'
                                 : 'Internal variation is available only with a YES or NO answer.'}
                             onClick={() => onChange({ internal_variation: !value.internal_variation })}
-                            disabled={isReadOnly || !allowsInternalVariation(value.response_text)}
+                            disabled={!allowsInternalVariation(value.response_text)}
                         >
                             ≈
                         </button>
@@ -599,7 +599,7 @@ export default function QuestionRow({ question, value, onChange, isReadOnly, cur
                     aria-labelledby={`comments-label-${question.id}`}
                     value={value.comments || ''}
                     onChange={(e) => onChange({ comments: e.target.value })}
-                    disabled={isReadOnly}
+                   
                     placeholder={value.internal_variation ? 'Describe the internal variation (speakers, contexts...)' : undefined}
                     style={{ width: '100%', padding: 'var(--form-input-pad, 0.5rem)', resize: 'vertical' }}
                 />

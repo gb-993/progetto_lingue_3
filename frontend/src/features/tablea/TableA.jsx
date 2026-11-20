@@ -601,8 +601,8 @@ export default function TableA() {
                     <div ref={downloadRef} style={{ position: 'relative', display: 'inline-block' }}>
                         <button
                             type="button"
-                            className="btn"
-                            style={{ background: '#333', color: 'white', opacity: wouldExportNothing ? 0.55 : 1, cursor: wouldExportNothing ? 'not-allowed' : 'pointer' }}
+                            className="btn btn--primary"
+                            style={{ opacity: wouldExportNothing ? 0.55 : 1, cursor: wouldExportNothing ? 'not-allowed' : 'pointer' }}
                             onClick={() => setDownloadOpen(open => !open)}
                             disabled={wouldExportNothing}
                             title={wouldExportNothing
@@ -712,7 +712,7 @@ export default function TableA() {
                             </thead>
                             <tbody>
                             {filteredRows.map(row => (
-                                <tr key={row.item.id} style={{ borderBottom: '1px solid #eee' }}>
+                                <tr key={row.item.id} style={{ borderBottom: '1px solid var(--border)' }}>
                                     <td style={{ textAlign: 'center', position: 'sticky', left: 0, background: 'var(--surface)', zIndex: 5, borderRight: '1px solid var(--border)' }}>
                                         <input
                                             type="checkbox"

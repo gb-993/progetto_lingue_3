@@ -241,14 +241,14 @@ export default function PublicHome() {
                             If you use data, methodology or any further material/resource from the PCM Hub in your research, please cite your source appropriately, following the Citation Guidelines below.
                         </p>
                     </div>
-                    <div className="page-card-footer" style={{ padding: '1rem 1.5rem', borderTop: '1px solid #eee' }}>
+                    <div className="page-card-footer" style={{ padding: '1rem 1.5rem', borderTop: '1px solid var(--border)' }}>
                         <Link to="/how-to-cite" className="btn btn--primary" style={{ width: '100%', textAlign: 'center' }}>
                             View Citation Guidelines
                         </Link>
                     </div>
                 </section>
 
-                <section className="card page-card" style={{ borderTop: '4px solid #2c3e50' }}>
+                <section className="card page-card">
                     <div className="p-6" style={{ padding: 'var(--form-box-pad-lg, 1.5rem)' }}>
                         <h3>Collaborations</h3>
                         <p className="page-muted-block">
