@@ -3,7 +3,6 @@ import { useNavigate, useParams, Link, useOutlet } from 'react-router-dom';
 import api from '../../api';
 import useFormDraft from '../../utils/useFormDraft';
 import useUnsavedChangesGuard from '../../utils/useUnsavedChangesGuard';
-import DraftIndicator from '../../components/DraftIndicator';
 import Drawer from '../../components/Drawer';
 import DeactivateQuestionDialog from '../questions/DeactivateQuestionDialog';
 import DeleteQuestionDialog from '../questions/DeleteQuestionDialog';
@@ -113,7 +112,7 @@ export default function ParameterForm() {
     const [draftReady, setDraftReady] = useState(false);
     const [isTestEdit, setIsTestEdit] = useState(false);
 
-    const { clearDraft, lastSavedAt } = useFormDraft({
+    const { clearDraft } = useFormDraft({
         storageKey: `draft_parameter_${id || 'new'}`,
         formData,
         setFormData,
@@ -530,7 +529,6 @@ export default function ParameterForm() {
                         <h2 style={{margin: 0}}>{isEditMode ? `Edit Parameter: ${id}` : 'Add New Parameter'}</h2>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
                             <PresencePill people={presence.people} title="Also editing this parameter right now. The yellow dot shows which field. If you both change the same field, one of you will be asked which version to keep." />
-                            <DraftIndicator lastSavedAt={lastSavedAt} />
                             {isEditMode && (
                                 <button
                                     type="button"

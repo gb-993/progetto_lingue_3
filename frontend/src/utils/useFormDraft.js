@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { sameValue } from './changedFields';
 
 const DRAFT_VERSION = 2;
@@ -18,8 +18,6 @@ export default function useFormDraft({
     const saveTimerRef = useRef(null);
     const loadEchoSkippedRef = useRef(false);
     const fieldsKey = fields.join('|');
-
-    const [savedState, setSavedState] = useState({ key: null, ts: null });
 
     useEffect(() => {
         loadEchoSkippedRef.current = false;
@@ -72,13 +70,11 @@ export default function useFormDraft({
                 });
                 if (Object.keys(changed).length === 0) {
                     window.localStorage.removeItem(storageKey);
-                    setSavedState({ key: storageKey, ts: null });
                     return;
                 }
                 window.localStorage.setItem(storageKey, JSON.stringify({
                     version: DRAFT_VERSION, fields: changed, fingerprint: baseline?.fingerprint,
                 }));
-                setSavedState({ key: storageKey, ts: Date.now() });
             } catch {
                 // storage pieno o disabilitato: ignora
             }
@@ -93,11 +89,8 @@ export default function useFormDraft({
         if (!storageKey) return;
         try {
             window.localStorage.removeItem(storageKey);
-            setSavedState({ key: storageKey, ts: null });
         } catch { /* ignora */ }
     };
 
-    const lastSavedAt = savedState.key === storageKey ? savedState.ts : null;
-
-    return { clearDraft, lastSavedAt };
+    return { clearDraft };
 }

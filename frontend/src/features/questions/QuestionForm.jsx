@@ -6,7 +6,6 @@ import CreatableSelect from 'react-select/creatable';
 import api, { getApiErrorMessage } from '../../api';
 import useFormDraft from '../../utils/useFormDraft';
 import useUnsavedChangesGuard from '../../utils/useUnsavedChangesGuard';
-import DraftIndicator from '../../components/DraftIndicator';
 import CopyExamplesModal from './CopyExamplesModal';
 import usePresence from '../../utils/usePresence';
 import { PresenceDot, PresencePill } from '../../components/Presence';
@@ -166,7 +165,7 @@ export default function QuestionForm({ mode = 'page' }) {
     const draftKey = isEditMode
         ? `draft_question_${id}`
         : `draft_question_new_${formData.parameter_id || paramFromUrl || 'noparam'}`;
-    const { clearDraft, lastSavedAt } = useFormDraft({
+    const { clearDraft } = useFormDraft({
         storageKey: draftKey,
         formData,
         setFormData,
@@ -682,7 +681,6 @@ export default function QuestionForm({ mode = 'page' }) {
                     <h2 style={{ margin: 0 }}>{isEditMode ? `Edit Question: ${id}` : 'Add New Question'}</h2>
                     <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
                         <PresencePill people={presence.people} title="Also editing this question right now. The yellow dot shows which field. If you both change the same field, one of you will be asked which version to keep." />
-                        <DraftIndicator lastSavedAt={lastSavedAt} />
                     </div>
                 </header>
 
