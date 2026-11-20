@@ -3,6 +3,7 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 export const NOTICE_KINDS = {
     conflict: {
         icon: '!',
+        onSquare: true,
         className: 'is-conflict',
         label: () => 'Answer conflict',
         legend: 'Answer conflict: a question and a stop question are both YES',
@@ -11,6 +12,7 @@ export const NOTICE_KINDS = {
     },
     review: {
         icon: '✎',
+        onSquare: true,
         className: 'is-review',
         label: (count) => (count > 1 ? `${count} questions modified` : 'Question modified'),
         legend: 'A question was modified: re-check and save the block',
@@ -29,27 +31,37 @@ export const NOTICE_KINDS = {
         explainsYellow: true,
     },
     fake: {
+        icon: 'F',
+        className: 'is-fake',
         label: (count) => plural(count, 'fake example'),
+        toggleLabel: 'Fake example',
         explainsYellow: true,
     },
     variation: {
         icon: '≈',
+        onSquare: true,
         className: 'is-variation',
         label: () => 'Internal variation',
+        toggleLabel: 'Internal variation',
         legend: 'Internal variation: an answer differs from another answer of this language (different speakers)',
         legendSquare: 'is-complete',
         aria: '≈ internal variation',
+    },
+    'needs-work': {
+        icon: '…',
+        className: 'is-needs-work',
+        toggleLabel: 'Needs work',
     },
 };
 
 const kindOf = (notice) => NOTICE_KINDS[notice.kind];
 
-export const isBadge = (notice) => !!kindOf(notice)?.icon;
+export const isBadge = (notice) => !!kindOf(notice)?.onSquare;
 
 export const questionNotices = (notices = [], questionId) =>
     notices.filter((notice) => kindOf(notice)?.onQuestion && (notice.question_ids || []).includes(questionId));
 
-export const BADGE_KINDS = Object.keys(NOTICE_KINDS).filter((kind) => NOTICE_KINDS[kind].icon);
+export const BADGE_KINDS = Object.keys(NOTICE_KINDS).filter((kind) => NOTICE_KINDS[kind].onSquare);
 
 export function noticesAriaText(notices = [], separator) {
     return notices

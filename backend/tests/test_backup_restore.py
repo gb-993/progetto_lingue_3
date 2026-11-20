@@ -72,7 +72,6 @@ def _seed_full(db_session):
     db_session.add(models.LanguageParameterStatus(
         language_id="ITA", parameter_id="FGM",
         admin_note="Nota admin",
-        is_unsure=False,
     ))
     db_session.add(models.Glossary(word="alpha", description="first letter"))
     db_session.commit()
@@ -333,7 +332,6 @@ def test_full_backup_restores_change_logs_and_flags(db_session):
 
     status = db_session.query(models.LanguageParameterStatus).filter_by(
         language_id="ITA", parameter_id="FGM").one()
-    status.is_unsure = True
     status.needs_review = True
     db_session.commit()
 
@@ -365,7 +363,6 @@ def test_full_backup_restores_change_logs_and_flags(db_session):
 
     s = db_session.query(models.LanguageParameterStatus).filter_by(
         language_id="ITA", parameter_id="FGM").one()
-    assert s.is_unsure is True
     assert s.needs_review is True
     assert s.admin_note == "Nota admin"
 
@@ -377,14 +374,11 @@ def test_flags_upsert_without_wipe_change_logs_skipped(db_session):
 
     status = db_session.query(models.LanguageParameterStatus).filter_by(
         language_id="ITA", parameter_id="FGM").one()
-    status.is_unsure = True
-    db_session.commit()
 
     languages = db_session.query(models.Language).all()
     zip_bytes = build_full_backup_zip_bytes(db_session, languages)
 
     # dopo l'export i flag cambiano
-    status.is_unsure = False
     status.needs_review = True
     db_session.commit()
     n_logs_before = db_session.query(models.ParameterChangeLog).count()
@@ -398,7 +392,6 @@ def test_flags_upsert_without_wipe_change_logs_skipped(db_session):
 
     s = db_session.query(models.LanguageParameterStatus).filter_by(
         language_id="ITA", parameter_id="FGM").one()
-    assert s.is_unsure is True  # com'era nel bundle
     assert s.needs_review is False  # nel bundle era spento
 
 

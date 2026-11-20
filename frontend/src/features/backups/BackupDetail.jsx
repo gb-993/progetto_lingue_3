@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import api from '../../api';
 import { formatBackendDate } from '../../utils/dateFormat';
+import { NoticeIcon } from '../../components/Notice';
 
 const AccordionItem = ({ title, defaultOpen = false, children }) => {
     const [isOpen, setIsOpen] = useState(defaultOpen);
@@ -233,7 +234,7 @@ export default function BackupDetail() {
                                         <td><small className="muted">{e.gloss}</small></td>
                                         <td>{e.translation}</td>
                                         <td><small>{e.reference}</small></td>
-                                        <td>{e.is_test ? <span className="status warn">Fake</span> : ''}</td>
+                                        <td>{e.is_test ? <NoticeIcon kind="fake" title="Fake example" /> : ''}</td>
                                     </tr>
                                 ))
                             )}

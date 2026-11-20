@@ -15,7 +15,6 @@ const PHASE_ORDER = [
     'question_versions',
     'languages',
     'compilation',
-    'unsure_flags',
     'dag',
     'admin',
     'done',
@@ -32,7 +31,6 @@ const PHASE_WEIGHTS = {
     question_versions: 1,
     languages: 2,
     compilation: 50,
-    unsure_flags: 1,
     dag: 35,
     admin: 1,
     done: 0,
@@ -203,7 +201,6 @@ export default function MigrationImport() {
 ├── 03_questions.xlsx                       (ID, Parameter ID, Text, ...)
 ├── 04_question_allowed_motivations.xlsx    (Question ID, Motivation Code)
 ├── 06_glossary.xlsx                        (Word, Description)        [optional]
-├── 08_unsure_flags.xlsx                    (Language ID, Parameter ID) [optional]
 └── data/
     ├── <Language1>.xlsx                    (Database_model sheet)
     └── ...`}

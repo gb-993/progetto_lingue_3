@@ -888,7 +888,7 @@ def _import_compilation(db: Session, ws: Worksheet, report: ImportReport,
         db.query(models.Answer).filter(
             models.Answer.id.in_(old_answer_ids)
         ).delete(synchronize_session=False)
-    # azzera solo le note, per non perdere is_unsure
+    # azzera solo le note, per non perdere needs_review
     db.query(models.LanguageParameterStatus).filter(
         models.LanguageParameterStatus.language_id == lang.id
     ).update({"admin_note": None}, synchronize_session=False)
@@ -1050,7 +1050,6 @@ def _import_compilation(db: Session, ws: Worksheet, report: ImportReport,
                 language_id=lang.id,
                 parameter_id=pid,
                 admin_note=note,
-                is_unsure=False,
             ))
         else:
             status.admin_note = note

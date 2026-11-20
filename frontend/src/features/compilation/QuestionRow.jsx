@@ -5,6 +5,7 @@ import reactSelectStyles from '../../utils/reactSelectStyles';
 import useExampleClipboard from '../../utils/exampleClipboard';
 import { NOTICE_KINDS } from '../../components/notices';
 import { PresenceDot } from '../../components/Presence';
+import { NoticeToggle } from '../../components/Notice';
 
 const exampleSelectStyles = {
     ...reactSelectStyles,
@@ -419,17 +420,14 @@ export default function QuestionRow({ question, value, onChange, currentLangId, 
                                 <div className="example-card__head">
                                     <h4>Example #{index + 1}</h4>
                                     {isAdmin ? (
-                                        <label className="small" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', cursor: 'pointer', color: example.is_test ? 'var(--test-text)' : 'var(--text-muted)', fontWeight: example.is_test ? 700 : 400 }}>
-                                            <input
-                                                type="checkbox"
-                                                checked={!!example.is_test}
-                                                onChange={e => handleExampleChange(example.tempId, 'is_test', e.target.checked)}
-                                               
-                                            />
-                                            Mark as fake example
-                                        </label>
+                                        <NoticeToggle
+                                            kind="fake"
+                                            on={example.is_test}
+                                            onChange={(on) => handleExampleChange(example.tempId, 'is_test', on)}
+                                            title="Fake example: the square of this parameter turns yellow. Click to turn on or off."
+                                        />
                                     ) : (example.is_test && (
-                                        <span className="status warn">Fake example</span>
+                                        <NoticeToggle kind="fake" on title="Fake example: marked by an admin" />
                                     ))}
                                 </div>
 
@@ -574,22 +572,17 @@ export default function QuestionRow({ question, value, onChange, currentLangId, 
                         </div>
                     </div>
 
-                    <div className="variation-toggle">
-                        <button
-                            type="button"
-                            className={`variation-toggle__btn${value.internal_variation ? ' is-on' : ''}`}
-                            aria-pressed={!!value.internal_variation}
-                            aria-label="Internal variation"
-                            title={allowsInternalVariation(value.response_text)
-                                ? 'This answer differs from the answer to another question of this language (different speakers). Click to turn on or off.'
-                                : 'Internal variation is available only with a YES or NO answer.'}
-                            onClick={() => onChange({ internal_variation: !value.internal_variation })}
-                            disabled={!allowsInternalVariation(value.response_text)}
-                        >
-                            ≈
-                        </button>
-                        <span className="small muted">Internal variation</span>
-                    </div>
+                    <NoticeToggle
+                        kind="variation"
+                        on={value.internal_variation}
+                        onChange={(on) => onChange({ internal_variation: on })}
+                        title={allowsInternalVariation(value.response_text)
+                            ? 'This answer differs from the answer to another question of this language (different speakers). Click to turn on or off.'
+                            : 'Internal variation is available only with a YES or NO answer.'}
+                        disabled={!allowsInternalVariation(value.response_text)}
+                        style={{ display: 'flex', marginTop: '0.75rem' }}
+                    />
+
                 </section>
             )}
 

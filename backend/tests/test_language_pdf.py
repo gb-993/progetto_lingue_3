@@ -61,7 +61,7 @@ def _seed_with_parameters(db):
 
     db.add(models.LanguageParameterStatus(
         language_id="ENG", parameter_id="P1",
-        admin_note="This is an admin note", is_unsure=False,
+        admin_note="This is an admin note",
     ))
 
     lp = models.LanguageParameter(language_id="ENG", parameter_id="P1", value_orig="+")

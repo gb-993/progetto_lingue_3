@@ -769,7 +769,7 @@ PARAMETER_CHANGE_LOGS_HEADERS = [
     "ID", "Parameter ID", "User Email", "Change Note", "Created At",
 ]
 PARAMETER_FLAGS_HEADERS = [
-    "Language ID", "Parameter ID", "Is Unsure", "Needs Review",
+    "Language ID", "Parameter ID", "Needs Review",
 ]
 
 LANGUAGE_ALIASES_HEADERS = ["Old ID", "Language ID", "Created At"]
@@ -1046,7 +1046,7 @@ def build_parameter_change_logs_workbook(db: Session) -> Workbook:
 
 
 def build_parameter_flags_workbook(db: Session) -> Workbook:
-    """Flag is_unsure / needs_review, anche quelli spenti."""
+    """Flag needs_review, anche quelli spenti."""
     wb = Workbook()
     ws = wb.active
     ws.title = "ParameterFlags"
@@ -1062,10 +1062,9 @@ def build_parameter_flags_workbook(db: Session) -> Workbook:
         ws.append([
             s.language_id,
             s.parameter_id,
-            "Yes" if s.is_unsure else "",
             "Yes" if s.needs_review else "",
         ])
-    _style_table(ws, "ParameterFlags", len(PARAMETER_FLAGS_HEADERS), [14, 14, 10, 13])
+    _style_table(ws, "ParameterFlags", len(PARAMETER_FLAGS_HEADERS), [14, 14, 13])
     apply_excel_citation(wb)
     return wb
 

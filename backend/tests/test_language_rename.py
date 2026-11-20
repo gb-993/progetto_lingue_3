@@ -82,7 +82,7 @@ def test_rename_cascades_on_children(db_fk):
     db_fk.flush()
     db_fk.add(models.Answer(language_id="ENG", question_id="Q1", response_text="yes"))
     db_fk.add(models.LanguageParameter(language_id="ENG", parameter_id="P1", value_orig="+"))
-    db_fk.add(models.LanguageParameterStatus(language_id="ENG", parameter_id="P1", is_unsure=False))
+    db_fk.add(models.LanguageParameterStatus(language_id="ENG", parameter_id="P1"))
     db_fk.commit()
 
     payload = _put_item_from(lang, "EngTest")

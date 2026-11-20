@@ -432,7 +432,6 @@ def test_roundtrip_preserves_admin_note(db_session):
     db_session.add(models.LanguageParameterStatus(
         language_id="ITA", parameter_id="FGM",
         admin_note="Nota admin di prova\ncon a capo",
-        is_unsure=False,
     ))
     db_session.commit()
 

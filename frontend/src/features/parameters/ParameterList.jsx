@@ -4,6 +4,7 @@ import api, { getApiErrorMessage } from '../../api';
 import { searchMatches } from '../../utils/search';
 import usePersistentState from '../../utils/usePersistentState';
 import { needsWorkLabels } from './needsWork';
+import { NoticeIcon } from '../../components/Notice';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import NoticeToast from '../../components/NoticeToast';
 import { RowActionsMenu, DropdownItem, MenuButton } from '../../components/ActionsMenu';
@@ -479,12 +480,7 @@ export default function ParameterList() {
                                     <td>{param.name}</td>
                                     <td style={{ textAlign: 'center' }}>
                                         {(param.needs_work || []).length > 0 && (
-                                            <span
-                                                className="todo-dot"
-                                                role="img"
-                                                aria-label={`Needs work: ${needsWorkLabels(param.needs_work).join(', ')}`}
-                                                title={`Needs work: ${needsWorkLabels(param.needs_work).join(', ')}`}
-                                            />
+                                            <NoticeIcon kind="needs-work" title={`Needs work: ${needsWorkLabels(param.needs_work).join(', ')}`} />
                                         )}
                                     </td>
                                     <td className="muted small hide-mobile">{param.schema || '—'}</td>

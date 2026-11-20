@@ -280,7 +280,6 @@ class LanguageParameterStatus(Base):
     id = Column(Integer, primary_key=True)
     language_id = Column(String(10), ForeignKey("languages.id", onupdate="CASCADE", ondelete="CASCADE"), nullable=False)
     parameter_id = Column(String(10), ForeignKey("parameter_defs.id", onupdate="CASCADE"), nullable=False, index=True)
-    is_unsure = Column(Boolean, default=False)
     admin_note = Column(Text, nullable=True)
     needs_review = Column(Boolean, nullable=False, default=False, server_default="false")
 

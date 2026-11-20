@@ -714,7 +714,7 @@ def _restore_parameter_flags(
     db: Session, data: bytes, name: str, report: "BackupRestoreReport",
     *, wipe: bool, current_user_id: int,
 ) -> None:
-    """Flag is_unsure/needs_review, con o senza wipe. Non tocca le admin note."""
+    """Flag needs_review, con o senza wipe. Non tocca le admin note."""
     _, rows = _read_sheet_rows(data, "ParameterFlags")
     if rows is None:
         report.files_skipped.append(name)
@@ -731,20 +731,18 @@ def _restore_parameter_flags(
             report.errors.append({"_file": name, "reason": f"Cannot restore flags: {missing} not found."})
             skipped += 1
             continue
-        is_unsure = _yn_to_bool(row.get("Is Unsure"))
         needs_review = _yn_to_bool(row.get("Needs Review"))
         existing = db.query(models.LanguageParameterStatus).filter(
             models.LanguageParameterStatus.language_id == language.id,
             models.LanguageParameterStatus.parameter_id == parameter.id,
         ).first()
         if existing:
-            existing.is_unsure = is_unsure
             existing.needs_review = needs_review
             updated += 1
         else:
             db.add(models.LanguageParameterStatus(
                 language_id=language.id, parameter_id=parameter.id,
-                is_unsure=is_unsure, needs_review=needs_review,
+                needs_review=needs_review,
             ))
             created += 1
     db.commit()

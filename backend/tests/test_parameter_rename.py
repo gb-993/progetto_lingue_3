@@ -62,7 +62,7 @@ def test_rename_cascades_on_children(db_fk):
     db_fk.add(models.Language(id="ENG", name_full="English", position=1))
     db_fk.add(models.Question(id="P1_Qa", parameter_id="P1", text="?"))
     db_fk.add(models.LanguageParameter(language_id="ENG", parameter_id="P1", value_orig="+"))
-    db_fk.add(models.LanguageParameterStatus(language_id="ENG", parameter_id="P1", is_unsure=False))
+    db_fk.add(models.LanguageParameterStatus(language_id="ENG", parameter_id="P1"))
     db_fk.add(models.ParameterChangeLog(parameter_id="P1", user_id=user.id, change_note="seed"))
     db_fk.commit()
 

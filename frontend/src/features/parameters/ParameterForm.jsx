@@ -8,6 +8,7 @@ import DeactivateQuestionDialog from '../questions/DeactivateQuestionDialog';
 import DeleteQuestionDialog from '../questions/DeleteQuestionDialog';
 import usePresence from '../../utils/usePresence';
 import { PresenceDot, PresencePill } from '../../components/Presence';
+import { NoticeToggle } from '../../components/Notice';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import { isStaleEditError, mergeDialogHeading, saveWithMerge, staleEditDialog } from '../../components/staleEditDialog';
 import { changedLabels } from '../../utils/changedFields';
@@ -58,22 +59,8 @@ const toParameterFormValues = (data) => {
 // confronto delle sezioni "da completare" che non dipende dall'ordine
 const sectionsKey = (sections) => [...(sections || [])].sort().join(',');
 
-// spunta "Needs work" accanto al titolo di una sezione
-function NeedsWorkToggle({ checked, onChange, title }) {
-    return (
-        <label
-            title={title || 'Mark this section as still to be completed: the parameter gets a yellow dot in the list'}
-            style={{
-                display: 'inline-flex', alignItems: 'center', gap: '0.35rem',
-                fontSize: '0.8rem', whiteSpace: 'nowrap', cursor: 'pointer',
-                fontWeight: checked ? 600 : 400,
-                color: checked ? 'var(--warn-text)' : 'var(--text-muted)',
-            }}
-        >
-            <input type="checkbox" checked={checked} onChange={onChange} />
-            Needs work
-        </label>
-    );
+function NeedsWorkToggle({ checked, onChange, title = 'Mark this section as still to be completed: the parameter gets a … badge in the list. Click to turn on or off.' }) {
+    return <NoticeToggle kind="needs-work" on={checked} onChange={onChange} title={title} style={{ whiteSpace: 'nowrap' }} />;
 }
 
 export default function ParameterForm() {
@@ -443,8 +430,6 @@ export default function ParameterForm() {
             return { ...prev, needs_work: next };
         });
     };
-    // sezione segnata: bordo giallo attorno al campo
-    const flaggedStyle = (section) => (isFlagged(section) ? { outline: '2px solid var(--warn)', outlineOffset: '1px' } : {});
     const sectionHeaderStyle = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem' };
     const isDirty = isEditMode && initialData && (
         safeString(formData.id) !== safeString(initialData.id) ||
@@ -615,7 +600,7 @@ export default function ParameterForm() {
                                 <label style={{fontWeight: 'bold'}}>Short Description<PresenceDot presence={presence.at('short_description')} /></label>
                                 <NeedsWorkToggle checked={isFlagged('short_description')} onChange={() => toggleNeedsWork('short_description')} />
                             </div>
-                            <textarea name="short_description" value={formData.short_description} onChange={handleChange} rows="2" style={{width: '100%', padding: 'var(--form-input-pad, 0.5rem)', ...flaggedStyle('short_description')}} />
+                            <textarea name="short_description" value={formData.short_description} onChange={handleChange} rows="2" style={{width: '100%', padding: 'var(--form-input-pad, 0.5rem)'}} />
                         </div>
 
                         <div style={{marginBottom: 'var(--form-field-mb, 1rem)'}}>
@@ -623,7 +608,7 @@ export default function ParameterForm() {
                                 <label style={{fontWeight: 'bold'}}>Long Description<PresenceDot presence={presence.at('long_description')} /></label>
                                 <NeedsWorkToggle checked={isFlagged('long_description')} onChange={() => toggleNeedsWork('long_description')} />
                             </div>
-                            <textarea name="long_description" value={formData.long_description || ''} onChange={handleChange} rows="4" style={{width: '100%', padding: 'var(--form-input-pad, 0.5rem)', ...flaggedStyle('long_description')}} placeholder="Extended description of the parameter (optional)" />
+                            <textarea name="long_description" value={formData.long_description || ''} onChange={handleChange} rows="4" style={{width: '100%', padding: 'var(--form-input-pad, 0.5rem)'}} placeholder="Extended description of the parameter (optional)" />
                         </div>
 
                         <div style={{marginBottom: 'var(--form-field-mb, 1rem)'}}>
@@ -645,7 +630,7 @@ export default function ParameterForm() {
                                 value={formData.implicational_condition || ''}
                                 onChange={handleChange}
                                 placeholder="e.g. (+FGM | -ABC)"
-                                style={{width: '100%', padding: 'var(--form-input-pad, 0.5rem)', borderColor: syntaxError ? 'var(--brand)' : 'inherit', ...flaggedStyle('implicational_condition')}}
+                                style={{width: '100%', padding: 'var(--form-input-pad, 0.5rem)', borderColor: syntaxError ? 'var(--brand)' : 'inherit'}}
                             />
                             {syntaxError && <p style={{color: 'var(--brand)', fontSize: '0.85rem', marginTop: '0.4rem', fontWeight: 'bold'}}>{syntaxError}</p>}
                         </div>
@@ -655,7 +640,7 @@ export default function ParameterForm() {
                                 <label style={{fontWeight: 'bold'}}>Explanation of the Implicational Condition(s)<PresenceDot presence={presence.at('description_of_the_implicational_condition')} /></label>
                                 <NeedsWorkToggle checked={isFlagged('description_of_the_implicational_condition')} onChange={() => toggleNeedsWork('description_of_the_implicational_condition')} />
                             </div>
-                            <textarea name="description_of_the_implicational_condition" value={formData.description_of_the_implicational_condition || ''} onChange={handleChange} rows="3" style={{width: '100%', padding: 'var(--form-input-pad, 0.5rem)', ...flaggedStyle('description_of_the_implicational_condition')}} placeholder="Textual explanation (optional)" />
+                            <textarea name="description_of_the_implicational_condition" value={formData.description_of_the_implicational_condition || ''} onChange={handleChange} rows="3" style={{width: '100%', padding: 'var(--form-input-pad, 0.5rem)'}} placeholder="Textual explanation (optional)" />
                         </div>
 
                         <div style={{display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: 'var(--form-field-mb, 1rem)', background: 'var(--surface-2)', padding: 'var(--form-box-pad, 1rem)', borderRadius: '8px'}}>
@@ -796,7 +781,7 @@ export default function ParameterForm() {
                 </div>
 
                 {isEditMode && (
-                    <div className="card" data-presence-section="questions" style={flaggedStyle('questions')}>
+                    <div className="card" data-presence-section="questions">
                         <div style={sectionHeaderStyle}>
                             <h3>Questions<PresenceDot presence={presence.at('questions')} /></h3>
                             <NeedsWorkToggle

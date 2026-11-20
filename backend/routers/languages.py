@@ -466,18 +466,6 @@ def duplicate_admin_language(
                 motivation_id=am.motivation_id,
             ))
 
-    src_statuses = (
-        db.query(models.LanguageParameterStatus)
-        .filter(models.LanguageParameterStatus.language_id == src.id)
-        .all()
-    )
-    for s in src_statuses:
-        db.add(models.LanguageParameterStatus(
-            language_id=new_lang.id,
-            parameter_id=s.parameter_id,
-            is_unsure=s.is_unsure,
-        ))
-
     src_params = (
         db.query(models.LanguageParameter)
         .filter(models.LanguageParameter.language_id == src.id)

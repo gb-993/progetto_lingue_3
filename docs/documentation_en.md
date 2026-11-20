@@ -372,8 +372,8 @@ erDiagram
         int id PK
         string language_id FK
         string parameter_id FK
-        bool is_unsure
         text admin_note "admin only"
+        bool needs_review
     }
 ```
 
@@ -789,7 +789,7 @@ Sequence:
 1. **Pessimistic lock** on `Language` (`SELECT ... FOR UPDATE`) to serialize two concurrent saves on the same language.
 2. **`_ensure_can_modify`** (see above).
 3. **Optimistic concurrency check**: the client sends `expected_last_modified` (the MAX(updated_at) of the parameter's Answers at fetch time; `null` if the block was empty, and the check applies in that case too). If the current value in the DB differs → 409 with `error: stale_block`; the frontend downloads the current block (GET `/block`) and runs a three-way comparison per question and per part (start / mine / current, examples compared by content): if the changed parts do not overlap and the result respects the save rules, it saves again on its own once; otherwise it shows the Keep my changes / Discard changes window with only the parts in common. The answer's `updated_at` also moves when only examples or motivations change.
-4. **Upsert `LanguageParameterStatus`**: clear the ✎ marks set before `opened_at` (when the client opened the block; marks set later stay) and recompute `needs_review` and save `admin_note` if admin. The `is_unsure` column (old "Unsure → Next" button, removed) stays in the DB for backup compatibility but is no longer written or read by the pages.
+4. **Upsert `LanguageParameterStatus`**: clear the ✎ marks set before `opened_at` (when the client opened the block; marks set later stay) and recompute `needs_review` and save `admin_note` if admin.
 5. **For each Answer in the payload**:
    - normalize `response_text` (`""` → `None`);
    - if `response_text in ('yes', 'unsure')` validate ≥2 non-empty examples, otherwise `400 missing_examples` with the offending `question_id` (frontend uses this to scroll and flash the card);

@@ -712,53 +712,6 @@ def _import_glossary(db: Session, ws: Worksheet, report: MigrationReport) -> Non
             summary.inserted += 1
 
 
-# Flag unsure
-
-def _import_unsure_flags(db: Session, ws: Worksheet, report: MigrationReport) -> None:
-    summary = report.section("UnsureFlags")
-    hmap = _build_header_map(ws)
-    if "Language ID" not in hmap or "Parameter ID" not in hmap:
-        report.errors.append(MigrationError(
-            section="UnsureFlags", row=1,
-            reason="Required columns: 'Language ID', 'Parameter ID'"
-        ))
-        return
-
-    valid_lang = {l for (l,) in db.query(models.Language.id).all()}
-    valid_param = {p for (p,) in db.query(models.ParameterDef.id).all()}
-
-    seen: Set[Tuple[str, str]] = set()
-    for ridx, row in enumerate(ws.iter_rows(min_row=2, values_only=True), start=2):
-        if all(v is None or _str(v) == "" for v in row):
-            continue
-        summary.rows_total += 1
-        lid = _str(_get(row, hmap, "Language ID"))
-        pid = _str(_get(row, hmap, "Parameter ID"))
-        if not lid or not pid:
-            summary.errors += 1
-            continue
-        if lid not in valid_lang or pid not in valid_param:
-            summary.skipped += 1
-            continue
-        if (lid, pid) in seen:
-            continue
-        seen.add((lid, pid))
-        existing = (
-            db.query(models.LanguageParameterStatus)
-            .filter(models.LanguageParameterStatus.language_id == lid,
-                    models.LanguageParameterStatus.parameter_id == pid)
-            .first()
-        )
-        if existing:
-            existing.is_unsure = True
-            summary.updated += 1
-        else:
-            db.add(models.LanguageParameterStatus(
-                language_id=lid, parameter_id=pid, is_unsure=True
-            ))
-            summary.inserted += 1
-
-
 # Compilation: un Database_model per lingua
 
 DB_MODEL_REQUIRED = ["Language", "Parameter_Label", "Question_ID", "Language_Answer"]
@@ -1080,18 +1033,6 @@ def import_migration_bundle(db: Session, file_bytes: bytes, wipe: bool = True,
         except Exception as e:
             db.rollback()
             report.errors.append(MigrationError(section=fname, reason=str(e)[:200]))
-
-    # flag unsure
-    if "08_unsure_flags.xlsx" in names:
-        ws = _open_xlsx_from_zip(zf, "08_unsure_flags.xlsx")
-        if ws is not None:
-            progress.phase("unsure_flags", label="Importing unsure flags")
-            try:
-                _import_unsure_flags(db, ws, report)
-                db.commit()
-            except Exception as e:
-                db.rollback()
-                report.errors.append(MigrationError(section="08_unsure_flags.xlsx", reason=str(e)[:200]))
 
     # consolidate + DAG
     if processed_lang_ids:
