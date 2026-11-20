@@ -18,11 +18,16 @@ const reactSelectStyles = {
         ...base,
         background: state.isSelected
             ? 'var(--surface-2)'
-            : state.isFocused ? 'var(--surface-alt, var(--surface-2))' : 'var(--surface)',
+            : state.isFocused ? 'var(--surface-2)' : 'var(--surface)',
         color: 'var(--text)',
         cursor: 'pointer',
     }),
     singleValue: (base) => ({ ...base, color: 'var(--text)' }),
+    multiValue: (base) => ({ ...base, background: 'var(--surface-2)', border: '1px solid var(--border)' }),
+    multiValueLabel: (base) => ({ ...base, color: 'var(--text)' }),
+    multiValueRemove: (base) => ({ ...base, color: 'var(--text-muted)', ':hover': { background: 'var(--bad)', color: '#fff' } }),
+    groupHeading: (base) => ({ ...base, color: 'var(--text-muted)' }),
+    loadingMessage: (base) => ({ ...base, color: 'var(--text-muted)' }),
     input: (base) => ({ ...base, color: 'var(--text)' }),
     placeholder: (base) => ({ ...base, color: 'var(--text-muted)' }),
     dropdownIndicator: (base) => ({ ...base, color: 'var(--text-muted)' }),

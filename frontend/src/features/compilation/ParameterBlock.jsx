@@ -74,10 +74,11 @@ export default function ParameterBlock({
 
     const [highlightedQuestionId, setHighlightedQuestionId] = useState(null);
     const [handledFocusRequest, setHandledFocusRequest] = useState(null);
+    const [scrollQuestionId, setScrollQuestionId] = useState(null);
     if (focusRequest && focusRequest !== handledFocusRequest) {
         setHandledFocusRequest(focusRequest);
         if (parameter.questions.some((q) => q.id === focusRequest.questionId)) {
-            setHighlightedQuestionId(focusRequest.questionId);
+            setScrollQuestionId(focusRequest.questionId);
         }
     }
     useEffect(() => {
@@ -139,7 +140,7 @@ export default function ParameterBlock({
     };
 
     return (
-        <section className="card parameter-block" style={{ padding: 'var(--form-box-pad-lg, 1.5rem)' }}>
+        <section className="card parameter-block" style={{ padding: 0 }}>
             <div style={{
                 display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                 gap: '1rem', flexWrap: 'wrap',
@@ -149,8 +150,7 @@ export default function ParameterBlock({
                     top: 'var(--topbar-height)',
                     zIndex: 5,
                     paddingTop: '0.5rem',
-                    background: 'var(--surface, #fff)',
-                    boxShadow: '0 4px 8px -6px rgba(0,0,0,0.35)',
+                    background: 'var(--bg)',
                 } : {}),
             }}>
                 <h3 style={{ margin: 0 }}>
@@ -159,12 +159,8 @@ export default function ParameterBlock({
                 {othersEditing > 0 && (
                     <span
                         title="Another user is working on this parameter for this language right now. If you both save, one of you will be asked to reload — coordinate to avoid losing work."
-                        style={{
-                            display: 'inline-flex', alignItems: 'center', gap: '0.4rem',
-                            fontSize: '0.76rem', color: '#664d03',
-                            background: '#fff3cd', border: '1px solid #ffe69c',
-                            borderRadius: '999px', padding: '0.2rem 0.6rem', whiteSpace: 'nowrap',
-                        }}
+                        className="status warn"
+                        style={{ fontSize: '0.76rem', whiteSpace: 'nowrap' }}
                     >
                         <span className="presence-dot" aria-hidden="true" />
                         {othersEditing > 1 ? `${othersEditing} others editing` : 'Another user editing'}
@@ -174,12 +170,7 @@ export default function ParameterBlock({
             <p className="muted" style={{ whiteSpace: 'pre-wrap' }}>{parameter.short_description}</p>
 
             {isAdmin && (
-                <div style={{
-                    marginTop: 'var(--form-field-mb, 1rem)',
-                    border: '1px solid var(--border)',
-                    borderRadius: '6px',
-                    background: 'var(--surface-alt, var(--surface-2))',
-                }}>
+                <div style={{ marginTop: 'var(--form-field-mb, 1rem)' }}>
                     <button
                         type="button"
                         onClick={() => setAdminNoteOpen(open => !open)}
@@ -254,6 +245,7 @@ export default function ParameterBlock({
                         isReadOnly={isReadOnly}
                         currentLangId={langId}
                         isHighlighted={highlightedQuestionId === question.id}
+                        scrollRequest={scrollQuestionId === question.id ? focusRequest : null}
                         isAdmin={isAdmin}
                         saveCount={saveCount}
                         notices={questionNotices(notices, question.id)}
@@ -266,9 +258,9 @@ export default function ParameterBlock({
                 style={{
                     marginTop: 'var(--form-col-gap, 2rem)',
                     marginLeft: 'auto',
-                    marginRight: '3.5rem',
+                    marginRight: 'calc(3.5rem + var(--form-box-pad-lg, 1.5rem))',
                     width: 'fit-content',
-                    maxWidth: 'calc(100% - 3.5rem)',
+                    maxWidth: 'calc(100% - 3.5rem - var(--form-box-pad-lg, 1.5rem))',
                     padding: '0.85rem 1rem',
                     border: '1px solid var(--border)',
                     position: 'sticky',

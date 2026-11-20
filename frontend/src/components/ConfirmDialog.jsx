@@ -83,7 +83,7 @@ export default function ConfirmDialog({ config, onClose }) {
                     maxHeight: '85vh',
                     overflowY: 'auto',
                     padding: '1.5rem',
-                    boxShadow: '0 10px 40px rgba(0, 0, 0, 0.3)',
+                    boxShadow: 'var(--shadow)',
                 }}
             >
                 <h3 style={{ marginTop: 0, marginBottom: '0.6rem', color: danger ? 'var(--brand)' : undefined }}>

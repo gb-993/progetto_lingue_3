@@ -106,7 +106,6 @@ export default function AccountList() {
                 padding: 'var(--filter-card-pad, 0.85rem 1rem)',
                 border: '1px solid var(--border)',
                 borderRadius: '8px',
-                boxShadow: '0 4px 12px rgba(0,0,0,0.06)',
                 marginBottom: '1rem',
                 display: 'grid',
                 gridTemplateColumns: 'minmax(0, 1fr) auto',

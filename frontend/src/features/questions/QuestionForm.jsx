@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import reactSelectStyles from '../../utils/reactSelectStyles';
 import { useNavigate, useParams, Link, useSearchParams } from 'react-router-dom';
 import Select, { components as RSComponents } from 'react-select';
 import CreatableSelect from 'react-select/creatable';
@@ -75,48 +76,6 @@ function computeSuggestedQuestionId({ parameterId, isStop, copySource, questions
     return candidate.length > QUESTION_ID_MAX_LENGTH ? candidate.slice(0, QUESTION_ID_MAX_LENGTH) : candidate;
 }
 
-// come utils/reactSelectStyles.js
-const reactSelectStyles = {
-    control: (base, state) => ({
-        ...base,
-        background: 'var(--surface)',
-        borderColor: state.isFocused ? 'var(--brand, var(--link))' : 'var(--border)',
-        boxShadow: state.isFocused ? '0 0 0 1px var(--brand, var(--link))' : 'none',
-        ':hover': { borderColor: 'var(--border)' },
-    }),
-    menu: (base) => ({
-        ...base,
-        background: 'var(--surface)',
-        border: '1px solid var(--border)',
-    }),
-    menuList: (base) => ({ ...base, background: 'var(--surface)' }),
-    option: (base, state) => ({
-        ...base,
-        background: state.isSelected
-            ? 'var(--surface-2)'
-            : state.isFocused ? 'var(--surface-alt, var(--surface-2))' : 'var(--surface)',
-        color: 'var(--text)',
-        cursor: 'pointer',
-    }),
-    singleValue: (base) => ({ ...base, color: 'var(--text)' }),
-    multiValue: (base) => ({
-        ...base,
-        background: 'var(--surface-2)',
-        border: '1px solid var(--border)',
-    }),
-    multiValueLabel: (base) => ({ ...base, color: 'var(--text)' }),
-    multiValueRemove: (base) => ({
-        ...base,
-        color: 'var(--text-muted)',
-        ':hover': { background: 'var(--bad)', color: '#fff' },
-    }),
-    input: (base) => ({ ...base, color: 'var(--text)' }),
-    placeholder: (base) => ({ ...base, color: 'var(--text-muted)' }),
-    groupHeading: (base) => ({ ...base, color: 'var(--text-muted)' }),
-    dropdownIndicator: (base) => ({ ...base, color: 'var(--text-muted)' }),
-    indicatorSeparator: (base) => ({ ...base, background: 'var(--border)' }),
-    noOptionsMessage: (base) => ({ ...base, color: 'var(--text-muted)' }),
-};
 
 export default function QuestionForm({ mode = 'page' }) {
     const params = useParams();
@@ -496,11 +455,11 @@ export default function QuestionForm({ mode = 'page' }) {
                         bottom: 0,
                         padding: '0.55rem 0.75rem',
                         borderTop: '1px solid var(--border)',
-                        background: 'var(--surface-2, #f8fafc)',
+                        background: 'var(--surface-2)',
                         cursor: 'pointer',
                         fontWeight: 600,
                         fontSize: '0.85rem',
-                        color: 'var(--link, #0056b3)',
+                        color: 'var(--link)',
                     }}
                     title="Open the modal to create a new motivation with code and description"
                 >
@@ -642,8 +601,7 @@ export default function QuestionForm({ mode = 'page' }) {
                         paddingTop: '0.5rem',
                         paddingBottom: '0.75rem',
                         borderBottom: '1px solid var(--border)',
-                        background: 'var(--surface, #fff)',
-                        boxShadow: '0 4px 8px -6px rgba(0,0,0,0.35)',
+                        background: 'var(--surface)',
                     } : {}),
                 }}>
                     <h2 style={{ margin: 0 }}>{isEditMode ? `Edit Question: ${id}` : 'Add New Question'}</h2>
@@ -651,12 +609,7 @@ export default function QuestionForm({ mode = 'page' }) {
                         {othersEditing > 0 && (
                             <span
                                 title="Another user is editing this question right now. The last save wins, so coordinate to avoid overwriting each other."
-                                style={{
-                                    display: 'inline-flex', alignItems: 'center', gap: '0.4rem',
-                                    fontSize: '0.76rem', color: '#664d03',
-                                    background: '#fff3cd', border: '1px solid #ffe69c',
-                                    borderRadius: '999px', padding: '0.2rem 0.6rem', whiteSpace: 'nowrap',
-                                }}
+                                className="status warn" style={{ fontSize: '0.76rem', whiteSpace: 'nowrap' }}
                             >
                                 <span className="presence-dot" aria-hidden="true" />
                                 {othersEditing > 1 ? `${othersEditing} others editing` : 'Another user editing'}
@@ -694,7 +647,7 @@ export default function QuestionForm({ mode = 'page' }) {
                                         Duplicate
                                     </button>
                                     {dataImportedFrom && (
-                                        <span className="small" style={{ color: '#0056b3' }}>
+                                        <span className="small" style={{ color: 'var(--link)' }}>
                                             Duplicating <strong>{dataImportedFrom.value}</strong> with its data
                                         </span>
                                     )}
@@ -727,7 +680,7 @@ export default function QuestionForm({ mode = 'page' }) {
                                         Duplicate
                                     </button>
                                     {importedFrom && (
-                                        <span className="small" style={{ color: '#0056b3' }}>
+                                        <span className="small" style={{ color: 'var(--link)' }}>
                                             Imported from <strong>{importedFrom.value}</strong>
                                         </span>
                                     )}
@@ -757,7 +710,7 @@ export default function QuestionForm({ mode = 'page' }) {
                         </div>
                     </div>
                     {isEditMode && initialData && formData.id !== initialData.id && (
-                        <div className="small" style={{ marginTop: '-0.6rem', fontSize: '0.75rem', lineHeight: 1.4, color: '#664d03', background: '#fff3cd', border: '1px solid #ffe69c', borderRadius: '6px', padding: '0.5rem 0.7rem' }}>
+                        <div className="small" style={{ marginTop: '-0.6rem', fontSize: '0.75rem', lineHeight: 1.4, color: 'var(--warn-text)', background: 'var(--pill-warn-bg)', border: '1px solid color-mix(in oklab, var(--warn) 35%, var(--border))', borderRadius: '6px', padding: '0.5rem 0.7rem' }}>
                             The new ID must be unique and ≤ 40 characters.
                         </div>
                     )}
@@ -766,7 +719,7 @@ export default function QuestionForm({ mode = 'page' }) {
                         <textarea name="text" value={formData.text} onChange={handleChange} required rows="3" style={{ width: '100%', padding: 'var(--form-input-pad, 0.6rem)' }} />
                     </div>
 
-                    <div style={{ background: 'var(--surface, #fafafa)', padding: 'var(--form-box-pad, 1rem)', borderRadius: '8px', border: '1px solid var(--border)' }}>
+                    <div style={{ background: 'var(--surface)', padding: 'var(--form-box-pad, 1rem)', borderRadius: '8px', border: '1px solid var(--border)' }}>
                         <h4 style={{marginTop: 0, marginBottom: 'var(--form-field-mb, 1rem)'}}>Instructions</h4>
 
                         <div style={{ marginBottom: 'var(--form-field-mb, 1rem)' }}>
@@ -796,7 +749,7 @@ export default function QuestionForm({ mode = 'page' }) {
                         </div>
                     </div>
 
-                    <div style={{ background: 'var(--surface-2, #f8fafc)', padding: 'var(--form-box-pad, 1rem)', borderRadius: '8px', border: '1px solid var(--border)' }}>
+                    <div style={{ background: 'var(--surface-2)', padding: 'var(--form-box-pad, 1rem)', borderRadius: '8px', border: '1px solid var(--border)' }}>
                         <label style={{ display: 'block', fontWeight: 'bold', marginBottom: '0.5rem' }}>
                             Allowed Motivations (for NO answers)
                         </label>
@@ -827,14 +780,14 @@ export default function QuestionForm({ mode = 'page' }) {
                     </div>
 
                     <div style={{
-                        background: isDirty ? '#fff3cd' : 'var(--surface-2, #f8fafc)',
+                        background: isDirty ? 'var(--pill-warn-bg)' : 'var(--surface-2)',
                         padding: 'var(--form-box-pad-lg, 1.5rem)',
                         borderRadius: '8px',
-                        border: isDirty ? '1px solid #ffe69c' : '1px solid var(--border)',
+                        border: isDirty ? '1px solid color-mix(in oklab, var(--warn) 35%, var(--border))' : '1px solid var(--border)',
                         marginTop: 'var(--form-field-mb, 1rem)'
                     }}>
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', marginBottom: '0.5rem' }}>
-                            <h4 style={{ margin: 0, color: isDirty ? '#664d03' : 'inherit' }}>
+                            <h4 style={{ margin: 0, color: isDirty ? 'var(--warn-text)' : 'inherit' }}>
                                 {!isEditMode
                                     ? 'New Question — Note Required'
                                     : (isDirty ? 'Changes Detected' : 'Brief summary of changes (Parent Parameter)')}
@@ -850,7 +803,7 @@ export default function QuestionForm({ mode = 'page' }) {
                                 </button>
                             )}
                         </div>
-                        <p style={{ color: isDirty ? '#664d03' : '#64748b', marginBottom: 'var(--form-field-mb, 1rem)', fontSize: '0.9rem' }}>
+                        <p style={{ color: isDirty ? 'var(--warn-text)' : 'var(--text-muted)', marginBottom: 'var(--form-field-mb, 1rem)', fontSize: '0.9rem' }}>
                             {!isEditMode
                                 ? 'You are adding a new question. Enter a description that will be saved in the history of the parent parameter.'
                                 : (isDirty
@@ -873,9 +826,8 @@ export default function QuestionForm({ mode = 'page' }) {
                                         padding: 'var(--form-input-pad, 0.5rem)',
                                         borderColor: (isDirty && !changeNote.trim()) ? 'var(--brand)' : 'var(--border)',
                                         borderRadius: '4px',
-                                        // testo scuro anche in dark mode
-                                        backgroundColor: !isDirty ? 'var(--surface-2, #e2e8f0)' : '#fff',
-                                        color: !isDirty ? 'var(--text)' : '#15181c',
+                                        backgroundColor: !isDirty ? 'var(--surface-2)' : 'var(--surface)',
+                                        color: !isDirty ? 'var(--text)' : 'var(--text)',
                                         cursor: !isDirty ? 'not-allowed' : 'text',
                                         opacity: !isDirty ? 0.7 : 1
                                     }}
@@ -886,8 +838,7 @@ export default function QuestionForm({ mode = 'page' }) {
                                         marginTop: '0.5rem', fontSize: '0.82rem',
                                         opacity: !isDirty ? 0.5 : 1,
                                         cursor: !isDirty ? 'not-allowed' : 'pointer',
-                                        // testo scuro anche in dark mode
-                                        color: !isDirty ? 'var(--text)' : (isTestEdit ? '#664d03' : '#15181c'),
+                                        color: !isDirty ? 'var(--text)' : (isTestEdit ? 'var(--warn-text)' : 'var(--text)'),
                                     }}
                                     title="If checked, this entry will be excluded from change history (dashboard, panel, PDF)"
                                 >
@@ -902,7 +853,7 @@ export default function QuestionForm({ mode = 'page' }) {
                                 {isTestEdit && isDirty && (
                                     <div style={{
                                         marginTop: '0.4rem', fontSize: '0.72rem',
-                                        color: '#664d03', fontStyle: 'italic',
+                                        color: 'var(--warn-text)', fontStyle: 'italic',
                                     }}>
                                         This entry will be hidden from change history.
                                     </div>
@@ -995,20 +946,20 @@ export default function QuestionForm({ mode = 'page' }) {
                         </p>
 
                         <div style={{
-                            background: '#fff3cd',
-                            border: '1px solid #ffe69c',
+                            background: 'var(--pill-warn-bg)',
+                            border: '1px solid color-mix(in oklab, var(--warn) 35%, var(--border))',
                             borderRadius: '6px',
                             padding: '0.75rem 1rem',
                             margin: '1rem 0',
                         }}>
                             {wipeStatsLoading && <span>Loading impact preview…</span>}
                             {!wipeStatsLoading && wipeStats && wipeStats.error && (
-                                <span style={{ color: '#664d03' }}>
+                                <span style={{ color: 'var(--warn-text)' }}>
                                     Could not load preview. The action will still execute.
                                 </span>
                             )}
                             {!wipeStatsLoading && wipeStats && !wipeStats.error && (
-                                <ul style={{ margin: 0, paddingLeft: '1.2rem', fontSize: '0.88rem', color: '#664d03' }}>
+                                <ul style={{ margin: 0, paddingLeft: '1.2rem', fontSize: '0.88rem', color: 'var(--warn-text)' }}>
                                     <li><strong>{wipeStats.languages}</strong> language{wipeStats.languages === 1 ? '' : 's'} affected</li>
                                     <li><strong>{wipeStats.answers}</strong> answer{wipeStats.answers === 1 ? '' : 's'} will be archived</li>
                                     <li><strong>{wipeStats.examples}</strong> example{wipeStats.examples === 1 ? '' : 's'} will be archived</li>
@@ -1017,7 +968,7 @@ export default function QuestionForm({ mode = 'page' }) {
                         </div>
 
                         <div style={{
-                            background: 'var(--surface-2, #f8fafc)',
+                            background: 'var(--surface-2)',
                             border: '1px solid var(--border)',
                             borderRadius: '6px',
                             padding: '0.7rem 0.9rem',
@@ -1162,7 +1113,7 @@ export default function QuestionForm({ mode = 'page' }) {
 }
 
 const importBoxStyle = {
-    background: 'var(--surface-2, #f8fafc)',
+    background: 'var(--surface-2)',
     padding: '0.85rem 1rem',
     borderRadius: '8px',
     border: '1px solid var(--border)',

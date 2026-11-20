@@ -5,9 +5,9 @@ import { useAuth } from '../../context/AuthContext';
 import ParameterBlock from './ParameterBlock';
 import useUnsavedChangesGuard from '../../utils/useUnsavedChangesGuard';
 import { readExampleClipboard, clearExampleClipboard } from '../../utils/exampleClipboard';
-import LegendPopover, { LegendGroup, LegendItem } from '../../components/LegendPopover';
+import WizardLegend from '../../components/WizardLegend';
 import ParamBadges from '../../components/ParamBadges';
-import { NOTICE_KINDS, BADGE_KINDS, noticesAriaText } from '../../components/notices';
+import { noticesAriaText, COLOR_CLASS, COLOR_TITLE } from '../../components/notices';
 import ParamRadial from './ParamRadial';
 import useParamRadial from './useParamRadial';
 
@@ -33,43 +33,6 @@ const COMPLETION_META = {
     incomplete: { label: 'Incomplete', cls: 'warn' },
     complete: { label: 'Complete', cls: 'ok' },
 };
-
-const COLOR_CLASS = { green: 'is-complete', red: 'is-incomplete', yellow: 'is-warning', grey: 'is-empty' };
-const COLOR_TITLE = {
-    grey: 'Empty: no answers yet',
-    red: 'Red: at least one question (stop questions included) is unanswered or UNSURE',
-    yellow: 'Yellow: all questions answered, but with a MISSING answer, a YES with fewer than 2 examples, an example marked as "fake", or a modified question',
-    green: 'Green: every question is answered YES or NO',
-};
-
-function SampleSquare({ stateClass, badgeKind }) {
-    return (
-        <span className={`param-btn ${stateClass}`} style={{ cursor: 'default', margin: '0.35rem 0.4rem 0.1rem 0' }}>
-            ABC
-            {badgeKind && <ParamBadges notices={[{ kind: badgeKind }]} />}
-        </span>
-    );
-}
-
-function WizardLegend() {
-    return (
-        <LegendPopover width="min(27rem, 88vw)">
-            <div className="param-nav" style={{ display: 'contents' }}>
-                <LegendGroup title="Colors" />
-                {Object.entries(COLOR_TITLE).map(([color, title]) => (
-                    <LegendItem key={color} symbol={<SampleSquare stateClass={COLOR_CLASS[color]} />}>{title}</LegendItem>
-                ))}
-
-                <LegendGroup title="Badges" />
-                {BADGE_KINDS.map((kind) => (
-                    <LegendItem key={kind} symbol={<SampleSquare stateClass={NOTICE_KINDS[kind].legendSquare} badgeKind={kind} />}>
-                        {NOTICE_KINDS[kind].legend}
-                    </LegendItem>
-                ))}
-            </div>
-        </LegendPopover>
-    );
-}
 
 export default function LanguageData() {
     const { id } = useParams();
@@ -365,10 +328,10 @@ export default function LanguageData() {
                                             position: 'absolute',
                                             right: 0,
                                             top: 'calc(100% + 4px)',
-                                            background: 'var(--surface, #fff)',
+                                            background: 'var(--surface)',
                                             border: '1px solid var(--border)',
                                             borderRadius: '6px',
-                                            boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+                                            boxShadow: 'var(--shadow)',
                                             zIndex: 100,
                                             minWidth: '210px',
                                             padding: '0.4rem',
@@ -635,7 +598,7 @@ function ExportParametricButton({ languageId, isAdmin }) {
                         background: 'var(--surface)',
                         border: '1px solid var(--border)',
                         borderRadius: 6,
-                        boxShadow: '0 6px 18px rgba(0,0,0,0.12)',
+                        boxShadow: 'var(--shadow)',
                         zIndex: 50,
                         overflow: 'hidden',
                     }}

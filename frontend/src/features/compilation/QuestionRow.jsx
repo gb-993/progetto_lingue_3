@@ -1,43 +1,24 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import AsyncSelect from 'react-select/async';
 import api from '../../api';
+import reactSelectStyles from '../../utils/reactSelectStyles';
 import useExampleClipboard from '../../utils/exampleClipboard';
 import { NOTICE_KINDS } from '../../components/notices';
 
-const reactSelectStyles = {
+const exampleSelectStyles = {
+    ...reactSelectStyles,
     control: (base, state) => ({
-        ...base,
+        ...reactSelectStyles.control(base, state),
         minHeight: 'var(--ex-ctl-h, 38px)',
         height: 'var(--ex-ctl-h, 38px)',
         borderRadius: 'var(--ex-ctl-radius, 4px)',
         background: 'var(--surface-2)',
-        borderColor: state.isFocused ? 'var(--brand, var(--link))' : 'var(--border)',
-        boxShadow: state.isFocused ? '0 0 0 1px var(--brand, var(--link))' : 'none',
-        ':hover': { borderColor: 'var(--border)' },
     }),
     valueContainer: (base) => ({ ...base, padding: '0 0.6rem' }),
     indicatorsContainer: (base) => ({ ...base, height: '100%' }),
-    menu: (base) => ({
-        ...base,
-        background: 'var(--surface)',
-        border: '1px solid var(--border)',
-    }),
-    menuList: (base) => ({ ...base, background: 'var(--surface)' }),
-    option: (base, state) => ({
-        ...base,
-        background: state.isSelected
-            ? 'var(--surface-2)'
-            : state.isFocused ? 'var(--surface-alt, var(--surface-2))' : 'var(--surface)',
-        color: 'var(--text)',
-        cursor: 'pointer',
-    }),
-    singleValue: (base) => ({ ...base, color: 'var(--text)' }),
     input: (base) => ({ ...base, margin: 0, padding: 0, color: 'var(--text)' }),
-    placeholder: (base) => ({ ...base, color: 'var(--text-muted)' }),
     dropdownIndicator: (base) => ({ ...base, padding: '0 6px', color: 'var(--text-muted)' }),
     indicatorSeparator: (base) => ({ ...base, marginTop: 6, marginBottom: 6, background: 'var(--border)' }),
-    noOptionsMessage: (base) => ({ ...base, color: 'var(--text-muted)' }),
-    loadingMessage: (base) => ({ ...base, color: 'var(--text-muted)' }),
     clearIndicator: (base) => ({ ...base, padding: '0 6px', color: 'var(--text-muted)' }),
 };
 
@@ -94,16 +75,16 @@ const formatExampleOption = (example) => {
     };
 };
 
-export default function QuestionRow({ question, value, onChange, isReadOnly, currentLangId, isHighlighted, isAdmin = false, saveCount = 0, notices = [] }) {
+export default function QuestionRow({ question, value, onChange, isReadOnly, currentLangId, isHighlighted, scrollRequest = null, isAdmin = false, saveCount = 0, notices = [] }) {
 
     const [removed, setRemoved] = useState({ saveCount, items: [] });
     const removedExamples = removed.saveCount === saveCount ? removed.items : [];
 
     const cardRef = useRef(null);
     useEffect(() => {
-        if (!isHighlighted) return;
+        if (!isHighlighted && !scrollRequest) return;
         cardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }, [isHighlighted]);
+    }, [isHighlighted, scrollRequest]);
 
     const { copied, copy: copyToClipboard, clear: clearClipboard } = useExampleClipboard();
     const [recentlyCopiedTempId, setRecentlyCopiedTempId] = useState(null);
@@ -280,7 +261,7 @@ export default function QuestionRow({ question, value, onChange, isReadOnly, cur
         <div
             ref={cardRef}
             className={`card question-row${isHighlighted ? ' is-highlighted' : ''}`}
-            style={{ padding: 'var(--form-box-pad-lg, 1.5rem)', background: 'var(--surface, #fff)', border: '1px solid var(--border)', boxShadow: 'var(--shadow)', marginBottom: 'var(--form-field-mb, 1rem)' }}
+            style={{ padding: 'var(--form-box-pad-lg, 1.5rem)', marginBottom: 'var(--form-field-mb, 1rem)' }}
         >
             <div className="qcard-head">
                 <div className="qcard-head__main">
@@ -396,7 +377,7 @@ export default function QuestionRow({ question, value, onChange, isReadOnly, cur
                         marginBottom: value.examples.length > 0 ? '1rem' : 0,
                     }}>
                         {value.examples.map((example, index) => (
-                            <div key={example.tempId} className="card example-card" style={{ padding: '0.65rem 0.8rem', background: 'var(--surface-2)', position: 'relative' }}>
+                            <div key={example.tempId} className="example-card" style={{ padding: '0.65rem 0.8rem', background: 'var(--surface-2)', borderRadius: 'var(--radius-sm)', position: 'relative' }}>
                                 <div style={{ position: 'absolute', top: '0.3rem', right: '0.4rem', display: 'flex', gap: '0.15rem' }}>
                                     <button
                                         type="button"
@@ -435,7 +416,7 @@ export default function QuestionRow({ question, value, onChange, isReadOnly, cur
                                 <div className="example-card__head">
                                     <h4>Example #{index + 1}</h4>
                                     {isAdmin ? (
-                                        <label className="small" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', cursor: isReadOnly ? 'not-allowed' : 'pointer', color: example.is_test ? '#a16207' : 'var(--text-muted)', fontWeight: example.is_test ? 700 : 400 }}>
+                                        <label className="small" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', cursor: isReadOnly ? 'not-allowed' : 'pointer', color: example.is_test ? 'var(--test-text)' : 'var(--text-muted)', fontWeight: example.is_test ? 700 : 400 }}>
                                             <input
                                                 type="checkbox"
                                                 checked={!!example.is_test}
@@ -445,9 +426,7 @@ export default function QuestionRow({ question, value, onChange, isReadOnly, cur
                                             Mark as fake example
                                         </label>
                                     ) : (example.is_test && (
-                                        <span className="small" style={{ padding: '0.05rem 0.45rem', borderRadius: '4px', background: '#e8a317', color: '#3a2c00', fontWeight: 700 }}>
-                                            TEST EXAMPLE
-                                        </span>
+                                        <span className="status warn">Fake example</span>
                                     ))}
                                 </div>
 
@@ -487,13 +466,11 @@ export default function QuestionRow({ question, value, onChange, isReadOnly, cur
 
                     {copied && copied.langId === currentLangId && (
                         <div
-                            className="card"
                             style={{
                                 marginBottom: 'var(--form-field-mb, 1rem)',
                                 padding: 'var(--form-box-pad, 1rem)',
-                                background: 'color-mix(in oklab, var(--brand) 7%, var(--surface-2))',
-                                border: '1px dashed var(--brand)',
-                                boxShadow: '0 0 0 3px color-mix(in oklab, var(--brand) 10%, transparent)',
+                                background: 'var(--surface-2)',
+                                borderRadius: 'var(--radius-sm)',
                                 position: 'relative',
                             }}
                         >
@@ -589,7 +566,7 @@ export default function QuestionRow({ question, value, onChange, isReadOnly, cur
                                 placeholder="+ Import example from another answer..."
                                 noOptionsMessage={({ inputValue }) => inputValue ? "No matching example" : "Type to search..."}
                                 loadingMessage={() => "Searching..."}
-                                styles={reactSelectStyles}
+                                styles={exampleSelectStyles}
                             />
                         </div>
                     </div>

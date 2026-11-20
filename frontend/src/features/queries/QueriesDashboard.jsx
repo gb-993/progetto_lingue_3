@@ -295,7 +295,7 @@ export default function QueriesDashboard() {
                                 display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
                                 width: 28, height: 28, padding: 0,
                                 background: 'transparent', border: 'none', cursor: 'pointer',
-                                color: 'var(--text-muted, #666)', borderRadius: 4,
+                                color: 'var(--text-muted)', borderRadius: 4,
                             }}
                         >
                             {menuCollapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
@@ -546,7 +546,7 @@ export default function QueriesDashboard() {
                                                 <tr key={answer.q_id}>
                                                     <td style={{
                                                         textAlign: 'center', fontWeight: 'bold',
-                                                        color: ANSWER_TABS[activeTab]?.color || 'var(--text-muted, #888)',
+                                                        color: ANSWER_TABS[activeTab]?.color || 'var(--text-muted)',
                                                     }}>
                                                         {ANSWER_TABS[activeTab]?.label || '—'}
                                                     </td>
@@ -584,7 +584,7 @@ export default function QueriesDashboard() {
                 .q6-row .q6-action-btn { opacity: 0; transition: opacity 0.15s; }
                 .q6-row:hover .q6-action-btn,
                 .q6-action-btn:focus-visible { opacity: 1; }
-                .pv-toggle { background: transparent; border: none; cursor: pointer; padding: 0 0.4rem; color: var(--text-muted, #888); font-size: 0.85rem; }
+                .pv-toggle { background: transparent; border: none; cursor: pointer; padding: 0 0.4rem; color: var(--text-muted); font-size: 0.85rem; }
                 .pv-toggle:hover { color: var(--text, inherit); }
                 @keyframes fadeIn {
                     from { opacity: 0; transform: translateY(10px); }
@@ -795,7 +795,7 @@ function ByQuestionTable({ result }) {
     const rows = result.rows || [];
     const visibleRows = onlyAnswered ? rows.filter(row => row.response) : rows;
     const answeredCount = rows.filter(row => row.response).length;
-    const responseColor = (response) => response === 'yes' ? 'var(--ok)' : response === 'no' ? 'var(--brand)' : (response === 'unsure' || response === 'missing') ? '#a16207' : 'var(--text-muted, #888)';
+    const responseColor = (response) => response === 'yes' ? 'var(--ok)' : response === 'no' ? 'var(--brand)' : (response === 'unsure' || response === 'missing') ? '#a16207' : 'var(--text-muted)';
 
     return (
         <div>

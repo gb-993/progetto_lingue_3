@@ -193,7 +193,7 @@ export default function MigrationImport() {
             <div className="card" style={{ padding: 'var(--form-box-pad-lg, 1.5rem)', marginBottom: 'var(--form-col-gap, 1.5rem)' }}>
                 <h3 style={{ marginTop: 0 }}>Expected bundle content</h3>
                 <pre className="small" style={{
-                    background: 'var(--surface-2, #f1f3f5)', padding: '1rem',
+                    background: 'var(--surface-2)', padding: '1rem',
                     borderRadius: '6px', overflowX: 'auto', margin: 0,
                 }}>
 {`PCM_migration_<ts>.zip
@@ -322,7 +322,7 @@ function ProgressPanel({ jobState, elapsed }) {
                 <div style={{
                     width: `${percent}%`,
                     height: '100%',
-                    background: 'linear-gradient(90deg, var(--brand, #3b82f6), #6366f1)',
+                    background: 'linear-gradient(90deg, var(--brand), #6366f1)',
                     transition: 'width 0.4s ease',
                 }} />
                 <div style={{

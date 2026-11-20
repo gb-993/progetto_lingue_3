@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import reactSelectStyles from '../../utils/reactSelectStyles';
 import Select from 'react-select';
 import api, { getApiErrorMessage } from '../../api';
 import { compareQuestions } from '../../utils/questionOrder';
@@ -10,29 +11,6 @@ const modalOverlayStyle = {
     backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000,
 };
 
-const reactSelectStyles = {
-    control: (base, state) => ({
-        ...base,
-        background: 'var(--surface)',
-        borderColor: state.isFocused ? 'var(--brand, var(--link))' : 'var(--border)',
-        boxShadow: state.isFocused ? '0 0 0 1px var(--brand, var(--link))' : 'none',
-        ':hover': { borderColor: 'var(--border)' },
-    }),
-    menu: (base) => ({ ...base, background: 'var(--surface)', border: '1px solid var(--border)' }),
-    menuList: (base) => ({ ...base, background: 'var(--surface)' }),
-    option: (base, state) => ({
-        ...base,
-        background: state.isSelected ? 'var(--surface-2)' : state.isFocused ? 'var(--surface-alt, var(--surface-2))' : 'var(--surface)',
-        color: 'var(--text)', cursor: 'pointer',
-    }),
-    singleValue: (base) => ({ ...base, color: 'var(--text)' }),
-    input: (base) => ({ ...base, color: 'var(--text)' }),
-    placeholder: (base) => ({ ...base, color: 'var(--text-muted)' }),
-    groupHeading: (base) => ({ ...base, color: 'var(--text-muted)' }),
-    dropdownIndicator: (base) => ({ ...base, color: 'var(--text-muted)' }),
-    indicatorSeparator: (base) => ({ ...base, background: 'var(--border)' }),
-    noOptionsMessage: (base) => ({ ...base, color: 'var(--text-muted)' }),
-};
 
 export default function CopyExamplesModal({ sourceQuestionId, onClose, onCopied }) {
     const [parameters, setParameters] = useState([]);
@@ -112,7 +90,7 @@ export default function CopyExamplesModal({ sourceQuestionId, onClose, onCopied 
                 <div className="card" style={{ width: '560px', maxWidth: '94vw', maxHeight: '88vh', overflowY: 'auto' }}>
                     <h3 style={{ marginTop: 0 }}>Examples copied</h3>
                     <div style={{
-                        background: 'var(--surface-2, #f8fafc)', border: '1px solid var(--border)',
+                        background: 'var(--surface-2)', border: '1px solid var(--border)',
                         borderRadius: '6px', padding: '0.7rem 0.9rem', marginBottom: '1rem', fontSize: '0.88rem', lineHeight: 1.5,
                     }}>
                         <div>
@@ -186,7 +164,7 @@ export default function CopyExamplesModal({ sourceQuestionId, onClose, onCopied 
                             </div>
                         ) : (
                             <div style={{
-                                background: 'var(--surface-2, #f8fafc)', border: '1px solid var(--border)',
+                                background: 'var(--surface-2)', border: '1px solid var(--border)',
                                 borderRadius: '6px', padding: '0.6rem 0.85rem', marginBottom: 'var(--form-field-mb, 1rem)', fontSize: '0.85rem',
                             }}>
                                 <strong>{preview.copyable_examples_total}</strong> example{preview.copyable_examples_total === 1 ? '' : 's'} will be copied

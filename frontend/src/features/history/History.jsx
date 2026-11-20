@@ -77,11 +77,11 @@ export default function History() {
                             key={t.id}
                             onClick={() => { setTab(t.id); setSearchParams({ tab: t.id }); }}
                             onMouseEnter={(e) => { if (!active) e.currentTarget.style.background = 'var(--surface-2)'; }}
-                            onMouseLeave={(e) => { if (!active) e.currentTarget.style.background = 'var(--surface-alt)'; }}
+                            onMouseLeave={(e) => { if (!active) e.currentTarget.style.background = 'transparent'; }}
                             style={{
                                 padding: '0.65rem 1rem',
                                 cursor: 'pointer',
-                                background: active ? 'var(--surface)' : 'var(--surface-alt)',
+                                background: active ? 'var(--surface)' : 'transparent',
                                 borderTop: active ? '1px solid var(--border)' : '1px solid var(--border)',
                                 borderLeft: active ? '1px solid var(--border)' : '1px solid var(--border)',
                                 borderRight: active ? '1px solid var(--border)' : '1px solid var(--border)',
@@ -262,8 +262,8 @@ function VersionsTab({ lockEntityType, excludeEntityType }) {
                     </thead>
                     <tbody>
                         {!loading && items.map(v => {
-                            const ent = ENTITY_LABELS[v.entity_type] || { name: v.entity_type, color: '#64748b' };
-                            const op = OPERATION_LABELS[v.operation] || { label: v.operation, color: '#64748b' };
+                            const ent = ENTITY_LABELS[v.entity_type] || { name: v.entity_type, color: 'var(--text-muted)' };
+                            const op = OPERATION_LABELS[v.operation] || { label: v.operation, color: 'var(--text-muted)' };
                             const src = SOURCE_LABELS[v.source] || { label: v.source };
                             return (
                                 <tr key={v.id} style={{ cursor: 'pointer' }} onClick={() => setOpenVersion(v.id)}>
@@ -350,7 +350,7 @@ function VersionDetailDrawer({ versionId, onClose }) {
                 style={{
                     width: '760px', maxWidth: '95vw', height: '100%',
                     background: 'var(--surface)', color: 'var(--text)',
-                    overflowY: 'auto', boxShadow: '-4px 0 20px rgba(0,0,0,0.4)',
+                    overflowY: 'auto', boxShadow: 'var(--shadow)',
                     padding: 'var(--form-box-pad-lg, 1.5rem)',
                 }}
             >
@@ -369,8 +369,8 @@ function VersionDetailDrawer({ versionId, onClose }) {
 }
 
 function VersionDiffView({ data, onClose }) {
-    const ent = ENTITY_LABELS[data.entity_type] || { name: data.entity_type, color: '#64748b' };
-    const op = OPERATION_LABELS[data.operation] || { label: data.operation, color: '#64748b' };
+    const ent = ENTITY_LABELS[data.entity_type] || { name: data.entity_type, color: 'var(--text-muted)' };
+    const op = OPERATION_LABELS[data.operation] || { label: data.operation, color: 'var(--text-muted)' };
     const src = SOURCE_LABELS[data.source] || { label: data.source };
 
     const [snapshotOpen, setSnapshotOpen] = useState(false);

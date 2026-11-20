@@ -128,7 +128,7 @@ export default function ImportExcel() {
                     padding: 'var(--form-box-pad-lg, 1.25rem 1.5rem)', marginBottom: 'var(--form-col-gap, 1.5rem)',
                     display: 'flex', alignItems: 'center', gap: '1rem',
                 }}>
-                    <Loader2 size={28} className="spin" style={{ color: 'var(--brand, #3b82f6)' }} />
+                    <Loader2 size={28} className="spin" style={{ color: 'var(--brand)' }} />
                     <div style={{ flex: 1 }}>
                         <div style={{ fontWeight: 600, marginBottom: '0.2rem' }}>
                             Import in progress

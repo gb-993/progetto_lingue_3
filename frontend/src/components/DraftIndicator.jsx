@@ -29,7 +29,7 @@ export default function DraftIndicator({ lastSavedAt }) {
                 color: 'var(--text-muted)',
                 padding: '0.2rem 0.55rem',
                 borderRadius: '999px',
-                background: 'var(--surface-2, #f1f5f9)',
+                background: 'var(--surface-2)',
                 border: '1px solid var(--border)',
             }}
             title={`Unsaved changes are kept in your browser and restored when the page reloads. Saved at ${time}.`}

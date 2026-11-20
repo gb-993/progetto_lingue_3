@@ -137,7 +137,7 @@ export default function OldQuestionsTab() {
 
                                     </tr>
                                     {isOpen && group.versions.map((version) => (
-                                        <tr key={version.id} style={{ background: 'var(--surface-2, #f8fafc)' }}>
+                                        <tr key={version.id} style={{ background: 'var(--surface-2)' }}>
                                             <td></td>
                                             <td colSpan="2" style={{ fontSize: '0.85rem' }}>
                                                 <div style={{ marginBottom: '0.25rem' }}>

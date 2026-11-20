@@ -58,3 +58,11 @@ export function noticesAriaText(notices = [], separator) {
         .map((text) => `${separator}${text}`)
         .join('');
 }
+
+export const COLOR_CLASS = { green: 'is-complete', red: 'is-incomplete', yellow: 'is-warning', grey: 'is-empty' };
+export const COLOR_TITLE = {
+    grey: 'Empty: no answers yet',
+    red: 'Red: at least one question (stop questions included) is unanswered or UNSURE',
+    yellow: 'Yellow: all questions answered, but with a MISSING answer, a YES with fewer than 2 examples, an example marked as "fake", or a modified question',
+    green: 'Green: every question is answered YES or NO',
+};

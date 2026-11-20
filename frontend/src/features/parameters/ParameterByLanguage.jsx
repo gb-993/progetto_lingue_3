@@ -7,7 +7,8 @@ import usePersistentState from '../../utils/usePersistentState';
 import { searchMatches } from '../../utils/search';
 import { readExampleClipboard, clearExampleClipboard } from '../../utils/exampleClipboard';
 import ParamBadges from '../../components/ParamBadges';
-import { noticesAriaText } from '../../components/notices';
+import WizardLegend from '../../components/WizardLegend';
+import { noticesAriaText, COLOR_CLASS } from '../../components/notices';
 import ParamRadial from '../compilation/ParamRadial';
 import useParamRadial from '../compilation/useParamRadial';
 
@@ -81,7 +82,6 @@ export default function ParameterByLanguage() {
 
     const total = meta?.total_questions ?? 0;
 
-    const COLOR_CLASS = { green: 'is-complete', red: 'is-incomplete', yellow: 'is-warning', grey: 'is-empty' };
     const squareState = (lang) => COLOR_CLASS[lang.color] || 'is-empty';
 
     const completionOf = (lang) => {
@@ -274,7 +274,6 @@ export default function ParameterByLanguage() {
                 background: 'color-mix(in oklab, var(--surface) 75%, transparent)',
                 backdropFilter: 'blur(10px)',
                 WebkitBackdropFilter: 'blur(10px)',
-                boxShadow: '0 4px 12px rgba(0,0,0,0.06)',
             }}>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 'var(--filter-card-gap, 0.75rem)', alignItems: 'end' }}>
                     <FilterField label="Search">
@@ -325,6 +324,7 @@ export default function ParameterByLanguage() {
                             {activeFilterCount > 0 && <span> · {activeFilterCount} active filters</span>}
                         </div>
                     </div>
+                    <WizardLegend />
                 </div>
             </div>
 

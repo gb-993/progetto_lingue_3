@@ -17,7 +17,7 @@ const badgeStyle = { padding: '0.2rem 0.5rem', borderRadius: '4px', fontSize: '0
 const ConflictMark = () => <span style={{ color: 'var(--warn)', fontWeight: 'bold' }}>!</span>;
 const UncertainMark = () => <span style={{ color: 'var(--brand)', fontWeight: 'bold' }}>!</span>;
 const UncertainValue = () => <span style={{ color: 'var(--brand)', fontWeight: 'bold' }}>?</span>;
-const TrueBadge = () => <span style={{ ...badgeStyle, background: '#d1e7dd', color: '#0f5132' }}>TRUE</span>;
+const TrueBadge = () => <span style={{ ...badgeStyle, background: 'var(--pill-ok-bg)', color: 'var(--ok)' }}>TRUE</span>;
 const FalseBadge = () => <span style={{ ...badgeStyle, background: 'var(--pill-bad-bg)', color: 'var(--brand)' }}>FALSE</span>;
 const ConflictCellSample = () => <span style={{ display: 'inline-block', width: '0.9rem', height: '0.9rem', ...conflictCellStyle }} />;
 
@@ -95,7 +95,6 @@ export default function LanguageDebug() {
                 position: 'sticky', top: 'calc(var(--topbar-height) + 1rem)', zIndex: 10, padding: '1.25rem 1.5rem', marginBottom: '2rem',
                 borderRadius: '12px', border: '1px solid var(--border)',
                 background: 'color-mix(in oklab, var(--surface) 75%, transparent)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)',
-                boxShadow: '0 8px 32px rgba(0, 0, 0, 0.08)'
             }}>
                 <h1 style={{ margin: '0 0 1rem 0', fontSize: '1.5rem', color: 'var(--text)' }}>
                     Parameters Debug — {debugData.language.name_full} ({debugData.language.id})

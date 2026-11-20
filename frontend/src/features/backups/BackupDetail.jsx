@@ -233,7 +233,7 @@ export default function BackupDetail() {
                                         <td><small className="muted">{e.gloss}</small></td>
                                         <td>{e.translation}</td>
                                         <td><small>{e.reference}</small></td>
-                                        <td>{e.is_test ? <span style={{ padding: '0.05rem 0.4rem', borderRadius: '4px', background: '#e8a317', color: '#3a2c00', fontWeight: 700, fontSize: '0.75rem' }}>TEST</span> : ''}</td>
+                                        <td>{e.is_test ? <span className="status warn">Fake</span> : ''}</td>
                                     </tr>
                                 ))
                             )}

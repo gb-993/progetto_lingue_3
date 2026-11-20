@@ -67,7 +67,7 @@ export function MenuButton({ label, children }) {
                         background: 'var(--surface)',
                         border: '1px solid var(--border)',
                         borderRadius: 'var(--radius-sm, 6px)',
-                        boxShadow: '0 6px 18px rgba(0,0,0,0.12)',
+                        boxShadow: 'var(--shadow)',
                         zIndex: 50,
                         overflow: 'hidden',
                     }}
@@ -141,7 +141,7 @@ export function RowActionsMenu({ items, title = 'More actions' }) {
                         background: 'var(--surface)',
                         border: '1px solid var(--border)',
                         borderRadius: '6px',
-                        boxShadow: '0 6px 18px rgba(0,0,0,0.12)',
+                        boxShadow: 'var(--shadow)',
                         zIndex: 120,
                     }}
                 >

@@ -103,7 +103,7 @@ export default function LegalDocuments() {
                             </thead>
                             <tbody>
                                 {docs.map(doc => (
-                                    <tr key={doc.id} style={doc.is_current ? { background: 'var(--surface-2, #f1f5f9)' } : undefined}>
+                                    <tr key={doc.id} style={doc.is_current ? { background: 'var(--surface-2)' } : undefined}>
                                         <td><strong>{TYPE_LABELS[doc.type] || doc.type}</strong></td>
                                         <td>{doc.version}</td>
                                         <td className="small">{formatDate(doc.published_at)}</td>

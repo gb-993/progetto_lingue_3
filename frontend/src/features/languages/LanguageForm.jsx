@@ -229,20 +229,14 @@ export default function LanguageForm() {
                         paddingTop: '0.5rem',
                         paddingBottom: '0.75rem',
                         borderBottom: '1px solid var(--border)',
-                        background: 'var(--surface, #fff)',
-                        boxShadow: '0 4px 8px -6px rgba(0,0,0,0.35)',
+                        background: 'var(--surface)',
                     } : {}),
                 }}>
                     <h2 style={{ margin: 0 }}>{isEditMode ? `Edit Language: ${id}` : 'Add New Language'}</h2>
                     {othersEditing > 0 && (
                         <span
                             title="Another user is editing this language's details right now. The last save wins, so coordinate to avoid overwriting each other."
-                            style={{
-                                display: 'inline-flex', alignItems: 'center', gap: '0.4rem',
-                                fontSize: '0.76rem', color: '#664d03',
-                                background: '#fff3cd', border: '1px solid #ffe69c',
-                                borderRadius: '999px', padding: '0.2rem 0.6rem', whiteSpace: 'nowrap',
-                            }}
+                            className="status warn" style={{ fontSize: '0.76rem', whiteSpace: 'nowrap' }}
                         >
                             <span className="presence-dot" aria-hidden="true" />
                             {othersEditing > 1 ? `${othersEditing} others editing` : 'Another user editing'}
@@ -277,7 +271,7 @@ export default function LanguageForm() {
 
                     <div style={{
                         border: '1px solid var(--border)', borderRadius: '6px',
-                        padding: '0.75rem', background: 'var(--surface-alt, #f8fafc)',
+                        padding: '0.75rem',
                     }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '0.5rem' }}>
                             <strong style={{ fontSize: '0.9rem' }}>Taxonomy</strong>

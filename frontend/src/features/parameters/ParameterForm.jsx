@@ -368,7 +368,7 @@ export default function ParameterForm() {
         });
     };
     // sezione segnata: bordo giallo attorno al campo
-    const flaggedStyle = (section) => (isFlagged(section) ? { outline: '2px solid #f5c518', outlineOffset: '1px' } : {});
+    const flaggedStyle = (section) => (isFlagged(section) ? { outline: '2px solid var(--warn)', outlineOffset: '1px' } : {});
     const sectionHeaderStyle = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem' };
     const isDirty = isEditMode && initialData && (
         safeString(formData.id) !== safeString(initialData.id) ||
@@ -402,7 +402,7 @@ export default function ParameterForm() {
     const questionRowStyle = {
         display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between',
         gap: '0.75rem', padding: 'var(--form-row-pad, 0.75rem 0.9rem)', marginBottom: '0.5rem',
-        background: 'var(--surface, #fff)', border: '1px solid var(--border, #dadde2)',
+        background: 'var(--surface)', border: '1px solid var(--border)',
         borderRadius: 'var(--form-row-radius, 0.6rem)'
     };
 
@@ -447,8 +447,7 @@ export default function ParameterForm() {
                             paddingTop: '0.5rem',
                             paddingBottom: '0.75rem',
                             borderBottom: '1px solid var(--border)',
-                            background: 'var(--surface, #fff)',
-                            boxShadow: '0 4px 8px -6px rgba(0,0,0,0.35)',
+                            background: 'var(--surface)',
                         } : {}),
                     }}>
                         <h2 style={{margin: 0}}>{isEditMode ? `Edit Parameter: ${id}` : 'Add New Parameter'}</h2>
@@ -456,12 +455,7 @@ export default function ParameterForm() {
                             {othersEditing > 0 && (
                                 <span
                                     title="Another user is editing this parameter right now. The last save wins, so coordinate to avoid overwriting each other."
-                                    style={{
-                                        display: 'inline-flex', alignItems: 'center', gap: '0.4rem',
-                                        fontSize: '0.76rem', color: '#664d03',
-                                        background: '#fff3cd', border: '1px solid #ffe69c',
-                                        borderRadius: '999px', padding: '0.2rem 0.6rem', whiteSpace: 'nowrap',
-                                    }}
+                                    className="status warn" style={{ fontSize: '0.76rem', whiteSpace: 'nowrap' }}
                                 >
                                     <span className="presence-dot" aria-hidden="true" />
                                     {othersEditing > 1 ? `${othersEditing} others editing` : 'Another user editing'}
@@ -497,7 +491,7 @@ export default function ParameterForm() {
                         </div>
 
                         {isEditMode && initialData && formData.id !== initialData.id && (
-                            <div className="small" style={{ marginTop: '-0.4rem', marginBottom: 'var(--form-field-mb, 1rem)', fontSize: '0.75rem', lineHeight: 1.4, color: '#664d03', background: '#fff3cd', border: '1px solid #ffe69c', borderRadius: '6px', padding: '0.5rem 0.7rem' }}>
+                            <div className="small" style={{ marginTop: '-0.4rem', marginBottom: 'var(--form-field-mb, 1rem)', fontSize: '0.75rem', lineHeight: 1.4, color: 'var(--warn-text)', background: 'var(--pill-warn-bg)', border: '1px solid color-mix(in oklab, var(--warn) 35%, var(--border))', borderRadius: '6px', padding: '0.5rem 0.7rem' }}>
                                 The new ID must be unique, ≤ 10 characters and contain only letters, digits or underscore.
                             </div>
                         )}
@@ -625,14 +619,14 @@ export default function ParameterForm() {
 
                         {isEditMode && (
                             <div style={{
-                                background: isDirty ? '#fff3cd' : 'var(--surface-2, #f8fafc)',
+                                background: isDirty ? 'var(--pill-warn-bg)' : 'var(--surface-2)',
                                 padding: 'var(--form-box-pad-lg, 1.5rem)',
                                 borderRadius: '8px',
-                                border: isDirty ? '1px solid #ffe69c' : '1px solid var(--border)',
+                                border: isDirty ? '1px solid color-mix(in oklab, var(--warn) 35%, var(--border))' : '1px solid var(--border)',
                                 marginBottom: 'var(--form-col-gap, 1.5rem)'
                             }}>
                                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', marginBottom: '0.5rem' }}>
-                                    <h4 style={{ margin: 0, color: isDirty ? '#664d03' : 'inherit' }}>
+                                    <h4 style={{ margin: 0, color: isDirty ? 'var(--warn-text)' : 'inherit' }}>
                                         {isDirty ? 'Changes Detected' : 'Brief summary of changes'}
                                     </h4>
                                     <button
@@ -644,7 +638,7 @@ export default function ParameterForm() {
                                         Download PDF
                                     </button>
                                 </div>
-                                <p style={{ color: isDirty ? '#664d03' : '#64748b', marginBottom: 'var(--form-field-mb, 1rem)', fontSize: '0.9rem' }}>
+                                <p style={{ color: isDirty ? 'var(--warn-text)' : 'var(--text-muted)', marginBottom: 'var(--form-field-mb, 1rem)', fontSize: '0.9rem' }}>
                                     {isDirty
                                         ? 'You have modified this parameter. You must enter a reason in order to save.'
                                         : 'No changes detected. Edit at least one field to enable saving and to add a note.'}
@@ -663,9 +657,8 @@ export default function ParameterForm() {
                                                 padding: '0.5rem',
                                                 borderColor: (isDirty && !changeNote.trim()) ? 'var(--brand)' : 'var(--border)',
                                                 borderRadius: '4px',
-                                                // testo scuro anche in dark mode
-                                                backgroundColor: !isDirty ? 'var(--surface-2, #e2e8f0)' : '#fff',
-                                                color: !isDirty ? 'var(--text)' : '#15181c',
+                                                backgroundColor: !isDirty ? 'var(--surface-2)' : 'var(--surface)',
+                                                color: !isDirty ? 'var(--text)' : 'var(--text)',
                                                 cursor: !isDirty ? 'not-allowed' : 'text',
                                                 opacity: !isDirty ? 0.7 : 1
                                             }}
@@ -676,8 +669,7 @@ export default function ParameterForm() {
                                                 marginTop: '0.5rem', fontSize: '0.82rem',
                                                 opacity: !isDirty ? 0.5 : 1,
                                                 cursor: !isDirty ? 'not-allowed' : 'pointer',
-                                                // testo scuro anche in dark mode
-                                                color: !isDirty ? 'var(--text)' : (isTestEdit ? '#664d03' : '#15181c'),
+                                                color: !isDirty ? 'var(--text)' : (isTestEdit ? 'var(--warn-text)' : 'var(--text)'),
                                             }}
                                             title="If checked, this entry will be excluded from change history (dashboard, panel, PDF)"
                                         >
@@ -692,7 +684,7 @@ export default function ParameterForm() {
                                         {isTestEdit && isDirty && (
                                             <div style={{
                                                 marginTop: '0.4rem', fontSize: '0.72rem',
-                                                color: '#664d03', fontStyle: 'italic',
+                                                color: 'var(--warn-text)', fontStyle: 'italic',
                                             }}>
                                                 This entry will be hidden from change history.
                                             </div>
@@ -830,7 +822,7 @@ export default function ParameterForm() {
                         <div style={{
                             marginTop: 'var(--form-col-gap, 1.5rem)',
                             padding: '0.85rem 1rem',
-                            background: 'var(--surface-2, #f8fafc)',
+                            background: 'var(--surface-2)',
                             border: '1px solid var(--border)',
                             borderRadius: '8px',
                         }}>

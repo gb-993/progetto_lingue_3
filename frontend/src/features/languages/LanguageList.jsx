@@ -613,7 +613,6 @@ export default function LanguageList() {
                 background: 'color-mix(in oklab, var(--surface) 75%, transparent)',
                 backdropFilter: 'blur(10px)',
                 WebkitBackdropFilter: 'blur(10px)',
-                boxShadow: '0 4px 12px rgba(0,0,0,0.06)',
             }}>
                 <button
                     type="button"
@@ -994,7 +993,7 @@ function MultiSelect({ value, options, onChange, placeholder = 'All' }) {
                         background: 'var(--surface)',
                         border: '1px solid var(--border)',
                         borderRadius: '6px',
-                        boxShadow: '0 6px 18px rgba(0,0,0,0.12)',
+                        boxShadow: 'var(--shadow)',
                         zIndex: 60,
                     }}
                 >
@@ -1064,7 +1063,7 @@ function ProgressToast({
                 background: 'var(--surface)',
                 border: '1px solid var(--border)',
                 borderRadius: '10px',
-                boxShadow: '0 10px 28px rgba(0,0,0,0.18)',
+                boxShadow: 'var(--shadow)',
                 padding: '0.9rem 1rem',
                 zIndex: 100,
             }}
@@ -1111,7 +1110,7 @@ function ProgressToast({
                         <div style={{
                             width: `${percent}%`,
                             height: '100%',
-                            background: 'linear-gradient(90deg, var(--brand, #3b82f6), #6366f1)',
+                            background: 'linear-gradient(90deg, var(--brand), #6366f1)',
                             transition: 'width 0.4s ease',
                         }} />
                     </div>

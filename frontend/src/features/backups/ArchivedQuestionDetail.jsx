@@ -92,14 +92,14 @@ export default function ArchivedQuestionDetail() {
                     <div style={{ marginTop: '1rem' }}>
                         <strong>Allowed motivations:</strong>{' '}
                         {data.allowed_motivations.map((m, i) => (
-                            <span key={i} style={{ display: 'inline-block', background: 'var(--surface-2, #f8fafc)', border: '1px solid var(--border)', borderRadius: '4px', padding: '0.15rem 0.5rem', marginRight: '0.4rem', fontSize: '0.82rem' }}>
+                            <span key={i} style={{ display: 'inline-block', background: 'var(--surface-2)', border: '1px solid var(--border)', borderRadius: '4px', padding: '0.15rem 0.5rem', marginRight: '0.4rem', fontSize: '0.82rem' }}>
                                 <code>{m.code}</code> {m.label && <span className="muted">— {m.label}</span>}
                             </span>
                         ))}
                     </div>
                 )}
                 {data.archive_note && (
-                    <div className="alert" style={{ marginTop: '1rem', background: '#fff3cd', border: '1px solid #ffe69c', padding: '0.6rem 0.85rem', borderRadius: '6px' }}>
+                    <div className="alert" style={{ marginTop: '1rem', background: 'var(--pill-warn-bg)', border: '1px solid color-mix(in oklab, var(--warn) 35%, var(--border))', padding: '0.6rem 0.85rem', borderRadius: '6px' }}>
                         <strong>Archive note:</strong> {data.archive_note}
                     </div>
                 )}
@@ -152,7 +152,7 @@ export default function ArchivedQuestionDetail() {
                                         {a.examples?.length > 0 ? (
                                             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                                                 {a.examples.map((ex, i) => (
-                                                    <div key={i} style={{ background: 'var(--surface-2, #f8fafc)', border: '1px solid var(--border)', borderRadius: '4px', padding: '0.4rem 0.6rem', fontSize: '0.82rem' }}>
+                                                    <div key={i} style={{ background: 'var(--surface-2)', border: '1px solid var(--border)', borderRadius: '4px', padding: '0.4rem 0.6rem', fontSize: '0.82rem' }}>
                                                         {ex.number && <div className="muted" style={{ fontSize: '0.72rem' }}>#{ex.number}</div>}
                                                         {ex.textarea && <div><strong>Text:</strong> {ex.textarea}</div>}
                                                         {ex.transliteration && <div><strong>Translit:</strong> {ex.transliteration}</div>}

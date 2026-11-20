@@ -6,7 +6,7 @@ const MAX_DEPTH = 20;
 
 // cella con freccia a L verso la riga padre
 function ExpandedCell({ children }) {
-    const arrowColor = 'var(--text-muted, #888)';
+    const arrowColor = 'var(--text-muted)';
     return (
         <div style={{ display: 'flex', alignItems: 'stretch', minHeight: 28 }}>
             <div style={{ width: 26, flexShrink: 0, position: 'relative' }}>
@@ -42,8 +42,8 @@ function ExpandedCell({ children }) {
 const STATUS_META = {
     neutralized:        { label: 'NEUTRALIZED (0)',           bg: 'var(--pill-bad-bg)', fg: 'var(--brand)', border: 'var(--brand)' },
     active:             { label: 'ACTIVE',                    bg: 'var(--pill-ok-bg)', fg: 'var(--ok)', border: 'var(--ok)' },
-    set_directly:       { label: 'SET DIRECTLY (from answer)',bg: '#fff3cd', fg: '#856404', border: '#ffc107' },
-    warning_propagated: { label: 'WARNING (?)',               bg: '#fff3cd', fg: '#856404', border: '#ffc107' },
+    set_directly:       { label: 'SET DIRECTLY (from answer)',bg: 'var(--pill-warn-bg)', fg: '#856404', border: '#ffc107' },
+    warning_propagated: { label: 'WARNING (?)',               bg: 'var(--pill-warn-bg)', fg: '#856404', border: '#ffc107' },
     no_condition:       { label: 'NO CONDITION',              bg: '#e2e3e5', fg: '#383d41', border: '#6c757d' },
     parse_error:        { label: 'PARSE ERROR',               bg: 'var(--pill-bad-bg)', fg: 'var(--brand)', border: 'var(--brand)' },
     no_answers:         { label: 'NO ANSWERS',                bg: '#e2e3e5', fg: '#383d41', border: '#6c757d' },

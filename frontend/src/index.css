@@ -14,7 +14,6 @@
   --bg:#f1f3f5;
   --surface:#ffffff;
   --surface-2:#e6eaee;
-  --surface-alt:#eef1f4;
   --top-bar-bg:#fbfcfd;
 
   /* Bordi e focus */
@@ -31,6 +30,7 @@
   --bad:var(--brand);
   --warn:#fbbf24;
   --warn-text:#7a5500;
+  --test-text:#a16207;
   --pill-ok-bg:#e3f5e8;
   --pill-bad-bg:color-mix(in oklab, var(--brand) 10%, transparent);
   --pill-warn-bg:#fff5d9;
@@ -67,7 +67,6 @@
   --bg:#14171c;
   --surface:#1d2027;
   --surface-2:#262a32;
-  --surface-alt:#2a2e37;
   --top-bar-bg:#1a1d23;
 
   /* Bordi e focus */
@@ -82,6 +81,7 @@
   --ok:#4ade80;
   --bad:var(--brand);
   --warn:#fbbf24;
+  --test-text:#fbbf24;
   --warn-text:#fbbf24;
   --pill-ok-bg: rgba(74,222,128,.14);
   --pill-bad-bg: color-mix(in oklab, var(--brand) 15%, transparent);
@@ -919,7 +919,7 @@ button.btn {
 /* pallino giallo: un altro utente sta modificando */
 .presence-dot{
   width:.7rem; height:.7rem; border-radius:50%;
-  background:#f5c518; flex:0 0 auto;
+  background:var(--warn); flex:0 0 auto;
   animation:presence-blink 1s ease-in-out infinite;
 }
 @keyframes presence-blink{
@@ -1364,9 +1364,9 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{ outline:2px sol
   border-radius: 999px;
   border: 1px solid var(--border);
   font-size: .85em;
-  background: var(--surface-2, #f1f2f4);
+  background: var(--surface-2);
 }
-.pill--warn { background: var(--pill-warn-bg, #fff7e5); }
+.pill--warn { background: var(--pill-warn-bg); }
 
 details > summary {
   cursor: pointer;
@@ -1481,9 +1481,9 @@ details.help-info > div { padding: .35rem .5rem; border-left: 3px solid var(--bo
 }
 
 .queries-page .queries-nav a.active {
-  background-color: var(--brand, #d14124);
+  background-color: var(--brand);
   color: #fff;
-  border-color: var(--brand, #d14124);
+  border-color: var(--brand);
   font-weight: 600;
   box-shadow: 0 0 0 2px var(--surface);
 }
@@ -1561,7 +1561,7 @@ details.help-info > div { padding: .35rem .5rem; border-left: 3px solid var(--bo
   text-underline-offset: 2px;
 }
 .help-info__summary:focus {
-  outline: 2px solid var(--focus, #2266ff);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -1602,31 +1602,6 @@ details.help-info > div { padding: .35rem .5rem; border-left: 3px solid var(--bo
 /* Graphs */
 .graph-layout { display:grid; grid-template-columns: 1fr minmax(260px,320px); gap:1rem; align-items:start; }
 @media (max-width: 900px){ .graph-layout { grid-template-columns:1fr; } }
-.param-card { border:1px solid var(--border,#ddd); border-radius:8px; padding:.5rem .75rem; background:var(--surface,#fff); }
-.card-plus { background:#e8f7ec; color:#0c4a2a; }
-.card-minus { background:var(--pill-bad-bg); color:var(--text); }
-.card-zero { background:#eef1f5; color:#1f2937; }
-.card-unset { background:#f8f8f8; color:#1f2937; }
-.card-inactive { background:repeating-linear-gradient(45deg,#f8f8f8,#f8f8f8 6px,#eee 6px,#eee 12px); color:#1f2937; }
-.legend .badge { display:inline-block; padding:.125rem .375rem; border-radius:4px; border:1px solid var(--border,#ddd); }
-.legend .sep { display:inline-block; width:.75rem; }
-.b-plus { background:#e8f7ec; color:#0c4a2a; } .b-minus { background:var(--pill-bad-bg); color:var(--text); } .b-zero { background:#eef1f5; color:#1f2937; } .b-unset { background:#f8f8f8; color:#1f2937; }
-.b-focus { background:#fff6da; border-color:#eed68a; color:#1f2937; }
-.b-up { background:#e5efff; color:#1f2937; } .b-down { background:#fff0e5; color:#1f2937; }
-
-/* grafici in dark: testo chiaro */
-:root[data-theme="dark"] .card-plus,
-:root[data-theme="dark"] .b-plus { background: rgba(74,222,128,.18); color: var(--text); }
-:root[data-theme="dark"] .card-minus,
-:root[data-theme="dark"] .b-minus { background: color-mix(in oklab, var(--brand) 20%, transparent); color: var(--text); }
-:root[data-theme="dark"] .card-zero,
-:root[data-theme="dark"] .b-zero { background: var(--surface-2); color: var(--text); }
-:root[data-theme="dark"] .card-unset,
-:root[data-theme="dark"] .b-unset { background: var(--surface-alt); color: var(--text); }
-:root[data-theme="dark"] .card-inactive { background: repeating-linear-gradient(45deg, var(--surface-alt), var(--surface-alt) 6px, var(--surface-2) 6px, var(--surface-2) 12px); color: var(--text); }
-:root[data-theme="dark"] .b-focus { background: rgba(251,191,36,.20); border-color: color-mix(in oklab, var(--warn) 35%, var(--border)); color: var(--text); }
-:root[data-theme="dark"] .b-up { background: rgba(109,163,255,.18); color: var(--text); }
-:root[data-theme="dark"] .b-down { background: rgba(233,87,59,.18); color: var(--text); }
 
 /* Logo */
 .pcm-logo-img {
@@ -1885,7 +1860,7 @@ details.help-info > div { padding: .35rem .5rem; border-left: 3px solid var(--bo
   gap: 0.1rem;
   padding: 0.4rem 0.2rem;
   border-radius: var(--radius-sm);
-  background: var(--surface-alt);
+  background: var(--surface-2);
   border: 1px solid var(--border);
   cursor: pointer;
   font: inherit;
@@ -2199,7 +2174,9 @@ details.help-info > div { padding: .35rem .5rem; border-left: 3px solid var(--bo
 
 /* ParameterBlock */
 .parameter-block {
-  background: var(--surface-alt);
+  background: transparent;
+  border: 0;
+  box-shadow: none;
   color: var(--text);
 }
 .parameter-finalize-row {
@@ -2454,7 +2431,7 @@ details.help-info > div { padding: .35rem .5rem; border-left: 3px solid var(--bo
 }
 .drawer-panel {
   position: relative;
-  background: var(--surface, #ffffff);
+  background: var(--surface);
   color: var(--text, inherit);
   width: min(960px, 92vw);
   height: 100%;
@@ -2565,7 +2542,7 @@ details.help-info > div { padding: .35rem .5rem; border-left: 3px solid var(--bo
 .wn-shot{
   position:relative; display:block; flex:none; width:100%; max-width:100%; aspect-ratio:16/9;
   padding:0; overflow:hidden; cursor:zoom-in;
-  border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--surface-alt);
+  border:1px solid var(--border); border-radius:var(--radius-sm);
 }
 .wn-shot:disabled{ cursor:default }
 .wn-shot img{ display:block; width:100%; height:100%; object-fit:contain }
@@ -2637,7 +2614,7 @@ details.help-info > div { padding: .35rem .5rem; border-left: 3px solid var(--bo
 .wn-slide-num{ font-size:.85rem; font-weight:700; color:var(--text-muted); font-variant-numeric:tabular-nums }
 .wn-thumb{
   width:72px; aspect-ratio:16/9; display:grid; place-items:center; overflow:hidden;
-  border:1px solid var(--border); border-radius:6px; background:var(--surface-alt);
+  border:1px solid var(--border); border-radius:6px;
   font-size:.65rem; color:var(--text-muted);
 }
 .wn-thumb img{ display:block; width:100%; height:100%; object-fit:cover }
@@ -2659,14 +2636,14 @@ details.help-info > div { padding: .35rem .5rem; border-left: 3px solid var(--bo
 .wn-admins-only{ display:inline-flex; align-items:center; gap:.45rem; margin-bottom:1rem; font-weight:600 }
 .wn-dropzone{
   display:flex; flex-direction:column; align-items:center; gap:.45rem; padding:1.4rem 1rem; text-align:center;
-  border:2px dashed var(--border); border-radius:var(--radius-sm); background:var(--surface-alt);
+  border:2px dashed var(--border); border-radius:var(--radius-sm);
   transition:border-color .15s ease, background .15s ease;
 }
 .wn-shot-area.is-over .wn-dropzone,
 .wn-shot-area.is-over .wn-shot-current{ border-color:var(--brand); background:var(--brand-50) }
 .wn-shot-current{
   margin:0; width:100%; max-width:520px; aspect-ratio:16/9; overflow:hidden;
-  border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--surface-alt);
+  border:1px solid var(--border); border-radius:var(--radius-sm);
 }
 .wn-shot-current img{ display:block; width:100%; height:100%; object-fit:contain }
 .wn-shot-actions{ display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; margin-top:.5rem }

@@ -453,7 +453,7 @@ function LanguageMap({ languages, filters, allTopFamilies, allFamilies, allGroup
                     fontWeight: 600,
                     pointerEvents: 'none',
                     whiteSpace: 'nowrap',
-                    boxShadow: '0 2px 6px rgba(0,0,0,0.15)',
+                    boxShadow: 'var(--shadow)',
                     zIndex: 100,
                 }}
             />
@@ -464,7 +464,6 @@ function LanguageMap({ languages, filters, allTopFamilies, allFamilies, allGroup
                 flexWrap: 'wrap',
                 gap: '0.35rem 0.9rem',
                 alignItems: 'center',
-                background: 'var(--surface-alt)',
             }}>
                 <span className="small" style={{ fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', fontSize: '0.7rem', marginRight: '0.4rem' }}>
                     Coloring {plan.modeLabel}

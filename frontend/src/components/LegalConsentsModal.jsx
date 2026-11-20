@@ -90,7 +90,7 @@ export default function LegalConsentsModal() {
                     maxHeight: '90vh',
                     overflowY: 'auto',
                     padding: '1.75rem',
-                    boxShadow: '0 10px 40px rgba(0, 0, 0, 0.3)',
+                    boxShadow: 'var(--shadow)',
                 }}
             >
                 <h2 id="legal-consents-title" style={{ marginTop: 0, marginBottom: '0.5rem' }}>

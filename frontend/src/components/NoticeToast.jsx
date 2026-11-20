@@ -33,7 +33,7 @@ export default function NoticeToast({ notice, onClose }) {
                 border: '1px solid var(--border)',
                 borderLeft: `4px solid ${color}`,
                 borderRadius: '8px',
-                boxShadow: '0 10px 28px rgba(0,0,0,0.18)',
+                boxShadow: 'var(--shadow)',
                 padding: '0.7rem 0.9rem',
                 display: 'flex',
                 alignItems: 'flex-start',

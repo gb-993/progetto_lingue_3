@@ -7,12 +7,6 @@ import reactSelectStyles from '../../utils/reactSelectStyles';
 import usePersistentState from '../../utils/usePersistentState';
 import SegmentedToggle from '../../components/SegmentedToggle';
 
-const multiSelectStyles = {
-    ...reactSelectStyles,
-    multiValue: (base) => ({ ...base, background: 'var(--surface-2)', border: '1px solid var(--border)' }),
-    multiValueLabel: (base) => ({ ...base, color: 'var(--text)' }),
-    multiValueRemove: (base) => ({ ...base, color: 'var(--text-muted)', ':hover': { background: 'var(--bad)', color: '#fff' } }),
-};
 const labelStyle = { display: 'block', fontSize: '0.75rem', fontWeight: 700, marginBottom: '0.3rem', color: 'var(--text-muted)', textTransform: 'uppercase' };
 
 // export che il backend esegue uno alla volta (routers/tablea.py)
@@ -453,7 +447,7 @@ export default function TableA() {
                                     value={toSelectOptions(langFilters.top_family)}
                                     onChange={(selected) => handleLangFamilyChange('top_family', selected ? selected.map(option => option.value) : [])}
                                     placeholder="All"
-                                    styles={multiSelectStyles}
+                                    styles={reactSelectStyles}
                                 />
                             </div>
                             <div>
@@ -464,7 +458,7 @@ export default function TableA() {
                                     value={toSelectOptions(langFilters.family)}
                                     onChange={(selected) => handleLangFamilyChange('family', selected ? selected.map(option => option.value) : [])}
                                     placeholder="All"
-                                    styles={multiSelectStyles}
+                                    styles={reactSelectStyles}
                                 />
                             </div>
                             <div>
@@ -475,7 +469,7 @@ export default function TableA() {
                                     value={toSelectOptions(langFilters.grp)}
                                     onChange={(selected) => handleLangFamilyChange('grp', selected ? selected.map(option => option.value) : [])}
                                     placeholder="All"
-                                    styles={multiSelectStyles}
+                                    styles={reactSelectStyles}
                                 />
                             </div>
                             <div>
@@ -502,7 +496,7 @@ export default function TableA() {
                                 onChange={(selected) => setAddedLangs(selected ? selected.map(option => option.value) : [])}
                                 placeholder="Add languages outside the selected families…"
                                 noOptionsMessage={() => 'No language to add'}
-                                styles={multiSelectStyles}
+                                styles={reactSelectStyles}
                             />
                         </div>
 
@@ -620,7 +614,7 @@ export default function TableA() {
                             Download Data ▾
                         </button>
                         {downloadOpen && (
-                            <div role="menu" style={{ position: 'absolute', right: 0, top: 'calc(100% + 4px)', background: 'var(--surface)', color: 'var(--text)', minWidth: 240, boxShadow: '0 6px 18px rgba(0,0,0,0.18)', border: '1px solid var(--border)', borderRadius: 6, zIndex: 100, overflow: 'hidden' }}>
+                            <div role="menu" style={{ position: 'absolute', right: 0, top: 'calc(100% + 4px)', background: 'var(--surface)', color: 'var(--text)', minWidth: 240, boxShadow: 'var(--shadow)', border: '1px solid var(--border)', borderRadius: 6, zIndex: 100, overflow: 'hidden' }}>
                                 <DropItem onClick={() => { setDownloadOpen(false); handleDownload('xlsx', `tableA_${view}.xlsx`, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); }}>
                                     Export .xlsx (Standard)
                                 </DropItem>
@@ -778,7 +772,7 @@ export default function TableA() {
                         display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 200,
                     }}
                 >
-                    <div style={{ background: 'var(--surface)', color: 'var(--text)', border: '1px solid var(--border)', borderRadius: 8, width: 'min(440px, 92vw)', boxShadow: '0 12px 36px rgba(0,0,0,0.25)', padding: 'var(--modal-pad, 1.25rem 1.5rem)' }}>
+                    <div style={{ background: 'var(--surface)', color: 'var(--text)', border: '1px solid var(--border)', borderRadius: 8, width: 'min(440px, 92vw)', boxShadow: 'var(--shadow)', padding: 'var(--modal-pad, 1.25rem 1.5rem)' }}>
                         <h3 style={{ marginTop: 0, marginBottom: '0.25rem' }}>Mantel test</h3>
                         <p className="muted small" style={{ marginTop: 0 }}>
                             Choose two or three distance matrices.
@@ -827,7 +821,7 @@ export default function TableA() {
                         display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 200,
                     }}
                 >
-                    <div style={{ background: 'var(--surface)', color: 'var(--text)', border: '1px solid var(--border)', borderRadius: 8, width: 'min(460px, 92vw)', boxShadow: '0 12px 36px rgba(0,0,0,0.25)', padding: 'var(--modal-pad, 1.25rem 1.5rem)' }}>
+                    <div style={{ background: 'var(--surface)', color: 'var(--text)', border: '1px solid var(--border)', borderRadius: 8, width: 'min(460px, 92vw)', boxShadow: 'var(--shadow)', padding: 'var(--modal-pad, 1.25rem 1.5rem)' }}>
                         <h3 style={{ marginTop: 0, marginBottom: '0.25rem' }}>Cluster map</h3>
                         <p className="muted small" style={{ marginTop: 0 }}>
                             Builds an interactive HTML map: UPGMA clusters (linkage = average) on the geographic coordinates of the selected languages.

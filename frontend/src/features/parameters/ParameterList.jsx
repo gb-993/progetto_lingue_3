@@ -311,7 +311,6 @@ export default function ParameterList() {
                 background: 'color-mix(in oklab, var(--surface) 75%, transparent)',
                 backdropFilter: 'blur(10px)',
                 WebkitBackdropFilter: 'blur(10px)',
-                boxShadow: '0 4px 12px rgba(0,0,0,0.06)',
             }}>
                 <button
                     type="button"
@@ -444,9 +443,9 @@ export default function ParameterList() {
                                         color: param.is_active ? undefined : 'var(--text-muted)',
                                         background: param.is_active ? undefined : 'var(--surface-2)',
                                         boxShadow: isDropAbove
-                                            ? 'inset 0 2px 0 var(--brand, #3b82f6)'
+                                            ? 'inset 0 2px 0 var(--brand)'
                                             : isDropBelow
-                                                ? 'inset 0 -2px 0 var(--brand, #3b82f6)'
+                                                ? 'inset 0 -2px 0 var(--brand)'
                                                 : 'none',
                                     }}
                                     {...rowDnDProps}
