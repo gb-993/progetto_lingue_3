@@ -31,6 +31,7 @@ import ParameterList from './features/parameters/ParameterList';
 import ParameterForm from './features/parameters/ParameterForm';
 import ParameterGraph from './features/parameters/ParameterGraph';
 import ParameterByLanguage from './features/parameters/ParameterByLanguage';
+import MyParameters from './features/parameters/MyParameters';
 import QuestionList from './features/questions/QuestionList';
 import QuestionForm from './features/questions/QuestionForm';
 import LanguageData from './features/compilation/LanguageData';
@@ -138,7 +139,8 @@ const router = createBrowserRouter([
                     { path: 'questions/:qid/edit', element: <QuestionForm mode="drawer" /> },
                 ],
             },
-            { path: 'admin/parameters/:id/by-language', element: <AdminRoute><Layout><ParameterByLanguage /></Layout></AdminRoute> },
+            { path: 'parameters', element: <Layout><MyParameters /></Layout> },
+            { path: 'parameters/:id/data', element: <Layout><ParameterByLanguage /></Layout> },
 
             { path: 'admin/questions', element: <AdminRoute><Layout><QuestionList /></Layout></AdminRoute> },
             { path: 'admin/questions/add', element: <AdminRoute><Layout><QuestionForm /></Layout></AdminRoute> },

@@ -376,12 +376,20 @@ export default function Layout({ children }) {
                                             <span className="nav-label">Languages</span>
                                         </Link>
                                     </li>
+                                    {role !== 'admin' && (
+                                        <li>
+                                            <Link className={`btn ${isCurrent('/parameters')}`} to="/parameters" title="Parameters">
+                                                <SlidersHorizontal size={18} className="nav-icon" />
+                                                <span className="nav-label">Parameters</span>
+                                            </Link>
+                                        </li>
+                                    )}
 
                                     {role === 'admin' && (
                                         <>
                                             <li>
                                                 <Link
-                                                    className={`btn ${location.pathname.startsWith('/admin/parameters') && !location.pathname.startsWith('/admin/parameters/graph') ? 'is-current' : ''}`}
+                                                    className={`btn ${(location.pathname.startsWith('/admin/parameters') && !location.pathname.startsWith('/admin/parameters/graph')) || location.pathname.startsWith('/parameters/') ? 'is-current' : ''}`}
                                                     to="/admin/parameters"
                                                     title="Parameters"
                                                 >

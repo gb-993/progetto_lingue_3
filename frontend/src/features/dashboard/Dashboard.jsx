@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../api';
-import ParameterByLanguage from '../parameters/ParameterByLanguage';
 
 // Asse B (review): senza colori
 const STATUS_BADGE = {
@@ -354,90 +353,88 @@ function UserDashboard() {
     const { languages, parameters = [] } = data;
 
     return (
-        <>
-        {(languages.length > 0 || parameters.length === 0) && (
-        <section className="card dashboard-section">
-            <h3 style={{ marginTop: 0 }}>Your assigned languages ({languages.length})</h3>
-            {languages.length === 0 ? (
-                <p className="muted">No languages assigned. Contact an admin if you think this is an error.</p>
-            ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                    {languages.map(l => (
-                        <div key={l.id} style={{
-                            background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '8px',
-                            padding: '1rem', display: 'flex', flexDirection: 'column', gap: '0.5rem',
-                            color: 'var(--text)',
-                        }}>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
-                                <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
-                                    <span style={{ fontWeight: 'bold' }}>{l.id}</span>
-                                    <span>{l.name_full}</span>
-                                    <StatusBadge status={l.status} />
-                                </div>
-                                <Link to={`/languages/${l.id}/data`} className="btn btn--primary btn--small">
-                                    Fill in
-                                </Link>
-                            </div>
-                            <div title={`${completionMeta(l.completion).label}${l.completion_forced ? ' (forced by a super-admin)' : ''}`}>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '0.2rem' }}>
-                                    <span>Progress: {l.complete_params}/{l.total_params} parameters</span>
-                                    <span>{l.progress_pct}%</span>
-                                </div>
-                                <div style={{ height: '8px', background: 'var(--surface-2)', borderRadius: '4px', overflow: 'hidden' }}>
-                                    <div style={{
-                                        width: `${l.progress_pct}%`, height: '100%',
-                                        background: completionMeta(l.completion).color
-                                    }}/>
-                                </div>
-                            </div>
-                            {l.status === 'draft' && l.rejection_note && (
-                                <div className="lang-rejection-note">
-                                    <strong>Admin feedback:</strong> {l.rejection_note}
-                                </div>
-                            )}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-8)' }}>
+            {(languages.length > 0 || parameters.length === 0) && (
+                <section className="card dashboard-section">
+                    <h3 style={{ marginTop: 0 }}>Your assigned languages ({languages.length})</h3>
+                    {languages.length === 0 ? (
+                        <p className="muted">No languages assigned. Contact an admin if you think this is an error.</p>
+                    ) : (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                            {languages.map(l => (
+                                <AssignmentRow
+                                    key={l.id}
+                                    id={l.id}
+                                    name={l.name_full}
+                                    badge={<StatusBadge status={l.status} />}
+                                    to={`/languages/${l.id}/data`}
+                                    progressLabel={`Progress: ${l.complete_params}/${l.total_params} parameters`}
+                                    progressPct={l.progress_pct}
+                                    completion={l.completion}
+                                    forced={l.completion_forced}
+                                    note={l.status === 'draft' ? l.rejection_note : null}
+                                />
+                            ))}
                         </div>
-                    ))}
-                </div>
+                    )}
+                </section>
             )}
-        </section>
-        )}
-        {parameters.length > 0 && <AssignedParameters parameters={parameters} />}
-        </>
+            {parameters.length > 0 && (
+                <section className="card dashboard-section">
+                    <h3 style={{ marginTop: 0 }}>Your assigned parameters ({parameters.length})</h3>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                        {parameters.map(p => (
+                            <AssignmentRow
+                                key={p.id}
+                                id={p.id}
+                                name={p.name}
+                                to={`/parameters/${p.id}/data`}
+                                progressLabel={`Progress: ${p.complete_languages}/${p.total_languages} languages`}
+                                progressPct={p.progress_pct}
+                                completion={p.completion}
+                            />
+                        ))}
+                    </div>
+                </section>
+            )}
+        </div>
     );
 }
 
-function AssignedParameters({ parameters }) {
-    const [selectedId, setSelectedId] = useState(parameters[0].id);
-    const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
-
-    const selectParameter = (parameterId) => {
-        if (parameterId === selectedId) return;
-        if (hasUnsavedChanges && !window.confirm(
-            'You have unsaved changes for this parameter. Switching parameter will discard them. Continue?'
-        )) return;
-        setHasUnsavedChanges(false);
-        setSelectedId(parameterId);
-    };
-
+function AssignmentRow({ id, name, badge, to, progressLabel, progressPct, completion, forced = false, note }) {
     return (
-        <section className="dashboard-section" style={{ marginTop: '2rem' }}>
-            <h3 style={{ marginTop: 0 }}>Your assigned parameters ({parameters.length})</h3>
-            {parameters.length > 1 && (
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1rem' }}>
-                    {parameters.map((parameter) => (
-                        <button
-                            key={parameter.id}
-                            type="button"
-                            className={`btn btn--small${parameter.id === selectedId ? ' btn--primary' : ''}`}
-                            onClick={() => selectParameter(parameter.id)}
-                            title={parameter.name}
-                        >
-                            {parameter.id}
-                        </button>
-                    ))}
+        <div style={{
+            background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '8px',
+            padding: '1rem', display: 'flex', flexDirection: 'column', gap: '0.5rem',
+            color: 'var(--text)',
+        }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
+                <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                    <span style={{ fontWeight: 'bold' }}>{id}</span>
+                    <span>{name}</span>
+                    {badge}
+                </div>
+                <Link to={to} className="btn btn--primary btn--small">
+                    Fill in
+                </Link>
+            </div>
+            <div title={`${completionMeta(completion).label}${forced ? ' (forced by a super-admin)' : ''}`}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '0.2rem' }}>
+                    <span>{progressLabel}</span>
+                    <span>{progressPct}%</span>
+                </div>
+                <div style={{ height: '8px', background: 'var(--surface-2)', borderRadius: '4px', overflow: 'hidden' }}>
+                    <div style={{
+                        width: `${progressPct}%`, height: '100%',
+                        background: completionMeta(completion).color
+                    }}/>
+                </div>
+            </div>
+            {note && (
+                <div className="lang-rejection-note">
+                    <strong>Admin feedback:</strong> {note}
                 </div>
             )}
-            <ParameterByLanguage key={selectedId} paramId={selectedId} embedded onDirtyChange={setHasUnsavedChanges} />
-        </section>
+        </div>
     );
 }

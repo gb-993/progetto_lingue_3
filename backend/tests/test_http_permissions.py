@@ -603,7 +603,7 @@ def test_user_dashboard_lists_the_assigned_parameters(site):
 
     dashboard = site.call("GET", "/api/user/dashboard", user=site.linguist).json()
 
-    assert dashboard["parameters"] == [{"id": "P1", "name": "P1"}]
+    assert [(p["id"], p["total_languages"], p["completion"]) for p in dashboard["parameters"]] == [("P1", 2, "empty")]
     assert [lang["id"] for lang in dashboard["languages"]] == ["ITA"]
 
 

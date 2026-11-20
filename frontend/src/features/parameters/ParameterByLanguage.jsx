@@ -28,11 +28,9 @@ const INITIAL_FILTERS = {
     completion: '',
 };
 
-export default function ParameterByLanguage({ paramId: paramIdProp, embedded = false, onDirtyChange }) {
-    const { id: routeParamId } = useParams();
-    const paramId = paramIdProp || routeParamId;
+export default function ParameterByLanguage() {
+    const { id: paramId } = useParams();
     const { isAdmin } = useAuth();
-    const pageClass = embedded ? '' : 'container';
 
     const [meta, setMeta] = useState(null);
     const [languages, setLanguages] = useState([]);
@@ -50,7 +48,6 @@ export default function ParameterByLanguage({ paramId: paramIdProp, embedded = f
     const [adminNoteDirty, setAdminNoteDirty] = useState(false);
     const [blockDirty, setBlockDirty] = useState(false);
     const anyDirty = adminNoteDirty || blockDirty;
-    useEffect(() => { onDirtyChange?.(anyDirty); }, [anyDirty, onDirtyChange]);
     const [focusRequest, setFocusRequest] = useState(null);
     const radial = useParamRadial();
 
@@ -227,10 +224,10 @@ export default function ParameterByLanguage({ paramId: paramIdProp, embedded = f
     };
 
     if (loading) {
-        return <div className={pageClass} style={{ marginTop: 'var(--form-page-top, 2rem)' }}>Loading...</div>;
+        return <div className="container" style={{ marginTop: 'var(--form-page-top, 2rem)' }}>Loading...</div>;
     }
     if (error) {
-        return <div className={`${pageClass} alert alert-error`} style={{ marginTop: 'var(--form-page-top, 2rem)' }}>{error}</div>;
+        return <div className="container alert alert-error" style={{ marginTop: 'var(--form-page-top, 2rem)' }}>{error}</div>;
     }
 
     const selectedLang = block?.language
@@ -245,7 +242,7 @@ export default function ParameterByLanguage({ paramId: paramIdProp, embedded = f
     };
 
     return (
-        <div className={pageClass} style={{ paddingBottom: embedded ? 0 : '8rem' }}>
+        <div className="container" style={{ paddingBottom: '8rem' }}>
             <header className="dashboard-hero" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
                 <div>
                     <h1 style={{ marginBottom: '0.25rem' }}>

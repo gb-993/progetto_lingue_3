@@ -209,12 +209,29 @@ def get_user_dashboard(db: Session = Depends(get_db), current_user: models.User 
             "reviewed_at": l.reviewed_at.isoformat() if l.reviewed_at else None,
         })
 
-    parameters = [
-        {"id": p.id, "name": p.name}
-        for p in db.query(models.ParameterDef)
+    assigned_parameters = (
+        db.query(models.ParameterDef)
         .join(models.UserParameterAssignment, models.UserParameterAssignment.parameter_id == models.ParameterDef.id)
         .filter(models.UserParameterAssignment.user_id == current_user.id)
         .order_by(models.ParameterDef.id)
-    ]
+        .all()
+    )
+    all_language_ids = [lang_id for (lang_id,) in db.query(models.Language.id)]
+    parameter_questions = {p.id: answerable_questions.get(p.id, []) for p in assigned_parameters}
+    parameter_colors = compute_colors(db, all_language_ids, parameter_questions) if assigned_parameters else {}
+
+    parameters = []
+    for p in assigned_parameters:
+        language_colors = [parameter_colors[(lang_id, p.id)] for lang_id in all_language_ids]
+        complete_languages = sum(1 for color in language_colors if color == GREEN)
+        total_languages = len(all_language_ids)
+        parameters.append({
+            "id": p.id,
+            "name": p.name,
+            "completion": language_completion_from_colors(language_colors),
+            "complete_languages": complete_languages,
+            "total_languages": total_languages,
+            "progress_pct": round(100 * complete_languages / total_languages) if total_languages else 0,
+        })
 
     return {"languages": languages, "parameters": parameters}

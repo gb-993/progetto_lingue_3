@@ -47,7 +47,7 @@ export default function AccountList() {
                     <tr>
                         <th>Email</th>
                         <th>Name</th>
-                        <th>Languages</th>
+                        <th>Assignments</th>
                         <th style={{textAlign: 'right'}}>Actions</th>
                     </tr>
                     </thead>
@@ -60,22 +60,13 @@ export default function AccountList() {
                             <td>
                                 {u.role === 'admin' ? (
                                     <span className="badge">All</span>
-                                ) : u.assigned_languages.length > 0 ? (
-                                    <details>
-                                        <summary style={{ cursor: 'pointer', fontWeight: 'bold', color: 'var(--brand)' }}>
-                                            {u.assigned_languages.length} assigned
-                                        </summary>
-                                        <ul style={{ margin: '0.5rem 0 0 1rem', padding: 0, color: 'var(--text-muted)' }}>
-                                            {u.assigned_languages.map(langId => (
-                                                <li key={langId}>{langId}</li>
-                                            ))}
-                                        </ul>
-                                    </details>
+                                ) : u.assigned_languages.length + (u.assigned_parameters?.length || 0) > 0 ? (
+                                    <>
+                                        <AssignedList ids={u.assigned_languages} singular="language" plural="languages" />
+                                        <AssignedList ids={u.assigned_parameters || []} singular="parameter" plural="parameters" />
+                                    </>
                                 ) : (
                                     <span className="muted">None</span>
-                                )}
-                                {u.role !== 'admin' && u.assigned_parameters?.length > 0 && (
-                                    <div className="small muted">Parameters: {u.assigned_parameters.join(', ')}</div>
                                 )}
                             </td>
 
@@ -127,5 +118,19 @@ export default function AccountList() {
             {renderTable(standardUsers, "Users", true)}
             {renderTable(publicUsers, "Public Users", false)}
         </div>
+    );
+}
+
+function AssignedList({ ids, singular, plural }) {
+    if (ids.length === 0) return null;
+    return (
+        <details>
+            <summary style={{ cursor: 'pointer', fontWeight: 'bold', color: 'var(--brand)' }}>
+                {ids.length} {ids.length === 1 ? singular : plural}
+            </summary>
+            <ul style={{ margin: '0.5rem 0 0 1rem', padding: 0, color: 'var(--text-muted)' }}>
+                {ids.map(itemId => <li key={itemId}>{itemId}</li>)}
+            </ul>
+        </details>
     );
 }

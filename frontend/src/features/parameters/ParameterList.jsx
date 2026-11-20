@@ -500,7 +500,7 @@ export default function ParameterList() {
                                     <td style={{ whiteSpace: 'nowrap', verticalAlign: 'middle', textAlign: 'right' }}>
                                         <div className="row-actions" style={{ flexWrap: 'nowrap', justifyContent: 'flex-end' }}>
                                             <Link
-                                                to={`/admin/parameters/${param.id}/by-language`}
+                                                to={`/parameters/${param.id}/data`}
                                                 className="btn btn--primary"
                                                 title="Open this parameter across all languages (one square per language)"
                                             >

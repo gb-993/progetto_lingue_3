@@ -252,6 +252,7 @@ export default function LanguageList() {
 
     const filteredLanguages = useMemo(() => {
         return languages.filter(lang => {
+            if (!isAdmin) return true;
             if (filters.top_family.length > 0 && !filters.top_family.includes(lang.top_level_family)) return false;
             if (filters.family.length > 0 && !filters.family.includes(lang.family)) return false;
             if (filters.grp.length > 0 && !filters.grp.includes(lang.grp)) return false;
@@ -266,7 +267,7 @@ export default function LanguageList() {
         }).sort((a, b) =>
             (a.id || '').localeCompare(b.id || '', undefined, { sensitivity: 'base' })
         );
-    }, [languages, filters, search]);
+    }, [languages, filters, search, isAdmin]);
 
     const activeFilterCount =
         (filters.top_family.length > 0 ? 1 : 0) +
@@ -603,143 +604,145 @@ export default function LanguageList() {
                 <h1>Languages</h1>
             </header>
 
-            <div className={`card filter-card${filtersOpen ? '' : ' is-collapsed'}`} style={{
-                padding: 'var(--filter-card-pad, 1rem 1.25rem)',
-                marginBottom: '1rem',
-                border: '1px solid var(--border)',
-                position: 'sticky',
-                top: 'var(--topbar-height)',
-                zIndex: 10,
-                background: 'color-mix(in oklab, var(--surface) 75%, transparent)',
-                backdropFilter: 'blur(10px)',
-                WebkitBackdropFilter: 'blur(10px)',
-            }}>
-                <button
-                    type="button"
-                    className="filter-card-toggle"
-                    onClick={() => setFiltersOpen(open => !open)}
-                    aria-expanded={filtersOpen}
-                >
-                    <span>{filtersOpen ? '▾' : '▸'} Filters</span>
-                    {activeFilterCount > 0 && <span className="filter-count">{activeFilterCount}</span>}
-                </button>
-                <div className="filter-card-body">
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 'var(--filter-card-gap, 0.75rem)', alignItems: 'end' }}>
-                    <FilterField label="Search">
-                        <input
-                            type="search"
-                            placeholder="Search every field..."
-                            value={search}
-                            onChange={(e) => setSearch(e.target.value)}
-                            style={inputStyle}
-                        />
-                    </FilterField>
-                    <FilterField label="Top Family">
-                        <MultiSelect
-                            value={filters.top_family}
-                            options={options.opt_top_families}
-                            onChange={(selected) => handleMultiFilter('top_family', selected)}
-                            placeholder="All"
-                        />
-                    </FilterField>
-                    <FilterField label="Subfamily">
-                        <MultiSelect
-                            value={filters.family}
-                            options={filteredFamilyOptions}
-                            onChange={(selected) => handleMultiFilter('family', selected)}
-                            placeholder="All"
-                        />
-                    </FilterField>
-                    <FilterField label="Group">
-                        <MultiSelect
-                            value={filters.grp}
-                            options={filteredGroupOptions}
-                            onChange={(selected) => handleMultiFilter('grp', selected)}
-                            placeholder="All"
-                        />
-                    </FilterField>
-                    <FilterField label="Historical">
-                        <select name="historical" value={filters.historical} onChange={handleFilter} style={inputStyle}>
-                            <option value="all">Both</option>
-                            <option value="yes">Only Historical</option>
-                            <option value="no">Only Non-Historical</option>
-                        </select>
-                    </FilterField>
-                    <FilterField label="Completion">
-                        <select name="completion" value={filters.completion} onChange={handleFilter} style={inputStyle}>
-                            <option value="all">Any completion</option>
-                            <option value="empty">Empty</option>
-                            <option value="incomplete">Incomplete</option>
-                            <option value="complete">Complete</option>
-                        </select>
-                    </FilterField>
-                    <FilterField label="Compilation">
-                        <select name="status" value={filters.status} onChange={handleFilter} style={inputStyle}>
-                            <option value="all">Any status</option>
-                            <option value="draft">Draft</option>
-                            <option value="submitted">Under review</option>
-                            <option value="validated">Validated</option>
-                        </select>
-                    </FilterField>
-                </div>
+            {isAdmin && (
+                <div className={`card filter-card${filtersOpen ? '' : ' is-collapsed'}`} style={{
+                    padding: 'var(--filter-card-pad, 1rem 1.25rem)',
+                    marginBottom: '1rem',
+                    border: '1px solid var(--border)',
+                    position: 'sticky',
+                    top: 'var(--topbar-height)',
+                    zIndex: 10,
+                    background: 'color-mix(in oklab, var(--surface) 75%, transparent)',
+                    backdropFilter: 'blur(10px)',
+                    WebkitBackdropFilter: 'blur(10px)',
+                }}>
+                    <button
+                        type="button"
+                        className="filter-card-toggle"
+                        onClick={() => setFiltersOpen(open => !open)}
+                        aria-expanded={filtersOpen}
+                    >
+                        <span>{filtersOpen ? '▾' : '▸'} Filters</span>
+                        {activeFilterCount > 0 && <span className="filter-count">{activeFilterCount}</span>}
+                    </button>
+                    <div className="filter-card-body">
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 'var(--filter-card-gap, 0.75rem)', alignItems: 'end' }}>
+                        <FilterField label="Search">
+                            <input
+                                type="search"
+                                placeholder="Search every field..."
+                                value={search}
+                                onChange={(e) => setSearch(e.target.value)}
+                                style={inputStyle}
+                            />
+                        </FilterField>
+                        <FilterField label="Top Family">
+                            <MultiSelect
+                                value={filters.top_family}
+                                options={options.opt_top_families}
+                                onChange={(selected) => handleMultiFilter('top_family', selected)}
+                                placeholder="All"
+                            />
+                        </FilterField>
+                        <FilterField label="Subfamily">
+                            <MultiSelect
+                                value={filters.family}
+                                options={filteredFamilyOptions}
+                                onChange={(selected) => handleMultiFilter('family', selected)}
+                                placeholder="All"
+                            />
+                        </FilterField>
+                        <FilterField label="Group">
+                            <MultiSelect
+                                value={filters.grp}
+                                options={filteredGroupOptions}
+                                onChange={(selected) => handleMultiFilter('grp', selected)}
+                                placeholder="All"
+                            />
+                        </FilterField>
+                        <FilterField label="Historical">
+                            <select name="historical" value={filters.historical} onChange={handleFilter} style={inputStyle}>
+                                <option value="all">Both</option>
+                                <option value="yes">Only Historical</option>
+                                <option value="no">Only Non-Historical</option>
+                            </select>
+                        </FilterField>
+                        <FilterField label="Completion">
+                            <select name="completion" value={filters.completion} onChange={handleFilter} style={inputStyle}>
+                                <option value="all">Any completion</option>
+                                <option value="empty">Empty</option>
+                                <option value="incomplete">Incomplete</option>
+                                <option value="complete">Complete</option>
+                            </select>
+                        </FilterField>
+                        <FilterField label="Compilation">
+                            <select name="status" value={filters.status} onChange={handleFilter} style={inputStyle}>
+                                <option value="all">Any status</option>
+                                <option value="draft">Draft</option>
+                                <option value="submitted">Under review</option>
+                                <option value="validated">Validated</option>
+                            </select>
+                        </FilterField>
+                    </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 'var(--filter-card-actions-top, 0.85rem)', flexWrap: 'wrap', gap: '0.5rem' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-                        <button onClick={resetAll} className="btn btn--small">Reset filters</button>
-                        <div className="small muted">
-                            {effectiveLanguages.length} of {languages.length} languages
-                            {activeFilterCount > 0 && <span> · {activeFilterCount} active filters</span>}
-                            {visibleExcludedCount > 0 && (
-                                <span> · <strong>{visibleExcludedCount} excluded</strong></span>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 'var(--filter-card-actions-top, 0.85rem)', flexWrap: 'wrap', gap: '0.5rem' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+                            <button onClick={resetAll} className="btn btn--small">Reset filters</button>
+                            <div className="small muted">
+                                {effectiveLanguages.length} of {languages.length} languages
+                                {activeFilterCount > 0 && <span> · {activeFilterCount} active filters</span>}
+                                {visibleExcludedCount > 0 && (
+                                    <span> · <strong>{visibleExcludedCount} excluded</strong></span>
+                                )}
+                                {excludedIds.size > visibleExcludedCount && (
+                                    <span> · {excludedIds.size - visibleExcludedCount} hidden excluded</span>
+                                )}
+                            </div>
+                        </div>
+                        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                            {excludedIds.size > 0 && (
+                                <button
+                                    onClick={clearExclusions}
+                                    className="btn btn--small"
+                                    title="Re-include every excluded language (also those outside the current filter)"
+                                >
+                                    Clear exclusions
+                                </button>
                             )}
-                            {excludedIds.size > visibleExcludedCount && (
-                                <span> · {excludedIds.size - visibleExcludedCount} hidden excluded</span>
+                            {isAdmin && (
+                                <>
+                                    <MenuButton label="Download">
+                                        <DropdownItem onClick={onExportMetadata} disabled={exporting || targetIds.length === 0}>
+                                            Export language metadata (.xlsx)
+                                        </DropdownItem>
+                                        <DropdownItem onClick={onStartExportZip} disabled={exporting || targetIds.length === 0}>
+                                            Export backup (.zip)
+                                        </DropdownItem>
+                                        <DropdownItem onClick={onExportMap} disabled={exporting || !mapOpen}>
+                                            {mapOpen ? 'Map (.png)' : 'Map (.png) — open the map first'}
+                                        </DropdownItem>
+                                        <DropdownItem onClick={onExportGcd} disabled={exporting || targetIds.length === 0}>
+                                            Geographic distances (.txt)
+                                        </DropdownItem>
+                                    </MenuButton>
+                                    <MenuButton label="Maintenance">
+                                        <DropdownItem onClick={onStartRecompute} disabled={recomputing}>
+                                            {recomputing ? 'Recomputing…' : 'Recompute final values'}
+                                        </DropdownItem>
+                                        <DropdownItem onClick={onGlobalBackup} disabled={globalBackup}>
+                                            {globalBackup ? 'Backing up…' : 'Full Languages Backup'}
+                                        </DropdownItem>
+                                    </MenuButton>
+                                </>
+                            )}
+                            {isAdmin && (
+                                <Link to="/languages/add" className="btn btn--primary btn--small">Add Language</Link>
                             )}
                         </div>
                     </div>
-                    <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
-                        {excludedIds.size > 0 && (
-                            <button
-                                onClick={clearExclusions}
-                                className="btn btn--small"
-                                title="Re-include every excluded language (also those outside the current filter)"
-                            >
-                                Clear exclusions
-                            </button>
-                        )}
-                        {isAdmin && (
-                            <>
-                                <MenuButton label="Download">
-                                    <DropdownItem onClick={onExportMetadata} disabled={exporting || targetIds.length === 0}>
-                                        Export language metadata (.xlsx)
-                                    </DropdownItem>
-                                    <DropdownItem onClick={onStartExportZip} disabled={exporting || targetIds.length === 0}>
-                                        Export backup (.zip)
-                                    </DropdownItem>
-                                    <DropdownItem onClick={onExportMap} disabled={exporting || !mapOpen}>
-                                        {mapOpen ? 'Map (.png)' : 'Map (.png) — open the map first'}
-                                    </DropdownItem>
-                                    <DropdownItem onClick={onExportGcd} disabled={exporting || targetIds.length === 0}>
-                                        Geographic distances (.txt)
-                                    </DropdownItem>
-                                </MenuButton>
-                                <MenuButton label="Maintenance">
-                                    <DropdownItem onClick={onStartRecompute} disabled={recomputing}>
-                                        {recomputing ? 'Recomputing…' : 'Recompute final values'}
-                                    </DropdownItem>
-                                    <DropdownItem onClick={onGlobalBackup} disabled={globalBackup}>
-                                        {globalBackup ? 'Backing up…' : 'Full Languages Backup'}
-                                    </DropdownItem>
-                                </MenuButton>
-                            </>
-                        )}
-                        {isAdmin && (
-                            <Link to="/languages/add" className="btn btn--primary btn--small">Add Language</Link>
-                        )}
                     </div>
                 </div>
-                </div>
-            </div>
+            )}
 
             {/* da chiusa la mappa non viene montata */}
             <div className="card" style={{ padding: 0, overflow: 'hidden', marginBottom: '1rem' }}>
