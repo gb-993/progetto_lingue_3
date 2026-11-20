@@ -442,7 +442,7 @@ Se il save va a buon fine: nessun feedback particolare, ti ritrovi sul parametro
 Se invece il save fallisce, può essere per uno di questi motivi:
 
 - **400 missing examples**: hai messo YES o UNSURE su una domanda con meno di 2 esempi → vedrai un alert e la card incriminata diventa rossa per qualche secondo.
-- **409 stale block**: nel frattempo qualcun altro (di solito un admin) ha modificato lo stesso blocco. Il sistema ti avvisa e ricarica automaticamente la pagina così puoi rivedere le modifiche fatte da altri prima di riprovare.
+- **409 stale block**: nel frattempo un altro utente ha salvato lo stesso blocco. Il tuo salvataggio non viene fatto e compare una finestra: **Reload** ricarica il blocco con la versione dell'altro (le tue modifiche non salvate si perdono), **Not now** ti lascia le tue modifiche sullo schermo per copiarle prima di ricaricare.
 - **Errore di rete**: alert generico, ritenta più tardi.
 
 ---
@@ -907,9 +907,9 @@ Stato della lingua è `Waiting for approval` o `Approved`, e tu non sei admin. A
 
 Hai messo YES o UNSURE su una domanda con meno di 2 esempi non vuoti. Aggiungi/completa gli esempi, riprova.
 
-### "This block has been modified by another session..."
+### "This block was changed by another user"
 
-Un altro utente (di solito un admin) ha modificato lo stesso blocco mentre lavoravi. La pagina si ricarica automaticamente: rivedi le modifiche fatte da altri prima di riprovare il tuo save.
+Un altro utente ha salvato lo stesso blocco mentre lavoravi, e il tuo salvataggio non è stato fatto. Se hai scritto qualcosa che vuoi tenere, premi **Not now** e copialo; poi premi **Save** di nuovo e scegli **Reload** (oppure ricarica la pagina), rivedi la versione dell'altro e rifai le tue modifiche.
 
 ### "Wrong email or password"
 
@@ -955,7 +955,7 @@ Rinomine e spostamenti fatti nella pagina **Taxonomy** aggiornano le lingue da s
 | **Wizard / quadratini** | la fila di pulsantini in alto nella pagina di compilazione, uno per parametro |
 | **Block / blocco parametro** | l'insieme di tutte le domande di un parametro per una lingua |
 | **Save → Next** | il pulsante di salvataggio del blocco: salva tutto e passa al parametro successivo |
-| **Stale block (409)** | un blocco che è stato modificato da un'altra sessione mentre stavi editando |
+| **Stale block (409)** | un blocco che un altro utente ha salvato mentre stavi editando |
 | **Submit for approval** | l'invio della lingua all'admin per la revisione |
 | **Reopen** | riportare a `Pending` una lingua `Rejected` |
 | **Approved / Rejected / Pending / Waiting** | i 4 stati di una lingua |

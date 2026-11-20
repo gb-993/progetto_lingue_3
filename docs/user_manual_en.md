@@ -442,7 +442,7 @@ If the save succeeds: no special feedback, you find yourself on the next paramet
 If the save fails, it can be one of these reasons:
 
 - **400 missing examples**: you put YES or UNSURE on a question with fewer than 2 examples → an alert pops up and the offending card flashes red for a few seconds.
-- **409 stale block**: meanwhile someone else (usually an admin) modified the same block. The system warns you and automatically reloads the page so you can review the other person's changes before retrying.
+- **409 stale block**: meanwhile another user saved the same block. Your save is not done and a window appears: **Reload** reloads the block with the other person's version (your unsaved changes are lost), **Not now** keeps your changes on screen so you can copy them before reloading.
 - **Network error**: generic alert, retry later.
 
 ---
@@ -907,9 +907,9 @@ The language status is `Waiting for approval` or `Approved`, and you are not an 
 
 You picked YES or UNSURE on a question with fewer than 2 non-empty examples. Add/complete the examples and retry.
 
-### "This block has been modified by another session..."
+### "This block was changed by another user"
 
-Another user (usually an admin) modified the same block while you were working on it. The page automatically reloads: review the other person's changes before retrying your save.
+Another user saved the same block while you were working, and your save was not done. If you wrote something you want to keep, press **Not now** and copy it; then press **Save** again and choose **Reload** (or reload the page), review the other person's version and redo your changes.
 
 ### "Wrong email or password"
 
@@ -955,7 +955,7 @@ Renames and moves made on the **Taxonomy** page update the languages automatical
 | **Wizard / squares** | the row of small buttons at the top of the compilation page, one per parameter |
 | **Block / parameter block** | the set of all questions of a parameter for one language |
 | **Save → Next** | the save button of the block: saves everything and moves to the next parameter |
-| **Stale block (409)** | a block that was modified by another session while you were editing |
+| **Stale block (409)** | a block that another user saved while you were editing |
 | **Submit for approval** | sending the language to the admin for review |
 | **Reopen** | bringing a `Rejected` language back to `Pending` |
 | **Approved / Rejected / Pending / Waiting** | the 4 states of a language |

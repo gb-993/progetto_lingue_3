@@ -3,6 +3,7 @@ import api from '../../api';
 import QuestionRow from './QuestionRow';
 import { questionNotices } from '../../components/notices';
 import usePresence from '../../utils/usePresence';
+import ConfirmDialog from '../../components/ConfirmDialog';
 
 const buildInitialAnswers = (parameter) => {
     const initial = {};
@@ -34,11 +35,12 @@ const stableStringify = (value) => JSON.stringify(value, (key, val) => {
 });
 
 export default function ParameterBlock({
-    parameter, langId, onSaved, focusRequest = null,
+    parameter, langId, onSaved, onReload, focusRequest = null,
     isAdmin = false, onAdminNoteDirtyChange, onBlockDirtyChange, notices = [],
 }) {
     const [isSaving, setIsSaving] = useState(false);
     const [saveCount, setSaveCount] = useState(0);
+    const [staleDialog, setStaleDialog] = useState(null);
 
     const othersEditing = usePresence('language_parameter', `${langId}:${parameter.id}`);
 
@@ -111,15 +113,21 @@ export default function ParameterBlock({
             setSaveCount(count => count + 1);
             onSaved();
         } catch (err) {
-            // 409 = modificato da un'altra sessione
             if (err.response?.status === 409) {
                 const detail = err.response?.data?.detail;
-                const msg = (detail && typeof detail === 'object' && detail.message)
-                    ? detail.message
-                    : (typeof detail === 'string' ? detail : null);
-                if (msg && (msg.toLowerCase().includes('modificat') || msg.toLowerCase().includes('modified'))) {
-                    alert(msg + "\n\nYour local changes have NOT been saved. The page will be reloaded.");
-                    onSaved(); // forza il refetch upstream
+                if (detail?.error === 'stale_block') {
+                    setStaleDialog({
+                        title: 'This block was changed by another user',
+                        message: (
+                            <>
+                                <p style={{ marginTop: 0 }}>Another user saved this block while you were working. Your changes have not been saved.</p>
+                                <p style={{ marginBottom: 0 }}>Reload to see their version. If you want to keep something you wrote, copy it first.</p>
+                            </>
+                        ),
+                        confirmLabel: 'Reload',
+                        cancelLabel: 'Not now',
+                        onConfirm: () => { onReload(); },
+                    });
                     return;
                 }
                 alert(detail?.message || detail || "Conflict: reload the page.");
@@ -288,6 +296,8 @@ export default function ParameterBlock({
                     </button>
                 </div>
             </div>
+
+            {staleDialog && <ConfirmDialog config={staleDialog} onClose={() => setStaleDialog(null)} />}
         </section>
     );
 }

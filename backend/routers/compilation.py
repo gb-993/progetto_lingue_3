@@ -422,14 +422,14 @@ def save_parameter_block(lang_id: str, param_id: str, payload: ParameterBlockSav
         if any(a.question_id not in parameter_question_ids for a in payload.answers):
             raise HTTPException(status_code=403, detail="You can only save questions of this parameter.")
 
-    if payload.expected_last_modified is not None:
+    if "expected_last_modified" in payload.model_fields_set:
         current_iso = _block_last_modified_iso(db, language.id, param_id)
         if current_iso != payload.expected_last_modified:
             raise HTTPException(
                 status_code=409,
                 detail={
                     "error": "stale_block",
-                    "message": "This block has been modified by another session (probably an admin). Reload the page to see the changes before saving.",
+                    "message": "Another user saved this block while you were working. Your changes have not been saved. Reload to see their version.",
                     "current_last_modified": current_iso,
                     "expected_last_modified": payload.expected_last_modified,
                 }
@@ -511,6 +511,7 @@ def save_parameter_block(lang_id: str, param_id: str, payload: ParameterBlockSav
         new_snapshot = serialize_entity(answer)
         if was_new or new_snapshot != old_snapshot:
             any_answer_changed = True
+            answer.updated_at = utc_now()
             record_version(
                 db, answer,
                 operation="create" if was_new else "update",

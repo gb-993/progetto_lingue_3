@@ -223,6 +223,12 @@ export default function ParameterByLanguage() {
         }
     };
 
+    const handleReload = () => {
+        setFocusRequest(null);
+        fetchSummary().catch(err => console.error(err));
+        loadBlock(selectedId);
+    };
+
     if (loading) {
         return <div className="container" style={{ marginTop: 'var(--form-page-top, 2rem)' }}>Loading...</div>;
     }
@@ -398,6 +404,7 @@ export default function ParameterByLanguage() {
                                 onAdminNoteDirtyChange={setAdminNoteDirty}
                                 onBlockDirtyChange={setBlockDirty}
                                 onSaved={handleSaved}
+                                onReload={handleReload}
                             />
                         )}
                     </>

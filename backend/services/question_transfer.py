@@ -4,6 +4,7 @@ from __future__ import annotations
 from sqlalchemy.orm import Session, selectinload
 
 import models
+from time_utils import utc_now
 
 def _example_fingerprint(example: models.Example) -> tuple:
     return (
@@ -111,6 +112,7 @@ def copy_examples_only(db: Session, source_id: str, dest_id: str) -> dict:
             next_number += 1
             copied_count += 1
         if copied_count > 0:
+            dest_answer.updated_at = utc_now()
             languages_processed += 1
         examples_copied += copied_count
 

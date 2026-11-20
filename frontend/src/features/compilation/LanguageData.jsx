@@ -447,6 +447,12 @@ export default function LanguageData() {
                             setActiveIndex(activeIndex + 1);
                         }
                     }}
+                    onReload={() => {
+                        setFocusRequest(null);
+                        setAdminNoteDirty(false);
+                        setBlockDirty(false);
+                        fetchCompilationData();
+                    }}
                 />
             )}
         </main>
