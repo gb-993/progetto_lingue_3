@@ -45,6 +45,8 @@ class EditingSession(Base):
     entity_id = Column(String(40), nullable=False)
     user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     last_heartbeat = Column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
+    section = Column(String(60), nullable=True)
+    typing_at = Column(DateTime, nullable=True)
 
     __table_args__ = (
         UniqueConstraint('entity_type', 'entity_id', 'user_id', name='uq_editing_session'),

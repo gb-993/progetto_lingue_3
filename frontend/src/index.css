@@ -420,6 +420,7 @@ a:hover{text-decoration:underline}
 .top-bar-right{
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: .75rem;
   flex-wrap: wrap;
 }
@@ -710,15 +711,6 @@ a:hover{text-decoration:underline}
   .main-container{
     padding: var(--sp-4);
   }
-  .top-bar{
-    flex-direction: column;
-    align-items: flex-start;
-  }
-  /* barra pubblica: solo due tasti, sta su una riga */
-  .top-bar.top-bar--public{
-    flex-direction: row;
-    align-items: center;
-  }
 }
 
 /* Header / navbar / breadcrumb */
@@ -1000,6 +992,16 @@ button.btn {
   50%{ opacity:.35; box-shadow:0 0 0 5px rgba(245,197,24,0); }
 }
 @media (prefers-reduced-motion: reduce){ .presence-dot{ animation:none } }
+.presence-pill{
+  display:inline-flex; align-items:center; gap:.4rem;
+  font-size:.8rem; font-weight:600; color:var(--warn-text); cursor:help;
+}
+.presence-here{
+  display:inline-flex; align-items:center; gap:.35rem;
+  margin-left:.45rem; vertical-align:middle; cursor:help;
+  font-size:.75rem; font-weight:400; color:var(--warn-text);
+}
+.presence-here .presence-dot{ width:.55rem; height:.55rem }
 
 /* Dashboard tiles */
 .dashboard-hero{ margin:0 0 1rem; text-align:center }

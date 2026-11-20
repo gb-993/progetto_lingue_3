@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+import { sameValue } from './changedFields';
 
 const DRAFT_VERSION = 2;
-const sameValue = (a, b) => JSON.stringify(a ?? '') === JSON.stringify(b ?? '');
 
 /** Bozza del form salvata nel browser. */
 export default function useFormDraft({
@@ -47,7 +47,7 @@ export default function useFormDraft({
                 return next;
             });
             if (draft.fingerprint && baseline?.fingerprint && draft.fingerprint !== baseline.fingerprint) {
-                onStaleDraft?.();
+                onStaleDraft?.(draft.fields);
             }
         } catch {
             // bozza corrotta: ignora

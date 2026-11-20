@@ -442,8 +442,18 @@ Se il save va a buon fine: nessun feedback particolare, ti ritrovi sul parametro
 Se invece il save fallisce, può essere per uno di questi motivi:
 
 - **400 missing examples**: hai messo YES o UNSURE su una domanda con meno di 2 esempi → vedrai un alert e la card incriminata diventa rossa per qualche secondo.
-- **409 stale block**: nel frattempo un altro utente ha salvato lo stesso blocco. Il tuo salvataggio non viene fatto e compare una finestra: **Reload** ricarica il blocco con la versione dell'altro (le tue modifiche non salvate si perdono), **Not now** ti lascia le tue modifiche sullo schermo per copiarle prima di ricaricare.
+- **409 stale block**: nel frattempo un altro utente ha salvato lo stesso blocco. Se avete toccato domande diverse, o parti diverse della stessa domanda (risposta, commento, esempi, motivazioni), il sito unisce le due versioni e salva da solo: non vedi nessun avviso. Solo se avete cambiato la stessa parte della stessa domanda compare una finestra con l'elenco delle parti in comune: **Keep my changes** mette la tua versione sopra quella dell'altro senza salvare (controlli e premi Save), **Discard changes** scarta le tue modifiche e ricarica il blocco.
 - **Errore di rete**: alert generico, ritenta più tardi.
+
+---
+
+### Altri utenti sulla stessa pagina
+
+Se un altro utente ha aperto lo stesso blocco (stessa lingua e stesso parametro) o lo stesso form Edit Parameter / Question / Language, in cima compare il suo nome con un pallino giallo (es. **Mario Rossi editing**), che resta fisso in alto mentre scorri.
+
+Un **pallino giallo** con il nome compare anche accanto alla domanda o al campo su cui l'altro utente ha cliccato per ultimo; se sta scrivendo lì, dopo il nome compare **is typing…**.
+
+Il controllo si aggiorna ogni 15 secondi quando sei da solo e ogni 3 secondi circa quando siete in due o più: il pallino può arrivare con qualche secondo di ritardo.
 
 ---
 
@@ -909,7 +919,7 @@ Hai messo YES o UNSURE su una domanda con meno di 2 esempi non vuoti. Aggiungi/c
 
 ### "This block was changed by another user"
 
-Un altro utente ha salvato lo stesso blocco mentre lavoravi, e il tuo salvataggio non è stato fatto. La stessa finestra compare nei form Edit Parameter, Edit Question ed Edit Language ("This parameter / question / language was changed by another user") quando un altro admin ha salvato dopo che li avevi aperti. Se hai scritto qualcosa che vuoi tenere, premi **Not now** e copialo; poi premi **Save** di nuovo e scegli **Reload** (oppure ricarica la pagina), rivedi la versione dell'altro e rifai le tue modifiche.
+Tu e un altro utente avete cambiato la stessa parte della stessa domanda (le modifiche a parti diverse vengono unite e salvate da sole). La finestra elenca le parti in comune. **Keep my changes** mette la tua versione sopra quella dell'altro, senza salvare: controlla e premi **Save**. **Discard changes** scarta le tue modifiche e mostra la versione dell'altro. La stessa finestra compare nei form Edit Parameter, Edit Question ed Edit Language ("This parameter / question / language was changed by another user") quando un altro admin ha cambiato gli stessi campi, o riaprendo un form con una bozza nata prima di un salvataggio altrui. Se l'altro ha rinominato l'ID, i pulsanti sono **Stay on page** e **Discard changes** (che apre il nuovo ID).
 
 ### "Wrong email or password"
 

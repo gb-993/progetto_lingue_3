@@ -3,8 +3,10 @@ import api from '../../api';
 import QuestionRow from './QuestionRow';
 import { questionNotices } from '../../components/notices';
 import usePresence from '../../utils/usePresence';
+import { PresenceDot, PresencePill } from '../../components/Presence';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import { isStaleEditError, staleEditDialog } from '../../components/staleEditDialog';
+import { mergeFields } from '../../utils/changedFields';
 
 const buildInitialAnswers = (parameter) => {
     const initial = {};
@@ -24,6 +26,14 @@ const buildInitialAnswers = (parameter) => {
 
 const BLOCKING_ANSWER_ERRORS = ['missing_examples', 'internal_variation_not_allowed'];
 
+const ANSWER_PART_LABELS = {
+    response_text: 'answer',
+    comments: 'comment',
+    internal_variation: 'internal variation',
+    motivation_ids: 'motivations',
+    examples: 'examples',
+};
+
 // JSON stabile per capire se ci sono modifiche
 const stableStringify = (value) => JSON.stringify(value, (key, val) => {
     if (key === 'tempId') return undefined;
@@ -35,6 +45,54 @@ const stableStringify = (value) => JSON.stringify(value, (key, val) => {
     return val;
 });
 
+const ANSWER_FIELDS = Object.keys(ANSWER_PART_LABELS);
+
+const contentOnly = (value) => JSON.stringify(value, (key, val) => {
+    if (key === 'tempId' || key === 'id') return undefined;
+    if (val && typeof val === 'object' && !Array.isArray(val)) {
+        const sorted = {};
+        Object.keys(val).sort().forEach(nestedKey => { sorted[nestedKey] = val[nestedKey]; });
+        return sorted;
+    }
+    return val;
+});
+const sameContent = (a, b) => contentOnly(a) === contentOnly(b);
+
+const hasText = (example) => (example.textarea || '').trim() !== '';
+const breaksSaveRules = (answer) =>
+    (['yes', 'unsure'].includes(answer.response_text) && answer.examples.filter(hasText).length < 2)
+    || (answer.internal_variation && !['yes', 'no'].includes(answer.response_text));
+
+const changedParts = (before, after) => ANSWER_FIELDS
+    .filter(field => !sameContent(after[field], before[field]))
+    .map(field => ANSWER_PART_LABELS[field]);
+
+const describeChanges = (base, answers) => Object.keys(answers).flatMap(questionId => {
+    const parts = changedParts(base[questionId], answers[questionId]);
+    return parts.length > 0 ? [`${questionId}: ${parts.join(', ')}`] : [];
+});
+
+const mergeAnswers = (base, mine, current) => {
+    const merged = {};
+    const newBase = {};
+    const conflicts = [];
+    Object.keys(mine).forEach(questionId => {
+        const baseAnswer = base[questionId];
+        const theirs = current[questionId] || baseAnswer;
+        const result = mergeFields(baseAnswer, mine[questionId], theirs, ANSWER_FIELDS, sameContent);
+        merged[questionId] = result.merged;
+        newBase[questionId] = theirs;
+        const mineChanged = !sameContent(mine[questionId], baseAnswer);
+        const theirsChanged = !sameContent(theirs, baseAnswer);
+        if (result.conflicts.length > 0) {
+            conflicts.push(`${questionId}: ${result.conflicts.map(field => ANSWER_PART_LABELS[field]).join(', ')}`);
+        } else if (mineChanged && theirsChanged && breaksSaveRules(result.merged)) {
+            conflicts.push(`${questionId}: ${changedParts(baseAnswer, mine[questionId]).join(', ')}`);
+        }
+    });
+    return { merged, newBase, conflicts };
+};
+
 export default function ParameterBlock({
     parameter, langId, onSaved, onReload, focusRequest = null,
     isAdmin = false, onAdminNoteDirtyChange, onBlockDirtyChange, notices = [],
@@ -43,7 +101,7 @@ export default function ParameterBlock({
     const [saveCount, setSaveCount] = useState(0);
     const [staleDialog, setStaleDialog] = useState(null);
 
-    const othersEditing = usePresence('language_parameter', `${langId}:${parameter.id}`);
+    const presence = usePresence('language_parameter', `${langId}:${parameter.id}`);
 
     // si salva insieme al blocco
     const initialAdminNote = parameter.admin_note || '';
@@ -58,12 +116,10 @@ export default function ParameterBlock({
 
     const [localAnswers, setLocalAnswers] = useState(() => buildInitialAnswers(parameter));
 
-    const [initialAnswersStr, setInitialAnswersStr] = useState(() =>
-        stableStringify(buildInitialAnswers(parameter))
-    );
+    const [savedAnswers, setSavedAnswers] = useState(() => buildInitialAnswers(parameter));
     const blockDirty = useMemo(
-        () => stableStringify(localAnswers) !== initialAnswersStr,
-        [localAnswers, initialAnswersStr]
+        () => stableStringify(localAnswers) !== stableStringify(savedAnswers),
+        [localAnswers, savedAnswers]
     );
 
     useEffect(() => {
@@ -92,33 +148,75 @@ export default function ParameterBlock({
         setLocalAnswers(prev => ({ ...prev, [questionId]: { ...prev[questionId], ...newData } }));
     };
 
+    const postBlock = (state) => {
+        const payload = {
+            answers: Object.values(state.answers),
+            expected_last_modified: state.lastModified,
+            opened_at: parameter.opened_at,
+        };
+        if (isAdmin) {
+            payload.admin_note = state.note;
+        }
+        return api.post(`/api/languages/${langId}/parameters/${parameter.id}/save_block`, payload);
+    };
+
+    const mergeWithCurrent = async (state) => {
+        const res = await api.get(`/api/languages/${langId}/parameters/${parameter.id}/block`);
+        const fresh = res.data.parameter;
+        const { merged, newBase, conflicts } = mergeAnswers(state.base, state.answers, buildInitialAnswers(fresh));
+        const currentNote = fresh.admin_note || '';
+        const note = mergeFields({ note: state.baseNote }, { note: state.note }, { note: currentNote }, ['note']);
+        if (isAdmin && note.conflicts.length > 0) {
+            conflicts.push('Admin notes');
+        }
+        setLocalAnswers(merged);
+        setSavedAnswers(newBase);
+        setBlockLastModified(fresh.last_modified || null);
+        if (isAdmin) {
+            setAdminNote(note.merged.note);
+            setSavedAdminNote(currentNote);
+        }
+        return {
+            state: { answers: merged, base: newBase, note: note.merged.note, baseNote: currentNote, lastModified: fresh.last_modified || null },
+            conflicts,
+        };
+    };
+
     const handleFinalSave = async () => {
         setIsSaving(true);
+        let state = { answers: localAnswers, base: savedAnswers, note: adminNote, baseNote: savedAdminNote, lastModified: blockLastModified };
         try {
-            const payload = {
-                answers: Object.values(localAnswers),
-                expected_last_modified: blockLastModified,
-                opened_at: parameter.opened_at,
-            };
-            if (isAdmin) {
-                payload.admin_note = adminNote;
+            for (let attempt = 0; ; attempt += 1) {
+                try {
+                    const res = await postBlock(state);
+                    setBlockLastModified(res.data?.last_modified || state.lastModified);
+                    if (isAdmin) {
+                        setSavedAdminNote(state.note);
+                    }
+                    setSavedAnswers(state.answers);
+                    setSaveCount(count => count + 1);
+                    onSaved();
+                    return;
+                } catch (err) {
+                    if (!isStaleEditError(err)) throw err;
+                    const result = await mergeWithCurrent(state);
+                    state = result.state;
+                    if (result.conflicts.length > 0 || attempt >= 1) {
+                        const noteChanged = isAdmin && state.note !== state.baseNote;
+                        const changes = result.conflicts.length > 0
+                            ? result.conflicts
+                            : [...describeChanges(state.base, state.answers), ...(noteChanged ? ['Admin notes'] : [])];
+                        setStaleDialog(staleEditDialog({
+                            subject: 'block',
+                            changes,
+                            heading: result.conflicts.length > 0 ? 'Changed by you and by the other user:' : 'Your unsaved changes:',
+                            onDiscard: onReload,
+                        }));
+                        return;
+                    }
+                }
             }
-            const res = await api.post(`/api/languages/${langId}/parameters/${parameter.id}/save_block`, payload);
-            if (res.data && res.data.last_modified) {
-                setBlockLastModified(res.data.last_modified);
-            }
-            if (isAdmin) {
-                setSavedAdminNote(adminNote);
-            }
-            // ora il blocco non ha più modifiche
-            setInitialAnswersStr(stableStringify(localAnswers));
-            setSaveCount(count => count + 1);
-            onSaved();
         } catch (err) {
-            if (isStaleEditError(err)) {
-                setStaleDialog(staleEditDialog('block', onReload));
-                return;
-            }
             if (err.response?.status === 409) {
                 const detail = err.response?.data?.detail;
                 alert(detail?.message || detail || "Conflict: reload the page.");
@@ -137,12 +235,12 @@ export default function ParameterBlock({
     };
 
     return (
-        <section className="card parameter-block" style={{ padding: 0 }}>
+        <section {...presence.rootProps} className="card parameter-block" style={{ padding: 0 }}>
             <div style={{
                 display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                 gap: '1rem', flexWrap: 'wrap',
                 borderBottom: '1px solid var(--border)', paddingBottom: '0.5rem',
-                ...(othersEditing > 0 ? {
+                ...(presence.others > 0 ? {
                     position: 'sticky',
                     top: 'var(--topbar-height)',
                     zIndex: 5,
@@ -153,21 +251,14 @@ export default function ParameterBlock({
                 <h3 style={{ margin: 0 }}>
                     {parameter.id} — {parameter.name}
                 </h3>
-                {othersEditing > 0 && (
-                    <span
-                        title="Another user is working on this parameter for this language right now. If you both save, one of you will be asked to reload — coordinate to avoid losing work."
-                        className="status warn"
-                        style={{ fontSize: '0.76rem', whiteSpace: 'nowrap' }}
-                    >
-                        <span className="presence-dot" aria-hidden="true" />
-                        {othersEditing > 1 ? `${othersEditing} others editing` : 'Another user editing'}
-                    </span>
-                )}
+                <PresencePill people={presence.people}
+                    title="Also working on this parameter for this language right now. The yellow dot shows where. If you both change the same part, one of you will be asked which version to keep."
+                />
             </div>
             <p className="muted" style={{ whiteSpace: 'pre-wrap' }}>{parameter.short_description}</p>
 
             {isAdmin && (
-                <div style={{ marginTop: 'var(--form-field-mb, 1rem)' }}>
+                <div data-presence-section="admin-note" style={{ marginTop: 'var(--form-field-mb, 1rem)' }}>
                     <button
                         type="button"
                         onClick={() => setAdminNoteOpen(open => !open)}
@@ -195,6 +286,7 @@ export default function ParameterBlock({
                             }}>
                                 Admin notes
                             </span>
+                            <PresenceDot presence={presence.at('admin-note')} />
                             {savedAdminNote && !adminNoteDirty && (
                                 <span className="status ok" style={{ fontSize: '0.7rem', padding: '0.1rem 0.45rem' }}>
                                     saved
@@ -245,6 +337,7 @@ export default function ParameterBlock({
                         isAdmin={isAdmin}
                         saveCount={saveCount}
                         notices={questionNotices(notices, question.id)}
+                        presence={presence.at(question.id)}
                     />
                 ))}
             </div>

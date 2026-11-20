@@ -152,3 +152,40 @@ def test_language_status_change_does_not_make_the_form_stale(db):
 
     save_language(db, opened, informant="someone")
     assert db.get(models.Language, "ITA").informant == "someone"
+
+
+def assert_renamed(call, current_id):
+    with pytest.raises(HTTPException) as exc:
+        call()
+    assert exc.value.status_code == 409
+    assert exc.value.detail["error"] == "stale_entity"
+    assert exc.value.detail["current_id"] == current_id
+
+
+def test_parameter_save_after_rename_points_to_the_new_id(db):
+    opened_by_a = opened_by_b = open_parameter(db)
+    save_parameter(db, opened_by_a, id="P1X")
+
+    assert_renamed(lambda: save_parameter(db, opened_by_b, name="B"), "P1X")
+    assert db.get(models.ParameterDef, "P1X").name == "P1"
+
+
+def test_question_save_after_rename_points_to_the_new_id(db):
+    opened_by_a = opened_by_b = open_question(db)
+    save_question(db, opened_by_a, id="P1_Q1X")
+
+    assert_renamed(lambda: save_question(db, opened_by_b, text="B"), "P1_Q1X")
+
+
+def test_language_save_after_rename_points_to_the_new_id(db):
+    opened_by_a = opened_by_b = open_language(db)
+    save_language(db, opened_by_a, id="ITX")
+
+    assert_renamed(lambda: save_language(db, opened_by_b, informant="B"), "ITX")
+
+
+def test_saving_an_id_that_never_existed_is_still_not_found(db):
+    item = ParameterUpdate(**open_parameter(db).model_dump(exclude={"questions", "change_logs", "fingerprint"}))
+    with pytest.raises(HTTPException) as exc:
+        update_admin_parameter("NOPE", item, BackgroundTasks(), db, admin(db))
+    assert exc.value.status_code == 404

@@ -442,8 +442,18 @@ If the save succeeds: no special feedback, you find yourself on the next paramet
 If the save fails, it can be one of these reasons:
 
 - **400 missing examples**: you put YES or UNSURE on a question with fewer than 2 examples → an alert pops up and the offending card flashes red for a few seconds.
-- **409 stale block**: meanwhile another user saved the same block. Your save is not done and a window appears: **Reload** reloads the block with the other person's version (your unsaved changes are lost), **Not now** keeps your changes on screen so you can copy them before reloading.
+- **409 stale block**: meanwhile another user saved the same block. If you touched different questions, or different parts of the same question (answer, comment, examples, motivations), the site merges the two versions and saves on its own: you see no warning. Only if you both changed the same part of the same question a window lists the parts in common: **Keep my changes** puts your version on top of the other person's without saving (review it and press Save), **Discard changes** drops your changes and reloads the block.
 - **Network error**: generic alert, retry later.
+
+---
+
+### Other users on the same page
+
+If another user has opened the same block (same language and same parameter) or the same Edit Parameter / Question / Language form, their name appears at the top with a yellow dot (e.g. **Mario Rossi editing**) and stays pinned there while you scroll.
+
+A **yellow dot** with their name also appears next to the question or field the other user clicked last; if they are typing there, **is typing…** appears after the name.
+
+The check runs every 15 seconds when you are alone and about every 3 seconds when two or more of you are there: the dot can take a few seconds to show up.
 
 ---
 
@@ -909,7 +919,7 @@ You picked YES or UNSURE on a question with fewer than 2 non-empty examples. Add
 
 ### "This block was changed by another user"
 
-Another user saved the same block while you were working, and your save was not done. The same window appears in the Edit Parameter, Edit Question and Edit Language forms ("This parameter / question / language was changed by another user") when another admin saved after you opened them. If you wrote something you want to keep, press **Not now** and copy it; then press **Save** again and choose **Reload** (or reload the page), review the other person's version and redo your changes.
+You and another user changed the same part of the same question (changes to different parts are merged and saved on their own). The window lists the parts in common. **Keep my changes** puts your version on top of the other person's, without saving: review it and press **Save**. **Discard changes** drops your changes and shows the other person's version. The same window appears in the Edit Parameter, Edit Question and Edit Language forms ("This parameter / question / language was changed by another user") when another admin changed the same fields, or when you reopen a form with a draft started before someone else's save. If the other person renamed the ID, the buttons are **Stay on page** and **Discard changes** (which opens the new ID).
 
 ### "Wrong email or password"
 

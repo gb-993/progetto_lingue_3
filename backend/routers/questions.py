@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session, joinedload
 import models
 from dependencies import get_db, require_admin
 from services.versioning import record_version
-from services.edit_conflicts import ensure_not_stale, fingerprint, form_values
+from services.edit_conflicts import ensure_not_stale, fingerprint, form_values, load_for_edit
 from services.param_state import flag_parameter_needs_review
 from services import archive_service
 from services import question_transfer
@@ -134,9 +134,7 @@ def create_admin_question(item: QuestionCreate, background_tasks: BackgroundTask
 
 @router.put("/{id}")
 def update_admin_question(id: str, item: QuestionUpdate, background_tasks: BackgroundTasks, db: Session = Depends(get_db), current_user: models.User = Depends(require_admin)):
-    db_item = db.query(models.Question).with_for_update().filter(models.Question.id == id).first()
-    if not db_item:
-        raise HTTPException(status_code=404, detail="Question not found")
+    db_item = load_for_edit(db, models.Question, models.QuestionAlias, "question_id", id, "Question not found")
     ensure_not_stale(_question_form_values(db_item), item)
 
     param = db.query(models.ParameterDef).filter(models.ParameterDef.id == item.parameter_id).first()

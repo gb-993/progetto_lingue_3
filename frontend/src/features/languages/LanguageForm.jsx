@@ -2,8 +2,10 @@ import { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import api from '../../api';
 import usePresence from '../../utils/usePresence';
+import { PresenceDot, PresencePill } from '../../components/Presence';
 import ConfirmDialog from '../../components/ConfirmDialog';
-import { isStaleEditError, staleEditDialog } from '../../components/staleEditDialog';
+import { isStaleEditError, mergeDialogHeading, saveWithMerge, staleEditDialog } from '../../components/staleEditDialog';
+import { changedLabels } from '../../utils/changedFields';
 
 function idByName(items, name) {
     if (!name) return '';
@@ -23,13 +25,51 @@ function withTaxonomyChoice(prev, top, fam, grp) {
     };
 }
 
+const LANGUAGE_FIELD_LABELS = {
+    id: 'Language ID',
+    position: 'Position',
+    name_full: 'Full name',
+    top_family_id: 'Top-Family',
+    top_level_family: 'Top-Family',
+    family_id: 'Subfamily',
+    family: 'Subfamily',
+    group_id: 'Group',
+    grp: 'Group',
+    isocode: 'ISO code',
+    glottocode: 'Glottocode',
+    location: 'Location',
+    latitude: 'Latitude',
+    longitude: 'Longitude',
+    supervisor: 'Supervisor',
+    informant: 'Informant',
+    source: 'Source',
+    historical_language: 'Historical language',
+    assigned_user_id: 'Assigned user',
+};
+
+const LANGUAGE_FIELDS = Object.keys(LANGUAGE_FIELD_LABELS);
+
+const toLanguageFormValues = (data, tree) => {
+    const treeFamilies = [...tree.top_families.flatMap(topFamily => topFamily.families), ...tree.orphan_families];
+    const treeGroups = [...treeFamilies.flatMap(family => family.groups), ...(tree.orphan_groups || [])];
+    return {
+        ...data,
+        latitude: data.latitude ?? '',
+        longitude: data.longitude ?? '',
+        assigned_user_id: data.assigned_user_id ?? '',
+        top_family_id: data.top_family_id ?? idByName(tree.top_families, data.top_level_family),
+        family_id: data.family_id ?? idByName(treeFamilies, data.family),
+        group_id: data.group_id ?? idByName(treeGroups, data.grp),
+    };
+};
+
 export default function LanguageForm() {
     const { id } = useParams();
     const navigate = useNavigate();
     const isEditMode = Boolean(id);
 
-    const othersEditing = usePresence('language', id, isEditMode && !!id);
-    const [fingerprint, setFingerprint] = useState(null);
+    const presence = usePresence('language', id, isEditMode && !!id);
+    const [initialData, setInitialData] = useState(null);
     const [staleDialog, setStaleDialog] = useState(null);
     const [reloadKey, setReloadKey] = useState(0);
 
@@ -63,20 +103,10 @@ export default function LanguageForm() {
 
                 if (isEditMode) {
                     const langRes = await api.get(`/api/admin/languages/${id}`);
-                    const tree = taxRes.data;
-                    const treeFamilies = [...tree.top_families.flatMap(topFamily => topFamily.families), ...tree.orphan_families];
-                    const treeGroups = [...treeFamilies.flatMap(family => family.groups), ...(tree.orphan_groups || [])];
-                    setFormData({
-                        ...langRes.data,
-                        latitude: langRes.data.latitude ?? '',
-                        longitude: langRes.data.longitude ?? '',
-                        assigned_user_id: langRes.data.assigned_user_id ?? '',
-                        top_family_id: langRes.data.top_family_id ?? idByName(tree.top_families, langRes.data.top_level_family),
-                        family_id: langRes.data.family_id ?? idByName(treeFamilies, langRes.data.family),
-                        group_id: langRes.data.group_id ?? idByName(treeGroups, langRes.data.grp),
-                    });
+                    const loadedLanguage = toLanguageFormValues(langRes.data, taxRes.data);
+                    setFormData(loadedLanguage);
                     setOriginalId(langRes.data.id || '');
-                    setFingerprint(langRes.data.fingerprint);
+                    setInitialData(loadedLanguage);
                 }
             } catch {
                 setError('Could not load the data.');
@@ -181,34 +211,60 @@ export default function LanguageForm() {
     const handleSubmit = async (e) => {
         e.preventDefault();
         try {
-            const payload = {
-                ...formData,
-                position: parseInt(formData.position, 10),
-                latitude: formData.latitude === '' ? null : parseFloat(formData.latitude),
-                longitude: formData.longitude === '' ? null : parseFloat(formData.longitude),
-                assigned_user_id: formData.assigned_user_id === '' ? null : parseInt(formData.assigned_user_id, 10),
-                top_family_id: formData.top_family_id === '' ? null : Number(formData.top_family_id),
-                family_id: formData.family_id === '' ? null : Number(formData.family_id),
-                group_id: formData.group_id === '' ? null : Number(formData.group_id),
-            };
+            const toPayload = (values) => ({
+                ...values,
+                position: parseInt(values.position, 10),
+                latitude: values.latitude === '' ? null : parseFloat(values.latitude),
+                longitude: values.longitude === '' ? null : parseFloat(values.longitude),
+                assigned_user_id: values.assigned_user_id === '' ? null : parseInt(values.assigned_user_id, 10),
+                top_family_id: values.top_family_id === '' ? null : Number(values.top_family_id),
+                family_id: values.family_id === '' ? null : Number(values.family_id),
+                group_id: values.group_id === '' ? null : Number(values.group_id),
+            });
 
             if (isEditMode) {
-                await api.put(`/api/admin/languages/${id}`, { ...payload, expected_fingerprint: fingerprint });
+                const result = await saveWithMerge({
+                    values: formData,
+                    base: initialData,
+                    fields: LANGUAGE_FIELDS,
+                    save: (values, start) => api.put(`/api/admin/languages/${id}`, { ...toPayload(values), expected_fingerprint: start?.fingerprint }),
+                    loadCurrent: async () => toLanguageFormValues((await api.get(`/api/admin/languages/${id}`)).data, taxonomy),
+                    applyMerge: (merged, current) => { setFormData(merged); setInitialData(current); },
+                });
+                if (!result.saved) {
+                    setStaleDialog(staleEditDialog({
+                        subject: 'language',
+                        heading: mergeDialogHeading(result),
+                        changes: [...new Set(result.fields.map(field => LANGUAGE_FIELD_LABELS[field]))],
+                        onDiscard: () => reloadForm(),
+                    }));
+                    return;
+                }
             } else {
-                await api.post('/api/admin/languages', payload);
+                await api.post('/api/admin/languages', toPayload(formData));
             }
             navigate('/languages');
         } catch (err) {
             if (isStaleEditError(err)) {
-                setStaleDialog(staleEditDialog('language', reloadForm));
+                const currentId = err.response.data.detail.current_id;
+                setStaleDialog(staleEditDialog({
+                    subject: 'language',
+                    changes: changedLabels(initialData, formData, LANGUAGE_FIELD_LABELS),
+                    onDiscard: () => reloadForm(currentId),
+                    keepLabel: 'Stay on page',
+                }));
                 return;
             }
             setError(err.response?.data?.detail || 'Error while saving.');
         }
     };
 
-    const reloadForm = () => {
+    const reloadForm = (currentId) => {
         setError('');
+        if (currentId && currentId !== id) {
+            navigate(`/languages/${currentId}/edit`);
+            return;
+        }
         setReloadKey(key => key + 1);
     };
 
@@ -230,13 +286,13 @@ export default function LanguageForm() {
     })();
 
     return (
-        <div className="container" style={{maxWidth: '800px', marginTop: '2rem'}}>
+        <div {...presence.rootProps} className="container" style={{maxWidth: '800px', marginTop: '2rem'}}>
             <div className="card">
                 <header style={{
                     marginBottom: '1.5rem',
                     display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                     gap: '1rem', flexWrap: 'wrap',
-                    ...(othersEditing > 0 ? {
+                    ...(presence.others > 0 ? {
                         position: 'sticky',
                         top: 'var(--topbar-height)',
                         zIndex: 5,
@@ -248,15 +304,7 @@ export default function LanguageForm() {
                     } : {}),
                 }}>
                     <h2 style={{ margin: 0 }}>{isEditMode ? `Edit Language: ${id}` : 'Add New Language'}</h2>
-                    {othersEditing > 0 && (
-                        <span
-                            title="Another user is editing this language's details right now. The last save wins, so coordinate to avoid overwriting each other."
-                            className="status warn" style={{ fontSize: '0.76rem', whiteSpace: 'nowrap' }}
-                        >
-                            <span className="presence-dot" aria-hidden="true" />
-                            {othersEditing > 1 ? `${othersEditing} others editing` : 'Another user editing'}
-                        </span>
-                    )}
+                    <PresencePill people={presence.people} title="Also editing this language's details right now. The yellow dot shows which field. If you both change the same field, one of you will be asked which version to keep." />
                 </header>
 
                 {error && <div className="alert alert-error" style={{marginBottom: '1rem'}}>{error}</div>}
@@ -264,11 +312,11 @@ export default function LanguageForm() {
                 <form onSubmit={handleSubmit} style={{display: 'flex', flexDirection: 'column', gap: '1rem'}}>
                     <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1rem'}}>
                         <div>
-                            <label style={{display: 'block', fontWeight: 'bold'}}>Language ID (e.g. eng)</label>
+                            <label style={{display: 'block', fontWeight: 'bold'}}>Language ID (e.g. eng)<PresenceDot presence={presence.at('id')} /></label>
                             <input type="text" name="id" value={formData.id} onChange={handleChange} required maxLength={10} style={{width: '100%', padding: '0.5rem'}} />
                         </div>
                         <div>
-                            <label style={{display: 'block', fontWeight: 'bold'}}>Position (order)</label>
+                            <label style={{display: 'block', fontWeight: 'bold'}}>Position (order)<PresenceDot presence={presence.at('position')} /></label>
                             <input type="number" name="position" value={formData.position} onChange={handleChange} required style={{width: '100%', padding: '0.5rem'}} />
                         </div>
                     </div>
@@ -280,16 +328,16 @@ export default function LanguageForm() {
                     )}
 
                     <div>
-                        <label style={{display: 'block', fontWeight: 'bold'}}>Full name</label>
+                        <label style={{display: 'block', fontWeight: 'bold'}}>Full name<PresenceDot presence={presence.at('name_full')} /></label>
                         <input type="text" name="name_full" value={formData.name_full} onChange={handleChange} required style={{width: '100%', padding: '0.5rem'}} />
                     </div>
 
-                    <div style={{
+                    <div data-presence-section="taxonomy" style={{
                         border: '1px solid var(--border)', borderRadius: '6px',
                         padding: '0.75rem',
                     }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '0.5rem' }}>
-                            <strong style={{ fontSize: '0.9rem' }}>Taxonomy</strong>
+                            <strong style={{ fontSize: '0.9rem' }}>Taxonomy<PresenceDot presence={presence.at('taxonomy')} /></strong>
                             <Link to="/admin/taxonomy" className="small" style={{ fontSize: '0.78rem' }}>Manage taxonomy →</Link>
                         </div>
 
@@ -350,54 +398,54 @@ export default function LanguageForm() {
 
                     <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1rem'}}>
                         <div>
-                            <label style={{display: 'block', fontWeight: 'bold'}}>ISO code</label>
+                            <label style={{display: 'block', fontWeight: 'bold'}}>ISO code<PresenceDot presence={presence.at('isocode')} /></label>
                             <input type="text" name="isocode" value={formData.isocode} onChange={handleChange} style={{width: '100%', padding: '0.5rem'}} />
                         </div>
                         <div>
-                            <label style={{display: 'block', fontWeight: 'bold'}}>Glottocode</label>
+                            <label style={{display: 'block', fontWeight: 'bold'}}>Glottocode<PresenceDot presence={presence.at('glottocode')} /></label>
                             <input type="text" name="glottocode" value={formData.glottocode} onChange={handleChange} style={{width: '100%', padding: '0.5rem'}} />
                         </div>
                     </div>
 
                     <div>
-                        <label style={{display: 'block', fontWeight: 'bold'}}>Location</label>
+                        <label style={{display: 'block', fontWeight: 'bold'}}>Location<PresenceDot presence={presence.at('location')} /></label>
                         <input type="text" name="location" value={formData.location} onChange={handleChange} style={{width: '100%', padding: '0.5rem'}} />
                     </div>
 
                     <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1rem'}}>
                         <div>
-                            <label style={{display: 'block', fontWeight: 'bold'}}>Latitude</label>
+                            <label style={{display: 'block', fontWeight: 'bold'}}>Latitude<PresenceDot presence={presence.at('latitude')} /></label>
                             <input type="number" step="any" name="latitude" value={formData.latitude} onChange={handleChange} style={{width: '100%', padding: '0.5rem'}} />
                         </div>
                         <div>
-                            <label style={{display: 'block', fontWeight: 'bold'}}>Longitude</label>
+                            <label style={{display: 'block', fontWeight: 'bold'}}>Longitude<PresenceDot presence={presence.at('longitude')} /></label>
                             <input type="number" step="any" name="longitude" value={formData.longitude} onChange={handleChange} style={{width: '100%', padding: '0.5rem'}} />
                         </div>
                     </div>
 
                     <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1rem'}}>
                         <div>
-                            <label style={{display: 'block', fontWeight: 'bold'}}>Supervisor</label>
+                            <label style={{display: 'block', fontWeight: 'bold'}}>Supervisor<PresenceDot presence={presence.at('supervisor')} /></label>
                             <input type="text" name="supervisor" value={formData.supervisor} onChange={handleChange} style={{width: '100%', padding: '0.5rem'}} />
                         </div>
                         <div>
-                            <label style={{display: 'block', fontWeight: 'bold'}}>Informant</label>
+                            <label style={{display: 'block', fontWeight: 'bold'}}>Informant<PresenceDot presence={presence.at('informant')} /></label>
                             <input type="text" name="informant" value={formData.informant} onChange={handleChange} style={{width: '100%', padding: '0.5rem'}} />
                         </div>
                     </div>
 
                     <div>
-                        <label style={{display: 'block', fontWeight: 'bold'}}>Source</label>
+                        <label style={{display: 'block', fontWeight: 'bold'}}>Source<PresenceDot presence={presence.at('source')} /></label>
                         <textarea name="source" value={formData.source} onChange={handleChange} rows="2" style={{width: '100%', padding: '0.5rem'}} />
                     </div>
 
                     <div style={{display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.5rem'}}>
                         <input type="checkbox" id="historical_language" name="historical_language" checked={formData.historical_language} onChange={handleChange} />
-                        <label htmlFor="historical_language" style={{fontWeight: 'bold'}}>Historical language</label>
+                        <label htmlFor="historical_language" style={{fontWeight: 'bold'}}>Historical language<PresenceDot presence={presence.at('historical_language')} /></label>
                     </div>
 
                     <div style={{marginTop: '0.5rem'}}>
-                        <label style={{display: 'block', fontWeight: 'bold'}}>Assign to a user</label>
+                        <label style={{display: 'block', fontWeight: 'bold'}}>Assign to a user<PresenceDot presence={presence.at('assigned_user_id')} /></label>
                         <select name="assigned_user_id" value={formData.assigned_user_id} onChange={handleChange} style={{width: '100%', padding: '0.5rem', marginTop: '0.25rem'}}>
                             <option value="">-- No user assigned --</option>
                             {users.map(user => (

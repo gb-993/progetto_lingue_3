@@ -4,6 +4,7 @@ import api from '../../api';
 import reactSelectStyles from '../../utils/reactSelectStyles';
 import useExampleClipboard from '../../utils/exampleClipboard';
 import { NOTICE_KINDS } from '../../components/notices';
+import { PresenceDot } from '../../components/Presence';
 
 const exampleSelectStyles = {
     ...reactSelectStyles,
@@ -75,7 +76,7 @@ const formatExampleOption = (example) => {
     };
 };
 
-export default function QuestionRow({ question, value, onChange, currentLangId, isHighlighted, scrollRequest = null, isAdmin = false, saveCount = 0, notices = [] }) {
+export default function QuestionRow({ question, value, onChange, currentLangId, isHighlighted, scrollRequest = null, isAdmin = false, saveCount = 0, notices = [], presence }) {
 
     const [removed, setRemoved] = useState({ saveCount, items: [] });
     const removedExamples = removed.saveCount === saveCount ? removed.items : [];
@@ -260,6 +261,7 @@ export default function QuestionRow({ question, value, onChange, currentLangId, 
     return (
         <div
             ref={cardRef}
+            data-presence-section={question.id}
             className={`card question-row${isHighlighted ? ' is-highlighted' : ''}`}
             style={{ padding: 'var(--form-box-pad-lg, 1.5rem)', marginBottom: 'var(--form-field-mb, 1rem)' }}
         >
@@ -267,6 +269,7 @@ export default function QuestionRow({ question, value, onChange, currentLangId, 
                 <div className="qcard-head__main">
                     <div className="qcard-head__id">
                         <strong>{question.id}</strong>
+                        <PresenceDot presence={presence} what="question" />
                         {notices.map((notice) => (
                             <span key={notice.kind} className="question-notice" title={NOTICE_KINDS[notice.kind].onQuestion}>
                                 <span className={`question-notice__icon notice-icon ${NOTICE_KINDS[notice.kind].className}`} aria-hidden="true">

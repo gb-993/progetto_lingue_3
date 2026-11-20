@@ -1,10 +1,10 @@
-"""Presence effimera per l'avviso di modifica concorrente: solo conteggi, mai chi."""
+"""Presence effimera per l'avviso di modifica concorrente: chi c'è e in quale sezione."""
 import logging
 from datetime import timedelta
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, field_validator
-from sqlalchemy import func
+from sqlalchemy import case
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -17,6 +17,7 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/presence", tags=["Presence"])
 
 PRESENCE_TTL_SECONDS = 60
+TYPING_WINDOW_SECONDS = 6
 
 _ALLOWED_ENTITY_TYPES = {"question", "parameter", "language", "language_parameter"}
 
@@ -24,6 +25,8 @@ _ALLOWED_ENTITY_TYPES = {"question", "parameter", "language", "language_paramete
 class PresencePayload(BaseModel):
     entity_type: str
     entity_id: str
+    section: str | None = None
+    typing: bool = False
 
     @field_validator("entity_type")
     @classmethod
@@ -40,6 +43,14 @@ class PresencePayload(BaseModel):
         if not v or len(v) > 40:
             raise ValueError("Invalid entity_id")
         return v
+
+    @field_validator("section")
+    @classmethod
+    def _valid_section(cls, v):
+        v = (v or "").strip()
+        if len(v) > 60:
+            raise ValueError("Invalid section")
+        return v or None
 
 
 @router.post("/heartbeat")
@@ -60,15 +71,28 @@ def heartbeat(
         *same_entity, models.EditingSession.last_heartbeat < cutoff,
     ).delete(synchronize_session=False)
 
+    if payload.typing:
+        typing_at = now
+    else:
+        typing_at = case(
+            (models.EditingSession.section == payload.section, models.EditingSession.typing_at),
+            else_=None,
+        )
     updated = db.query(models.EditingSession).filter(
         *same_entity, models.EditingSession.user_id == current_user.id,
-    ).update({models.EditingSession.last_heartbeat: now}, synchronize_session=False)
+    ).update({
+        models.EditingSession.last_heartbeat: now,
+        models.EditingSession.section: payload.section,
+        models.EditingSession.typing_at: typing_at,
+    }, synchronize_session=False)
     if not updated:
         db.add(models.EditingSession(
             entity_type=payload.entity_type,
             entity_id=payload.entity_id,
             user_id=current_user.id,
             last_heartbeat=now,
+            section=payload.section,
+            typing_at=now if payload.typing else None,
         ))
 
     try:
@@ -77,14 +101,35 @@ def heartbeat(
         # stesso utente in due schede: l'altra ha appena creato la riga
         db.rollback()
 
-    others = db.query(func.count(func.distinct(models.EditingSession.user_id))).filter(
-        models.EditingSession.entity_type == payload.entity_type,
-        models.EditingSession.entity_id == payload.entity_id,
+    other_rows = db.query(
+        models.EditingSession.section,
+        models.EditingSession.typing_at,
+        models.User.name,
+        models.User.surname,
+    ).join(models.User, models.User.id == models.EditingSession.user_id).filter(
+        *same_entity,
         models.EditingSession.user_id != current_user.id,
         models.EditingSession.last_heartbeat >= cutoff,
-    ).scalar() or 0
+    ).all()
 
-    return {"others": int(others)}
+    typing_cutoff = now - timedelta(seconds=TYPING_WINDOW_SECONDS)
+    people = []
+    sections = {}
+    for section, row_typing_at, name, surname in other_rows:
+        display_name = " ".join(part.strip() for part in (name, surname) if part and part.strip()) or "Another user"
+        people.append(display_name)
+        if section:
+            typing = row_typing_at is not None and row_typing_at >= typing_cutoff
+            sections.setdefault(section, []).append({"name": display_name, "typing": typing})
+
+    return {
+        "others": len(people),
+        "people": sorted(people),
+        "sections": [
+            {"section": section, "people": sorted(entries, key=lambda entry: entry["name"])}
+            for section, entries in sections.items()
+        ],
+    }
 
 
 @router.post("/leave")

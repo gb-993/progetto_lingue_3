@@ -11,6 +11,7 @@ export default function ConfirmDialog({ config, onClose }) {
         danger = false,
         confirmEnabled,
         onConfirm,
+        onCancel,
     } = config;
 
     const [values, setValues] = useState(() =>
@@ -43,10 +44,15 @@ export default function ConfirmDialog({ config, onClose }) {
         }
     };
 
+    const cancel = () => {
+        onCancel?.();
+        onClose();
+    };
+
     const onKeyDown = (e) => {
         if (e.key === 'Escape' && !busy) {
             e.stopPropagation();
-            onClose();
+            cancel();
         }
         if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') {
             e.preventDefault();
@@ -124,7 +130,7 @@ export default function ConfirmDialog({ config, onClose }) {
                 )}
 
                 <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '0.4rem' }}>
-                    <button type="button" className="btn" onClick={onClose} disabled={busy}>
+                    <button type="button" className="btn" onClick={cancel} disabled={busy}>
                         {cancelLabel}
                     </button>
                     <button

@@ -8,8 +8,10 @@ import Drawer from '../../components/Drawer';
 import DeactivateQuestionDialog from '../questions/DeactivateQuestionDialog';
 import DeleteQuestionDialog from '../questions/DeleteQuestionDialog';
 import usePresence from '../../utils/usePresence';
+import { PresenceDot, PresencePill } from '../../components/Presence';
 import ConfirmDialog from '../../components/ConfirmDialog';
-import { isStaleEditError, staleEditDialog } from '../../components/staleEditDialog';
+import { isStaleEditError, mergeDialogHeading, saveWithMerge, staleEditDialog } from '../../components/staleEditDialog';
+import { changedLabels } from '../../utils/changedFields';
 
 async function downloadBlob(request, fallbackName) {
     const res = await request;
@@ -29,6 +31,30 @@ const PARAMETER_DRAFT_FIELDS = [
     'implicational_condition', 'description_of_the_implicational_condition',
     'schema', 'param_type', 'level_of_comparison', 'needs_work',
 ];
+
+const PARAMETER_FIELD_LABELS = {
+    id: 'Parameter ID',
+    position: 'Position',
+    name: 'Name',
+    schema: 'Schema',
+    param_type: 'Type',
+    level_of_comparison: 'Level',
+    short_description: 'Short Description',
+    long_description: 'Long Description',
+    admin_remarks: 'Admin remarks',
+    implicational_condition: 'Implicational Condition(s)',
+    description_of_the_implicational_condition: 'Explanation of the Implicational Condition(s)',
+    needs_work: 'Needs work',
+};
+
+const PARAMETER_FIELDS = Object.keys(PARAMETER_FIELD_LABELS);
+
+const toParameterFormValues = (data) => {
+    const values = { ...data };
+    delete values.questions;
+    delete values.change_logs;
+    return values;
+};
 
 // confronto delle sezioni "da completare" che non dipende dall'ordine
 const sectionsKey = (sections) => [...(sections || [])].sort().join(',');
@@ -93,7 +119,11 @@ export default function ParameterForm() {
         setFormData,
         fields: PARAMETER_DRAFT_FIELDS,
         baseline: initialData,
-        onStaleDraft: () => setStaleDialog(staleEditDialog('parameter', reloadForm)),
+        onStaleDraft: (draftFields) => setStaleDialog(staleEditDialog({
+            subject: 'parameter',
+            changes: changedLabels(initialData, { ...initialData, ...draftFields }, PARAMETER_FIELD_LABELS),
+            onDiscard: () => reloadForm(),
+        })),
         enabled: draftReady,
     });
 
@@ -115,11 +145,11 @@ export default function ParameterForm() {
                         api.get(`/api/admin/parameters/${id}`),
                         api.get(`/api/admin/parameters/${id}/usage`)
                     ]);
-                    const { questions: fetchedQuestions, change_logs: fetchedLogs, ...paramData } = paramRes.data;
+                    const paramData = toParameterFormValues(paramRes.data);
                     setFormData(paramData);
                     setInitialData(paramData);
-                    setQuestions(fetchedQuestions || []);
-                    setChangeLogs(fetchedLogs || []);
+                    setQuestions(paramRes.data.questions || []);
+                    setChangeLogs(paramRes.data.change_logs || []);
                     setUsage(usageRes.data || []);
                 }
             } catch {
@@ -215,27 +245,54 @@ export default function ParameterForm() {
         setIsSaving(true);
         try {
             const finalNote = isTestEdit ? `Test edit. ${changeNote}` : changeNote;
-            const payload = { ...formData, position: parseInt(formData.position, 10), change_note: finalNote };
+            const toPayload = (values) => ({ ...values, position: parseInt(values.position, 10), change_note: finalNote });
             if (isEditMode) {
-                await api.put(`/api/admin/parameters/${id}`, { ...payload, expected_fingerprint: initialData?.fingerprint });
+                const result = await saveWithMerge({
+                    values: formData,
+                    base: initialData,
+                    fields: PARAMETER_FIELDS,
+                    save: (values, start) => api.put(`/api/admin/parameters/${id}`, { ...toPayload(values), expected_fingerprint: start?.fingerprint }),
+                    loadCurrent: async () => toParameterFormValues((await api.get(`/api/admin/parameters/${id}`)).data),
+                    applyMerge: (merged, current) => { setFormData(merged); setInitialData(current); },
+                });
+                if (!result.saved) {
+                    setIsSaving(false);
+                    setStaleDialog(staleEditDialog({
+                        subject: 'parameter',
+                        heading: mergeDialogHeading(result),
+                        changes: [...new Set(result.fields.map(field => PARAMETER_FIELD_LABELS[field]))],
+                        onDiscard: () => reloadForm(),
+                    }));
+                    return;
+                }
             } else {
-                await api.post('/api/admin/parameters', payload);
+                await api.post('/api/admin/parameters', toPayload(formData));
             }
             clearDraft();
             navigate('/admin/parameters');
         } catch (err) {
             setIsSaving(false);
             if (isStaleEditError(err)) {
-                setStaleDialog(staleEditDialog('parameter', reloadForm));
+                const currentId = err.response.data.detail.current_id;
+                setStaleDialog(staleEditDialog({
+                    subject: 'parameter',
+                    changes: changedLabels(initialData, formData, PARAMETER_FIELD_LABELS),
+                    onDiscard: () => reloadForm(currentId),
+                    keepLabel: 'Stay on page',
+                }));
                 return;
             }
             setError(err.response?.data?.detail || 'Error while saving.');
         }
     };
 
-    const reloadForm = () => {
+    const reloadForm = (currentId) => {
         clearDraft();
         setError('');
+        if (currentId && currentId !== id) {
+            navigate(`/admin/parameters/${currentId}/edit`);
+            return;
+        }
         setReloadKey(key => key + 1);
     };
 
@@ -356,7 +413,7 @@ export default function ParameterForm() {
     const [deactivateCandidate, setDeactivateCandidate] = useState(null);
     const [deleteCandidate, setDeleteCandidate] = useState(null);
 
-    const othersEditing = usePresence('parameter', id, isEditMode && !!id);
+    const presence = usePresence('parameter', id, isEditMode && !!id);
 
     const doToggleQuestionActive = async (questionId) => {
         try {
@@ -428,7 +485,7 @@ export default function ParameterForm() {
 
     return (
         <>
-        <div className="container form-layout" style={{maxWidth: '1200px', marginTop: 'var(--form-page-top, 2rem)'}}>
+        <div {...presence.rootProps} className="container form-layout" style={{maxWidth: '1200px', marginTop: 'var(--form-page-top, 2rem)'}}>
 
             {showDeactivateModal && (
                 <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000 }}>
@@ -459,7 +516,7 @@ export default function ParameterForm() {
                         marginBottom: 'var(--form-card-header-mb, 1.5rem)',
                         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                         gap: '1rem', flexWrap: 'wrap',
-                        ...(othersEditing > 0 ? {
+                        ...(presence.others > 0 ? {
                             position: 'sticky',
                             top: 'var(--topbar-height)',
                             zIndex: 5,
@@ -472,15 +529,7 @@ export default function ParameterForm() {
                     }}>
                         <h2 style={{margin: 0}}>{isEditMode ? `Edit Parameter: ${id}` : 'Add New Parameter'}</h2>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-                            {othersEditing > 0 && (
-                                <span
-                                    title="Another user is editing this parameter right now. The last save wins, so coordinate to avoid overwriting each other."
-                                    className="status warn" style={{ fontSize: '0.76rem', whiteSpace: 'nowrap' }}
-                                >
-                                    <span className="presence-dot" aria-hidden="true" />
-                                    {othersEditing > 1 ? `${othersEditing} others editing` : 'Another user editing'}
-                                </span>
-                            )}
+                            <PresencePill people={presence.people} title="Also editing this parameter right now. The yellow dot shows which field. If you both change the same field, one of you will be asked which version to keep." />
                             <DraftIndicator lastSavedAt={lastSavedAt} />
                             {isEditMode && (
                                 <button
@@ -500,12 +549,12 @@ export default function ParameterForm() {
                     <form onSubmit={handleSubmit}>
                         <div className="grid grid-2" style={{gap: 'var(--form-grid-gap, 1rem)', marginBottom: 'var(--form-field-mb, 1rem)'}}>
                             <div>
-                                <label style={{fontWeight: 'bold'}}>Parameter ID</label>
+                                <label style={{fontWeight: 'bold'}}>Parameter ID<PresenceDot presence={presence.at('id')} /></label>
                                 <input type="text" name="id" value={formData.id} onChange={handleIdChange} required maxLength={10} style={{width: '100%', padding: 'var(--form-input-pad, 0.5rem)', borderColor: idWarning ? 'var(--brand)' : 'inherit'}} />
                                 {idWarning && <p style={{color: 'var(--brand)', fontSize: '0.85rem', marginTop: '0.4rem', fontWeight: 'bold'}}>{idWarning}</p>}
                             </div>
                             <div>
-                                <label style={{fontWeight: 'bold'}}>Position</label>
+                                <label style={{fontWeight: 'bold'}}>Position<PresenceDot presence={presence.at('position')} /></label>
                                 <input type="number" name="position" value={formData.position} onChange={handleChange} required style={{width: '100%', padding: 'var(--form-input-pad, 0.5rem)'}} />
                             </div>
                         </div>
@@ -517,7 +566,7 @@ export default function ParameterForm() {
                         )}
 
                         <div style={{marginBottom: 'var(--form-field-mb, 1rem)'}}>
-                            <label style={{fontWeight: 'bold'}}>Name</label>
+                            <label style={{fontWeight: 'bold'}}>Name<PresenceDot presence={presence.at('name')} /></label>
                             <input type="text" name="name" value={formData.name} onChange={handleChange} required style={{width: '100%', padding: 'var(--form-input-pad, 0.5rem)'}} />
                         </div>
 
@@ -525,6 +574,7 @@ export default function ParameterForm() {
                             <LookupField
                                 label="Schema"
                                 name="schema"
+                                presence={presence.at('schema')}
                                 value={formData.schema}
                                 items={lookups.schemas}
                                 kind="schemas"
@@ -537,6 +587,7 @@ export default function ParameterForm() {
                             <LookupField
                                 label="Type"
                                 name="param_type"
+                                presence={presence.at('param_type')}
                                 value={formData.param_type}
                                 items={lookups.types}
                                 kind="types"
@@ -549,6 +600,7 @@ export default function ParameterForm() {
                             <LookupField
                                 label="Level"
                                 name="level_of_comparison"
+                                presence={presence.at('level_of_comparison')}
                                 value={formData.level_of_comparison}
                                 items={lookups.levels}
                                 kind="levels"
@@ -562,7 +614,7 @@ export default function ParameterForm() {
 
                         <div style={{marginBottom: 'var(--form-field-mb, 1rem)'}}>
                             <div style={sectionHeaderStyle}>
-                                <label style={{fontWeight: 'bold'}}>Short Description</label>
+                                <label style={{fontWeight: 'bold'}}>Short Description<PresenceDot presence={presence.at('short_description')} /></label>
                                 <NeedsWorkToggle checked={isFlagged('short_description')} onChange={() => toggleNeedsWork('short_description')} />
                             </div>
                             <textarea name="short_description" value={formData.short_description} onChange={handleChange} rows="2" style={{width: '100%', padding: 'var(--form-input-pad, 0.5rem)', ...flaggedStyle('short_description')}} />
@@ -570,14 +622,14 @@ export default function ParameterForm() {
 
                         <div style={{marginBottom: 'var(--form-field-mb, 1rem)'}}>
                             <div style={sectionHeaderStyle}>
-                                <label style={{fontWeight: 'bold'}}>Long Description</label>
+                                <label style={{fontWeight: 'bold'}}>Long Description<PresenceDot presence={presence.at('long_description')} /></label>
                                 <NeedsWorkToggle checked={isFlagged('long_description')} onChange={() => toggleNeedsWork('long_description')} />
                             </div>
                             <textarea name="long_description" value={formData.long_description || ''} onChange={handleChange} rows="4" style={{width: '100%', padding: 'var(--form-input-pad, 0.5rem)', ...flaggedStyle('long_description')}} placeholder="Extended description of the parameter (optional)" />
                         </div>
 
                         <div style={{marginBottom: 'var(--form-field-mb, 1rem)'}}>
-                            <label style={{fontWeight: 'bold'}}>Admin remarks</label>
+                            <label style={{fontWeight: 'bold'}}>Admin remarks<PresenceDot presence={presence.at('admin_remarks')} /></label>
                             <textarea name="admin_remarks" value={formData.admin_remarks || ''} onChange={handleChange} rows="3" style={{width: '100%', padding: 'var(--form-input-pad, 0.5rem)'}} placeholder="Internal admin notes about this parameter (not shown to users, not exported)" />
                             <p className="small muted" style={{ marginTop: '0.3rem', fontSize: '0.78rem' }}>
                                 Internal field for admins only — like the other fields, editing it requires a change note to save. Not included in the exported Excel files.
@@ -586,7 +638,7 @@ export default function ParameterForm() {
 
                         <div style={{marginBottom: 'var(--form-field-mb, 1rem)'}}>
                             <div style={sectionHeaderStyle}>
-                                <label style={{fontWeight: 'bold'}}>Implicational Condition(s)</label>
+                                <label style={{fontWeight: 'bold'}}>Implicational Condition(s)<PresenceDot presence={presence.at('implicational_condition')} /></label>
                                 <NeedsWorkToggle checked={isFlagged('implicational_condition')} onChange={() => toggleNeedsWork('implicational_condition')} />
                             </div>
                             <input
@@ -602,7 +654,7 @@ export default function ParameterForm() {
 
                         <div style={{marginBottom: 'var(--form-field-mb, 1rem)'}}>
                             <div style={sectionHeaderStyle}>
-                                <label style={{fontWeight: 'bold'}}>Explanation of the Implicational Condition(s)</label>
+                                <label style={{fontWeight: 'bold'}}>Explanation of the Implicational Condition(s)<PresenceDot presence={presence.at('description_of_the_implicational_condition')} /></label>
                                 <NeedsWorkToggle checked={isFlagged('description_of_the_implicational_condition')} onChange={() => toggleNeedsWork('description_of_the_implicational_condition')} />
                             </div>
                             <textarea name="description_of_the_implicational_condition" value={formData.description_of_the_implicational_condition || ''} onChange={handleChange} rows="3" style={{width: '100%', padding: 'var(--form-input-pad, 0.5rem)', ...flaggedStyle('description_of_the_implicational_condition')}} placeholder="Textual explanation (optional)" />
@@ -746,9 +798,9 @@ export default function ParameterForm() {
                 </div>
 
                 {isEditMode && (
-                    <div className="card" style={flaggedStyle('questions')}>
+                    <div className="card" data-presence-section="questions" style={flaggedStyle('questions')}>
                         <div style={sectionHeaderStyle}>
-                            <h3>Questions</h3>
+                            <h3>Questions<PresenceDot presence={presence.at('questions')} /></h3>
                             <NeedsWorkToggle
                                 checked={isFlagged('questions')}
                                 onChange={() => toggleNeedsWork('questions')}
@@ -934,13 +986,13 @@ export default function ParameterForm() {
 }
 
 function LookupField({
-    label, name, value, items, kind,
+    label, name, value, items, kind, presence,
     onChange, newInputValue, onNewInputChange, onAdd, onDelete,
 }) {
     const [manageOpen, setManageOpen] = useState(false);
     return (
         <div>
-            <label style={{ fontWeight: 'bold' }}>{label}</label>
+            <label style={{ fontWeight: 'bold' }}>{label}<PresenceDot presence={presence} /></label>
             <select name={name} value={value} onChange={onChange} style={{ width: '100%', padding: 'var(--form-input-pad, 0.5rem)', marginBottom: '0.5rem' }}>
                 <option value="">-- Select --</option>
                 {items.map(item => <option key={item.id} value={item.label}>{item.label}</option>)}

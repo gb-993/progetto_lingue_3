@@ -120,7 +120,7 @@ export function PublicTopBar() {
     const { user } = useAuth();
 
     return (
-        <header className="top-bar top-bar--public">
+        <header className="top-bar">
             <div className="top-bar-left">
                 <Link to="/" className="brand" title="Home">The PCM Hub</Link>
             </div>

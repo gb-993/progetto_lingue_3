@@ -9,8 +9,10 @@ import useUnsavedChangesGuard from '../../utils/useUnsavedChangesGuard';
 import DraftIndicator from '../../components/DraftIndicator';
 import CopyExamplesModal from './CopyExamplesModal';
 import usePresence from '../../utils/usePresence';
+import { PresenceDot, PresencePill } from '../../components/Presence';
 import ConfirmDialog from '../../components/ConfirmDialog';
-import { isStaleEditError, staleEditDialog } from '../../components/staleEditDialog';
+import { isStaleEditError, mergeDialogHeading, saveWithMerge, staleEditDialog } from '../../components/staleEditDialog';
+import { changedLabels } from '../../utils/changedFields';
 import { compareQuestions } from '../../utils/questionOrder';
 
 async function downloadBlob(request, fallbackName) {
@@ -27,6 +29,36 @@ async function downloadBlob(request, fallbackName) {
 }
 
 // is_stop_question escluso di proposito
+const QUESTION_FIELD_LABELS = {
+    parameter_id: 'Destination Parameter',
+    is_stop_question: 'Stop Question',
+    id: 'Question ID',
+    text: 'Question Text',
+    instruction: 'General Instructions',
+    instruction_yes: 'Instruction for YES',
+    instruction_no: 'Instruction for NO',
+    example_yes: 'Example for YES',
+    help_info: 'Help info',
+    allowed_motivations: 'Allowed Motivations',
+    is_active: 'Active Question',
+};
+
+const QUESTION_FIELDS = Object.keys(QUESTION_FIELD_LABELS);
+
+const toQuestionFormValues = (data) => ({
+    id: data.id || '',
+    parameter_id: data.parameter_id || '',
+    text: data.text || '',
+    instruction: data.instruction || '',
+    instruction_yes: data.instruction_yes || '',
+    instruction_no: data.instruction_no || '',
+    example_yes: data.example_yes || '',
+    help_info: data.help_info || '',
+    is_stop_question: data.is_stop_question ?? false,
+    is_active: data.is_active ?? true,
+    allowed_motivations: data.allowed_motivations || [],
+});
+
 const QUESTION_DRAFT_FIELDS = [
     'text', 'instruction', 'instruction_yes', 'instruction_no',
     'example_yes', 'help_info',
@@ -140,7 +172,11 @@ export default function QuestionForm({ mode = 'page' }) {
         setFormData,
         fields: QUESTION_DRAFT_FIELDS,
         baseline: initialData,
-        onStaleDraft: () => setStaleDialog(staleEditDialog('question', reloadForm)),
+        onStaleDraft: (draftFields) => setStaleDialog(staleEditDialog({
+            subject: 'question',
+            changes: changedLabels(initialData, { ...initialData, ...draftFields }, QUESTION_FIELD_LABELS),
+            onDiscard: () => reloadForm(),
+        })),
         enabled: draftReady,
     });
 
@@ -151,7 +187,7 @@ export default function QuestionForm({ mode = 'page' }) {
     const [copyExamplesOpen, setCopyExamplesOpen] = useState(false);
     const [copyFromWipe, setCopyFromWipe] = useState(false);
 
-    const othersEditing = usePresence('question', id, isEditMode && !!id);
+    const presence = usePresence('question', id, isEditMode && !!id);
 
     useEffect(() => {
         const fetchData = async () => {
@@ -168,19 +204,7 @@ export default function QuestionForm({ mode = 'page' }) {
 
                 if (isEditMode) {
                     const questionRes = await api.get(`/api/admin/questions/${id}`);
-                    const loadedQuestion = {
-                        id: questionRes.data.id || '',
-                        parameter_id: questionRes.data.parameter_id || '',
-                        text: questionRes.data.text || '',
-                        instruction: questionRes.data.instruction || '',
-                        instruction_yes: questionRes.data.instruction_yes || '',
-                        instruction_no: questionRes.data.instruction_no || '',
-                        example_yes: questionRes.data.example_yes || '',
-                        help_info: questionRes.data.help_info || '',
-                        is_stop_question: questionRes.data.is_stop_question ?? false,
-                        is_active: questionRes.data.is_active ?? true,
-                        allowed_motivations: questionRes.data.allowed_motivations || []
-                    };
+                    const loadedQuestion = toQuestionFormValues(questionRes.data);
 
                     setFormData(loadedQuestion);
                     setInitialData({ ...loadedQuestion, fingerprint: questionRes.data.fingerprint });
@@ -495,30 +519,59 @@ export default function QuestionForm({ mode = 'page' }) {
         setIsLoading(true);
 
         try {
-            const payload = {
-                ...formData,
-                instruction: formData.instruction?.trim() || null,
-                instruction_yes: formData.instruction_yes?.trim() || null,
-                instruction_no: formData.instruction_no?.trim() || null,
-                example_yes: formData.example_yes?.trim() || null,
-                help_info: formData.help_info?.trim() || null,
+            const toPayload = (values) => ({
+                ...values,
+                instruction: values.instruction?.trim() || null,
+                instruction_yes: values.instruction_yes?.trim() || null,
+                instruction_no: values.instruction_no?.trim() || null,
+                example_yes: values.example_yes?.trim() || null,
+                help_info: values.help_info?.trim() || null,
                 change_note: isTestEdit
                     ? `${isEditMode ? 'Test edit' : 'Test new question'}. ${changeNote}`
                     : changeNote,
                 wipe_data: wipeData,
                 copy_data_from: !isEditMode ? copyDataFrom : null,
-            };
+            });
 
+            let savedValues = formData;
             if (isEditMode) {
-                await api.put(`/api/admin/questions/${id}`, { ...payload, expected_fingerprint: initialData?.fingerprint });
+                const result = await saveWithMerge({
+                    values: formData,
+                    base: initialData,
+                    fields: QUESTION_FIELDS,
+                    save: (values, start) => {
+                        savedValues = values;
+                        return api.put(`/api/admin/questions/${id}`, { ...toPayload(values), expected_fingerprint: start?.fingerprint });
+                    },
+                    loadCurrent: async () => {
+                        const res = await api.get(`/api/admin/questions/${id}`);
+                        return { ...toQuestionFormValues(res.data), fingerprint: res.data.fingerprint };
+                    },
+                    applyMerge: (merged, current) => { setFormData(merged); setInitialData(current); },
+                });
+                if (!result.saved) {
+                    setStaleDialog(staleEditDialog({
+                        subject: 'question',
+                        heading: mergeDialogHeading(result),
+                        changes: result.fields.map(field => QUESTION_FIELD_LABELS[field]),
+                        onDiscard: () => reloadForm(),
+                    }));
+                    return;
+                }
             } else {
-                await api.post('/api/admin/questions', payload);
+                await api.post('/api/admin/questions', toPayload(formData));
             }
             clearDraft();
-            navigate(`/admin/parameters/${formData.parameter_id}/edit`);
+            navigate(`/admin/parameters/${savedValues.parameter_id}/edit`);
         } catch (err) {
             if (isStaleEditError(err)) {
-                setStaleDialog(staleEditDialog('question', reloadForm));
+                const currentId = err.response.data.detail.current_id;
+                setStaleDialog(staleEditDialog({
+                    subject: 'question',
+                    changes: changedLabels(initialData, formData, QUESTION_FIELD_LABELS),
+                    onDiscard: () => reloadForm(currentId),
+                    keepLabel: 'Stay on page',
+                }));
                 return;
             }
             setError(getApiErrorMessage(err, 'Error while saving.'));
@@ -527,9 +580,15 @@ export default function QuestionForm({ mode = 'page' }) {
         }
     };
 
-    const reloadForm = () => {
+    const reloadForm = (currentId) => {
         clearDraft();
         setError('');
+        if (currentId && currentId !== id) {
+            navigate(isDrawerMode
+                ? `/admin/parameters/${drawerParentParamId}/edit/questions/${currentId}/edit`
+                : `/admin/questions/${currentId}/edit`);
+            return;
+        }
         setReloadKey(key => key + 1);
     };
 
@@ -603,13 +662,13 @@ export default function QuestionForm({ mode = 'page' }) {
         : (paramFromUrl ? `/admin/parameters/${paramFromUrl}/edit` : '/admin/questions');
 
     return (
-        <div className="container" style={{ maxWidth: '760px', marginTop: isDrawerMode ? 0 : 'var(--form-page-top, 2rem)', position: 'relative' }}>
+        <div {...presence.rootProps} className="container" style={{ maxWidth: '760px', marginTop: isDrawerMode ? 0 : 'var(--form-page-top, 2rem)', position: 'relative' }}>
             <div className="card">
                 <header style={{
                     marginBottom: 'var(--form-card-header-mb, 1.5rem)',
                     display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                     gap: '1rem', flexWrap: 'wrap',
-                    ...(othersEditing > 0 && !isDrawerMode ? {
+                    ...(presence.others > 0 && !isDrawerMode ? {
                         position: 'sticky',
                         top: 'var(--topbar-height)',
                         zIndex: 5,
@@ -622,15 +681,7 @@ export default function QuestionForm({ mode = 'page' }) {
                 }}>
                     <h2 style={{ margin: 0 }}>{isEditMode ? `Edit Question: ${id}` : 'Add New Question'}</h2>
                     <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
-                        {othersEditing > 0 && (
-                            <span
-                                title="Another user is editing this question right now. The last save wins, so coordinate to avoid overwriting each other."
-                                className="status warn" style={{ fontSize: '0.76rem', whiteSpace: 'nowrap' }}
-                            >
-                                <span className="presence-dot" aria-hidden="true" />
-                                {othersEditing > 1 ? `${othersEditing} others editing` : 'Another user editing'}
-                            </span>
-                        )}
+                        <PresencePill people={presence.people} title="Also editing this question right now. The yellow dot shows which field. If you both change the same field, one of you will be asked which version to keep." />
                         <DraftIndicator lastSavedAt={lastSavedAt} />
                     </div>
                 </header>
@@ -710,7 +761,7 @@ export default function QuestionForm({ mode = 'page' }) {
 
                     <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto minmax(0, 1fr)', gap: 'var(--form-grid-gap, 1rem)', alignItems: 'end' }}>
                         <div>
-                            <label style={{ display: 'block', fontWeight: 'bold', marginBottom: '0.3rem' }}>Destination Parameter</label>
+                            <label style={{ display: 'block', fontWeight: 'bold', marginBottom: '0.3rem' }}>Destination Parameter<PresenceDot presence={presence.at('parameter_id')} /></label>
                             <select name="parameter_id" value={formData.parameter_id} onChange={handleChange} required disabled={isEditMode} style={{ width: '100%', padding: 'var(--form-input-pad, 0.6rem)', backgroundColor: isEditMode ? 'var(--surface-2)' : 'var(--surface)', color: 'var(--text)' }}>
                                 <option value="">Select parameter...</option>
                                 {parameters.map((parameter) => <option key={parameter.id} value={parameter.id}>{parameter.id} - {parameter.name}</option>)}
@@ -718,10 +769,10 @@ export default function QuestionForm({ mode = 'page' }) {
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', paddingBottom: '0.6rem', whiteSpace: 'nowrap' }}>
                             <input type="checkbox" id="is_stop_question" name="is_stop_question" checked={formData.is_stop_question} onChange={handleChange} />
-                            <label htmlFor="is_stop_question" style={{ fontWeight: 'bold' }}>Stop Question</label>
+                            <label htmlFor="is_stop_question" style={{ fontWeight: 'bold' }}>Stop Question<PresenceDot presence={presence.at('is_stop_question')} /></label>
                         </div>
                         <div>
-                            <label style={{ display: 'block', fontWeight: 'bold', marginBottom: '0.3rem' }}>Question ID</label>
+                            <label style={{ display: 'block', fontWeight: 'bold', marginBottom: '0.3rem' }}>Question ID<PresenceDot presence={presence.at('id')} /></label>
                             <input type="text" name="id" value={formData.id} onChange={handleChange} required maxLength={40} style={{ width: '100%', padding: 'var(--form-input-pad, 0.6rem)' }} />
                         </div>
                     </div>
@@ -731,7 +782,7 @@ export default function QuestionForm({ mode = 'page' }) {
                         </div>
                     )}
                     <div>
-                        <label style={{ display: 'block', fontWeight: 'bold', marginBottom: '0.3rem' }}>Question Text</label>
+                        <label style={{ display: 'block', fontWeight: 'bold', marginBottom: '0.3rem' }}>Question Text<PresenceDot presence={presence.at('text')} /></label>
                         <textarea name="text" value={formData.text} onChange={handleChange} required rows="3" style={{ width: '100%', padding: 'var(--form-input-pad, 0.6rem)' }} />
                     </div>
 
@@ -739,35 +790,36 @@ export default function QuestionForm({ mode = 'page' }) {
                         <h4 style={{marginTop: 0, marginBottom: 'var(--form-field-mb, 1rem)'}}>Instructions</h4>
 
                         <div style={{ marginBottom: 'var(--form-field-mb, 1rem)' }}>
-                            <label style={{ display: 'block', fontWeight: 'bold', marginBottom: '0.3rem' }}>General Instructions (optional)</label>
+                            <label style={{ display: 'block', fontWeight: 'bold', marginBottom: '0.3rem' }}>General Instructions (optional)<PresenceDot presence={presence.at('instruction')} /></label>
                             <textarea name="instruction" value={formData.instruction} onChange={handleChange} rows="2" style={{ width: '100%', padding: 'var(--form-input-pad, 0.6rem)' }} placeholder="Shown to users regardless of their answer..." />
                         </div>
 
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 'var(--form-grid-gap, 1rem)' }}>
                             <div>
-                                <label style={{ display: 'block', fontWeight: 'bold', marginBottom: '0.3rem', color: 'var(--ok)' }}>Instruction for YES</label>
+                                <label style={{ display: 'block', fontWeight: 'bold', marginBottom: '0.3rem', color: 'var(--ok)' }}>Instruction for YES<PresenceDot presence={presence.at('instruction_yes')} /></label>
                                 <textarea name="instruction_yes" value={formData.instruction_yes} onChange={handleChange} rows="3" style={{ width: '100%', padding: 'var(--form-input-pad, 0.6rem)', borderLeft: '4px solid var(--ok)' }} placeholder="Specific instruction if the user answers YES..." />
                             </div>
                             <div>
-                                <label style={{ display: 'block', fontWeight: 'bold', marginBottom: '0.3rem', color: 'var(--brand)' }}>Instruction for NO</label>
+                                <label style={{ display: 'block', fontWeight: 'bold', marginBottom: '0.3rem', color: 'var(--brand)' }}>Instruction for NO<PresenceDot presence={presence.at('instruction_no')} /></label>
                                 <textarea name="instruction_no" value={formData.instruction_no} onChange={handleChange} rows="3" style={{ width: '100%', padding: 'var(--form-input-pad, 0.6rem)', borderLeft: '4px solid var(--brand)' }} placeholder="Specific instruction if the user answers NO..." />
                             </div>
                         </div>
 
                         <div style={{ marginTop: 'var(--form-field-mb, 1rem)' }}>
-                            <label style={{ display: 'block', fontWeight: 'bold', marginBottom: '0.3rem' }}>Example for YES (illustrative)</label>
+                            <label style={{ display: 'block', fontWeight: 'bold', marginBottom: '0.3rem' }}>Example for YES (illustrative)<PresenceDot presence={presence.at('example_yes')} /></label>
                             <textarea name="example_yes" value={formData.example_yes} onChange={handleChange} rows="3" style={{ width: '100%', padding: 'var(--form-input-pad, 0.6rem)' }} placeholder="Example shown when discussing a YES case..." />
                         </div>
 
                         <div style={{ marginTop: 'var(--form-field-mb, 1rem)' }}>
-                            <label style={{ display: 'block', fontWeight: 'bold', marginBottom: '0.3rem' }}>Help info (More info expandable)</label>
+                            <label style={{ display: 'block', fontWeight: 'bold', marginBottom: '0.3rem' }}>Help info (More info expandable)<PresenceDot presence={presence.at('help_info')} /></label>
                             <textarea name="help_info" value={formData.help_info} onChange={handleChange} rows="3" style={{ width: '100%', padding: 'var(--form-input-pad, 0.6rem)' }} placeholder="Additional info shown in the More info expander on the compilation page..." />
                         </div>
                     </div>
 
-                    <div style={{ background: 'var(--surface-2)', padding: 'var(--form-box-pad, 1rem)', borderRadius: '8px', border: '1px solid var(--border)' }}>
+                    <div data-presence-section="motivations" style={{ background: 'var(--surface-2)', padding: 'var(--form-box-pad, 1rem)', borderRadius: '8px', border: '1px solid var(--border)' }}>
                         <label style={{ display: 'block', fontWeight: 'bold', marginBottom: '0.5rem' }}>
                             Allowed Motivations (for NO answers)
+                            <PresenceDot presence={presence.at('motivations')} />
                         </label>
                         <p className="small muted" style={{ marginBottom: '0.8rem' }}>
                             Select existing motivations, type a new code to create one on the fly, or use <em>+ Create new motivation…</em> at the bottom of the dropdown. Manage the global dictionary in the Motivations menu.
@@ -791,7 +843,7 @@ export default function QuestionForm({ mode = 'page' }) {
                     <div style={{ display: 'flex', alignItems: 'center', gap: '2rem' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                             <input type="checkbox" id="is_active" name="is_active" checked={formData.is_active} onChange={handleChange} />
-                            <label htmlFor="is_active" style={{ fontWeight: 'bold' }}>Active Question</label>
+                            <label htmlFor="is_active" style={{ fontWeight: 'bold' }}>Active Question<PresenceDot presence={presence.at('is_active')} /></label>
                         </div>
                     </div>
 

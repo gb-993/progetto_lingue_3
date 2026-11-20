@@ -16,7 +16,7 @@ from services.condition_rules import ConditionError, check_condition, parameters
 from services.logic_parser import rename_param_in_expression
 from services.recompute import recompute_parameter_for_all_languages
 from services.versioning import record_version
-from services.edit_conflicts import ensure_not_stale, fingerprint, form_values
+from services.edit_conflicts import ensure_not_stale, fingerprint, form_values, load_for_edit
 from services.pdf_export import build_parameter_pdf, build_all_parameters_pdf, build_parameter_changelog_pdf
 from services.excel_export import build_parameter_data_matrix_workbook
 from services.param_state import compute_colors, example_has_text_sql, modified_question_ids
@@ -259,9 +259,7 @@ def reorder_parameters(
 
 @router.put("/{id}")
 def update_admin_parameter(id: str, item: ParameterUpdate, background_tasks: BackgroundTasks, db: Session = Depends(get_db), current_user: models.User = Depends(require_admin)):
-    db_item = db.query(models.ParameterDef).with_for_update().filter(models.ParameterDef.id == id).first()
-    if not db_item:
-        raise HTTPException(status_code=404, detail="Parameter not found")
+    db_item = load_for_edit(db, models.ParameterDef, models.ParameterAlias, "parameter_id", id, "Parameter not found")
     ensure_not_stale(_parameter_form_values(db_item), item)
 
     try:

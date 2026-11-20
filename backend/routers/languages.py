@@ -12,7 +12,7 @@ import models
 from services.permissions import ensure_can_access_language
 from dependencies import get_db, require_admin, get_current_user
 from services.versioning import record_version
-from services.edit_conflicts import ensure_not_stale, fingerprint, form_values
+from services.edit_conflicts import ensure_not_stale, fingerprint, form_values, load_for_edit
 from services.param_state import active_param_questions, compute_language_completion
 
 ID_MAX_LEN = 10  # lunghezza di Language.id
@@ -232,9 +232,7 @@ def create_admin_language(item: LanguageBase, db: Session = Depends(get_db), cur
 
 @router.put("/admin/languages/{id}")
 def update_admin_language(id: str, item: LanguageUpdate, db: Session = Depends(get_db), current_user: models.User = Depends(require_admin)):
-    db_item = db.query(models.Language).with_for_update().filter(models.Language.id == id).first()
-    if not db_item:
-        raise HTTPException(status_code=404, detail="Language not found")
+    db_item = load_for_edit(db, models.Language, models.LanguageAlias, "language_id", id, "Language not found")
     ensure_not_stale(form_values(db_item, LanguageBase), item)
 
     validate_coordinates(item.latitude, item.longitude)
