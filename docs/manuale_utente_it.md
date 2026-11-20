@@ -171,8 +171,9 @@ Mostra **le lingue che ti sono state assegnate**. Per ogni lingua:
 
 - ID e nome completo (es. `ITA — Italian`);
 - **stato** (`Pending`, `Waiting`, `Approved`, `Rejected`);
-- **barra di progresso** (numero di risposte date / totale domande, percentuale);
-- pulsante **Fill in** (o **View rejection and reopen** se la lingua è stata rifiutata) che ti porta alla pagina di compilazione.
+- **barra di progresso** (parametri completati / totale; la percentuale compare passando il mouse sulla barra).
+
+Clicca sulla riga per aprire la pagina di compilazione.
 
 Se la lingua è in `Rejected`, sotto vedi anche la **nota dell'admin** che spiega perché è stata respinta.
 

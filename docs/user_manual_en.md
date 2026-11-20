@@ -171,8 +171,9 @@ Shows **the languages assigned to you**. For each language:
 
 - ID and full name (e.g. `ITA — Italian`);
 - **status** (`Pending`, `Waiting`, `Approved`, `Rejected`);
-- **progress bar** (number of answers given / total questions, percentage);
-- **Fill in** button (or **View rejection and reopen** if the language was rejected) leading to the compilation page.
+- **progress bar** (completed parameters / total; hover over the bar to see the percentage).
+
+Click the row to open the compilation page.
 
 If the language is `Rejected`, below you'll also see the **admin's note** explaining why it was rejected.
 

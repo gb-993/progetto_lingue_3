@@ -353,48 +353,44 @@ function UserDashboard() {
     const { languages, parameters = [] } = data;
 
     return (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-8)' }}>
+        <div className="assignment-page">
             {(languages.length > 0 || parameters.length === 0) && (
-                <section className="card dashboard-section">
-                    <h3 style={{ marginTop: 0 }}>Your assigned languages ({languages.length})</h3>
+                <section className="assignment-section">
+                    <h3>Your assigned languages ({languages.length})</h3>
                     {languages.length === 0 ? (
                         <p className="muted">No languages assigned. Contact an admin if you think this is an error.</p>
                     ) : (
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                            {languages.map(l => (
-                                <AssignmentRow
-                                    key={l.id}
-                                    id={l.id}
-                                    name={l.name_full}
-                                    badge={<StatusBadge status={l.status} />}
-                                    to={`/languages/${l.id}/data`}
-                                    progressLabel={`Progress: ${l.complete_params}/${l.total_params} parameters`}
-                                    progressPct={l.progress_pct}
-                                    completion={l.completion}
-                                    forced={l.completion_forced}
-                                    note={l.status === 'draft' ? l.rejection_note : null}
-                                />
-                            ))}
-                        </div>
+                        languages.map(l => (
+                            <AssignmentRow
+                                key={l.id}
+                                id={l.id}
+                                name={l.name_full}
+                                badge={<StatusBadge status={l.status} />}
+                                to={`/languages/${l.id}/data`}
+                                progressLabel={`${l.complete_params}/${l.total_params} parameters`}
+                                progressPct={l.progress_pct}
+                                completion={l.completion}
+                                forced={l.completion_forced}
+                                note={l.status === 'draft' ? l.rejection_note : null}
+                            />
+                        ))
                     )}
                 </section>
             )}
             {parameters.length > 0 && (
-                <section className="card dashboard-section">
-                    <h3 style={{ marginTop: 0 }}>Your assigned parameters ({parameters.length})</h3>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                        {parameters.map(p => (
-                            <AssignmentRow
-                                key={p.id}
-                                id={p.id}
-                                name={p.name}
-                                to={`/parameters/${p.id}/data`}
-                                progressLabel={`Progress: ${p.complete_languages}/${p.total_languages} languages`}
-                                progressPct={p.progress_pct}
-                                completion={p.completion}
-                            />
-                        ))}
-                    </div>
+                <section className="assignment-section">
+                    <h3>Your assigned parameters ({parameters.length})</h3>
+                    {parameters.map(p => (
+                        <AssignmentRow
+                            key={p.id}
+                            id={p.id}
+                            name={p.name}
+                            to={`/parameters/${p.id}/data`}
+                            progressLabel={`${p.complete_languages}/${p.total_languages} languages`}
+                            progressPct={p.progress_pct}
+                            completion={p.completion}
+                        />
+                    ))}
                 </section>
             )}
         </div>
@@ -403,38 +399,26 @@ function UserDashboard() {
 
 function AssignmentRow({ id, name, badge, to, progressLabel, progressPct, completion, forced = false, note }) {
     return (
-        <div style={{
-            background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '8px',
-            padding: '1rem', display: 'flex', flexDirection: 'column', gap: '0.5rem',
-            color: 'var(--text)',
-        }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
-                <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
-                    <span style={{ fontWeight: 'bold' }}>{id}</span>
-                    <span>{name}</span>
-                    {badge}
-                </div>
-                <Link to={to} className="btn btn--primary btn--small">
-                    Fill in
-                </Link>
+        <Link to={to} className="assignment-row">
+            <div className="assignment-row__main">
+                <strong>{id}</strong>
+                <span>{name}</span>
+                {badge}
             </div>
-            <div title={`${completionMeta(completion).label}${forced ? ' (forced by a super-admin)' : ''}`}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '0.2rem' }}>
-                    <span>{progressLabel}</span>
-                    <span>{progressPct}%</span>
-                </div>
-                <div style={{ height: '8px', background: 'var(--surface-2)', borderRadius: '4px', overflow: 'hidden' }}>
-                    <div style={{
-                        width: `${progressPct}%`, height: '100%',
-                        background: completionMeta(completion).color
-                    }}/>
+            <div
+                className="assignment-row__progress"
+                title={`${progressPct}% · ${completionMeta(completion).label}${forced ? ' (forced by a super-admin)' : ''}`}
+            >
+                <span>{progressLabel}</span>
+                <div className="assignment-row__bar">
+                    <div style={{ width: `${progressPct}%`, background: completionMeta(completion).color }} />
                 </div>
             </div>
             {note && (
-                <div className="lang-rejection-note">
+                <div className="lang-rejection-note assignment-row__note">
                     <strong>Admin feedback:</strong> {note}
                 </div>
             )}
-        </div>
+        </Link>
     );
 }

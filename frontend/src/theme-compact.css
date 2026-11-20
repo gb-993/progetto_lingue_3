@@ -245,9 +245,6 @@
 :root[data-density="compact"] .dashboard-columns {
   gap: var(--sp-4);
 }
-:root[data-density="compact"] .dashboard-section {
-  gap: var(--sp-4);
-}
 :root[data-density="compact"] .stats-grid,
 :root[data-density="compact"] .dashboard-links-grid {
   gap: var(--sp-3);

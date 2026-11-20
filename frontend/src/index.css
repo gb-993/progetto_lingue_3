@@ -638,10 +638,67 @@ a:hover{text-decoration:underline}
   gap: 1.5rem;
   align-items: start;
 }
-.dashboard-section{
+.assignment-page{
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: var(--sp-8);
+  width: 100%;
+  max-width: 40rem;
+  margin: 0 auto;
+}
+.assignment-section{
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.assignment-section h3{
+  margin: 0 0 var(--sp-1);
+}
+.assignment-row{
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  text-decoration: none;
+}
+.assignment-row:hover{
+  border-color: var(--brand);
+  text-decoration: none;
+}
+.assignment-row__main{
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--text);
+}
+.assignment-row__progress{
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  font-size: .8rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+.assignment-row__progress > span{
+  min-width: 8rem;
+  white-space: nowrap;
+}
+.assignment-row__bar{
+  flex: 1;
+  height: 8px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--surface-2);
+}
+.assignment-row__bar > div{
+  height: 100%;
+}
+.assignment-row__note{
+  margin-top: 0;
 }
 
 @media (max-width: 768px){
