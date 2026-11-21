@@ -658,7 +658,7 @@ export default function LanguageList() {
                 <table className="table table--vcenter">
                     <thead>
                         <tr>
-                            <th style={{ width: '56px', textAlign: 'center' }} title="Checked = included in map, distances and exports">
+                            <th style={{ width: '56px' }} title="Checked = included in map, distances and exports">
                                 <span style={{ display: 'block', fontSize: '0.65rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.5px', color: 'var(--text-muted)' }}>
                                     Incl.
                                 </span>
@@ -676,7 +676,7 @@ export default function LanguageList() {
                             <th className="hide-mobile">Top family</th>
                             <th className="hide-mobile">Subfamily</th>
                             <th className="hide-mobile">Group</th>
-                            <th style={{ textAlign: 'right' }}>Actions</th>
+                            <th>Actions</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -687,7 +687,7 @@ export default function LanguageList() {
                         )}
                         {!loading && filteredLanguages.map(lang => (
                             <tr key={lang.id}>
-                                <td style={{ textAlign: 'center' }}>
+                                <td>
                                     <input
                                         type="checkbox"
                                         checked={!excludedIds.has(lang.id)}

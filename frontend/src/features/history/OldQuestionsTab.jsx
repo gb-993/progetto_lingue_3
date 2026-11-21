@@ -94,6 +94,7 @@ export default function OldQuestionsTab() {
                             <th>Parameter</th>
                             <th>Archived versions</th>
                             <th>Latest archive</th>
+                            <th>Actions</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -110,7 +111,7 @@ export default function OldQuestionsTab() {
                             return (
                                 <Fragment key={key}>
                                     <tr style={{ cursor: 'pointer' }} onClick={() => toggleExpanded(key)}>
-                                        <td style={{ textAlign: 'center', fontSize: '0.9rem' }}>{isOpen ? '▾' : '▸'}</td>
+                                        <td style={{ fontSize: '0.9rem' }}>{isOpen ? '▾' : '▸'}</td>
                                         <td style={{ fontWeight: 'bold' }}>{key}</td>
                                         <td>
                                             <code style={{ fontSize: '0.8rem' }}>{group.parameter_id}</code>
@@ -125,7 +126,7 @@ export default function OldQuestionsTab() {
                                                 {latest && <> by <em>{latest.archived_by}</em></>}
                                             </small>
                                         </td>
-
+                                        <td></td>
                                     </tr>
                                     {isOpen && group.versions.map((version) => (
                                         <tr key={version.id} style={{ background: 'var(--surface-2)' }}>

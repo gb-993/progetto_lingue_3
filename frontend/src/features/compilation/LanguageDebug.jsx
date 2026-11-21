@@ -156,26 +156,26 @@ export default function LanguageDebug() {
                             ))}</td>
                             <td
                                 className={row.warn_init ? 'conflict-cell' : undefined}
-                                style={{ textAlign: 'center', fontWeight: 'bold' }}
+                                style={{ fontWeight: 'bold' }}
                                 title={row.warn_init ? NOTICE_KINDS.conflict.legend : undefined}
                             >
                                 {row.initial || <span className="muted"> </span>}
                             </td>
-                            <td style={{ textAlign: 'center' }}>
+                            <td>
                                 {row.warn_init && <ConflictMark />}
                             </td>
                             <td>{row.cond ? <code>{row.cond}</code> : <span className="muted">—</span>}</td>
-                            <td style={{ textAlign: 'center' }}>
+                            <td>
                                 {row.cond_true === true && <TrueBadge />}
                                 {row.cond_true === false && <FalseBadge />}
                                 {row.cond_true === null && <span className="muted">—</span>}
                             </td>
-                            <td style={{ textAlign: 'center', fontWeight: 'bold' }}>
+                            <td style={{ fontWeight: 'bold' }}>
                                 {row.final === '?'
                                     ? <UncertainMark />
                                     : displayFinalValue(row.initial, row.final) || <span className="muted"> </span>}
                             </td>
-                            <td style={{ textAlign: 'center' }} title={row.warn_final ? 'Uncertain final value' : undefined}>
+                            <td title={row.warn_final ? 'Uncertain final value' : undefined}>
                                 {row.warn_final && <UncertainMark />}
                             </td>
                         </tr>
