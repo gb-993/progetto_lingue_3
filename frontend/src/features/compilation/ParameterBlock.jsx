@@ -35,8 +35,8 @@ const ANSWER_PART_LABELS = {
 };
 
 // JSON stabile per capire se ci sono modifiche
-const stableStringify = (value) => JSON.stringify(value, (key, val) => {
-    if (key === 'tempId') return undefined;
+const stableJson = (value, ignoredKeys) => JSON.stringify(value, (key, val) => {
+    if (ignoredKeys.includes(key)) return undefined;
     if (val && typeof val === 'object' && !Array.isArray(val)) {
         const sorted = {};
         Object.keys(val).sort().forEach(nestedKey => { sorted[nestedKey] = val[nestedKey]; });
@@ -44,18 +44,11 @@ const stableStringify = (value) => JSON.stringify(value, (key, val) => {
     }
     return val;
 });
+const stableStringify = (value) => stableJson(value, ['tempId']);
 
 const ANSWER_FIELDS = Object.keys(ANSWER_PART_LABELS);
 
-const contentOnly = (value) => JSON.stringify(value, (key, val) => {
-    if (key === 'tempId' || key === 'id') return undefined;
-    if (val && typeof val === 'object' && !Array.isArray(val)) {
-        const sorted = {};
-        Object.keys(val).sort().forEach(nestedKey => { sorted[nestedKey] = val[nestedKey]; });
-        return sorted;
-    }
-    return val;
-});
+const contentOnly = (value) => stableJson(value, ['tempId', 'id']);
 const sameContent = (a, b) => contentOnly(a) === contentOnly(b);
 
 const hasText = (example) => (example.textarea || '').trim() !== '';

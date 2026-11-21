@@ -4,3 +4,5 @@ import DOMPurify from 'dompurify';
 export function sanitizeHtml(html) {
     return DOMPurify.sanitize(html || '');
 }
+
+export const hasRealText = (html) => (html || '').replace(/<[^>]*>/g, '').replace(/&nbsp;/gi, ' ').trim().length > 0;

@@ -8,19 +8,7 @@ import { NoticeIcon } from '../../components/Notice';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import NoticeToast from '../../components/NoticeToast';
 import { RowActionsMenu, DropdownItem, MenuButton } from '../../components/ActionsMenu';
-
-async function downloadBlob(request, fallbackName) {
-    const res = await request;
-    const contentDisposition = res.headers['content-disposition'] || '';
-    const filenameMatch = contentDisposition.match(/filename="?([^";]+)"?/);
-    const filename = filenameMatch ? filenameMatch[1] : fallbackName;
-    const blob = new Blob([res.data]);
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url; link.download = filename;
-    document.body.appendChild(link); link.click(); link.remove();
-    URL.revokeObjectURL(url);
-}
+import { downloadBlob } from '../../utils/download';
 
 const INITIAL_FILTERS = {
     schema: '',

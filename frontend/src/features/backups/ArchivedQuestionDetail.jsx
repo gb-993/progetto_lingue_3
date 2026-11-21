@@ -1,17 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import api from '../../api';
-
-function downloadBlob(data, filename) {
-    const url = window.URL.createObjectURL(new Blob([data]));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    window.URL.revokeObjectURL(url);
-}
+import { saveResponse } from '../../utils/download';
 
 export default function ArchivedQuestionDetail() {
     const { id } = useParams();
@@ -38,10 +28,7 @@ export default function ArchivedQuestionDetail() {
     const handleDownloadXlsx = async () => {
         try {
             const res = await api.get(`/api/admin/archived-questions/${id}/xlsx`, { responseType: 'blob' });
-            const cd = res.headers['content-disposition'] || '';
-            const m = cd.match(/filename="?([^"]+)"?/);
-            const fname = m ? m[1] : `archived_question_${id}.xlsx`;
-            downloadBlob(res.data, fname);
+            saveResponse(res, `archived_question_${id}.xlsx`);
         } catch {
             alert('Could not download the archive.');
         }

@@ -1,10 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { sanitizeHtml } from '../utils/sanitizeHtml';
-
-function hasRealText(html) {
-    if (!html) return false;
-    return html.replace(/<[^>]*>/g, '').replace(/&nbsp;/gi, ' ').trim().length > 0;
-}
+import { sanitizeHtml, hasRealText } from '../utils/sanitizeHtml';
 
 export default function WhatsNewCarousel({ slides, onClose }) {
     const [index, setIndex] = useState(0);

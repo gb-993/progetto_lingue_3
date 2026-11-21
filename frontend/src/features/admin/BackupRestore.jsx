@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../api';
+import { saveResponse } from '../../utils/download';
+import useJobPolling from '../../utils/useJobPolling';
 
 // fasi del backend (backup_restore.py)
 const PHASE_ORDER = [
@@ -110,48 +112,21 @@ export default function BackupRestore() {
         }
     };
 
-    useEffect(() => {
-        if (!jobId) return;
-        let cancelled = false;
-        let intervalId;
-
-        const stopPolling = () => {
-            if (intervalId) {
-                clearInterval(intervalId);
-                intervalId = null;
+    useJobPolling(jobId ? `/api/admin/backup-restore/status/${jobId}` : null, {
+        onUpdate: setJobState,
+        onFinished: (state) => {
+            if (state.error) {
+                setError(state.error);
+            } else {
+                setReport(state.report);
             }
-        };
-
-        const poll = async () => {
-            try {
-                const res = await api.get(`/api/admin/backup-restore/status/${jobId}`);
-                if (cancelled) return;
-                setJobState(res.data);
-                if (res.data.finished) {
-                    stopPolling();
-                    if (res.data.error) {
-                        setError(res.data.error);
-                    } else {
-                        setReport(res.data.report);
-                    }
-                    setBusy(false);
-                }
-            } catch (err) {
-                if (cancelled) return;
-                stopPolling();
-                setError(err.response?.data?.detail || 'Error polling job status.');
-                setBusy(false);
-            }
-        };
-
-        poll();
-        intervalId = setInterval(poll, 1500);
-
-        return () => {
-            cancelled = true;
-            stopPolling();
-        };
-    }, [jobId]);
+            setBusy(false);
+        },
+        onError: (err) => {
+            setError(err.response?.data?.detail || 'Error polling job status.');
+            setBusy(false);
+        },
+    });
 
     useEffect(() => {
         if (!busy) return;
@@ -178,88 +153,46 @@ export default function BackupRestore() {
         }
     };
 
-    useEffect(() => {
-        if (!exportJob?.jobId) return;
-        const exportJobId = exportJob.jobId;
-        let cancelled = false;
-        let intervalId;
-        let pollFailuresInARow = 0;
+    const exportJobId = exportJob?.jobId;
+    const updateExportJob = (patch) =>
+        setExportJob(prev => prev?.jobId === exportJobId ? { ...prev, ...patch } : prev);
 
-        const stopPolling = () => {
-            if (intervalId) {
-                clearInterval(intervalId);
-                intervalId = null;
+    useJobPolling(exportJobId ? `/api/admin/export/full-backup/zip/status/${exportJobId}` : null, {
+        maxRetries: MAX_POLL_FAILURES_IN_A_ROW,
+        onUpdate: (state) => updateExportJob({ state, retrying: false }),
+        onRetry: () => updateExportJob({ retrying: true }),
+        onFinished: async (state, isCancelled) => {
+            if (state.error) {
+                updateExportJob({ error: state.error });
+                setExporting(false);
+                return;
             }
-        };
-
-        const downloadFile = async () => {
             try {
                 const res = await api.get(
                     `/api/admin/export/full-backup/zip/download/${exportJobId}`,
                     { responseType: 'blob' }
                 );
-                const contentDisposition = res.headers['content-disposition'] || '';
-                const filenameMatch = contentDisposition.match(/filename="?([^";]+)"?/);
-                const filename = filenameMatch ? filenameMatch[1] : 'PCM_full_backup.zip';
-                const blob = new Blob([res.data]);
-                const url = URL.createObjectURL(blob);
-                const link = document.createElement('a');
-                link.href = url; link.download = filename;
-                document.body.appendChild(link); link.click(); link.remove();
-                URL.revokeObjectURL(url);
+                saveResponse(res, 'PCM_full_backup.zip');
             } catch (err) {
                 alert(err.response?.data?.detail || 'Could not download the full backup file.');
             }
-        };
-
-        const poll = async () => {
-            try {
-                const res = await api.get(`/api/admin/export/full-backup/zip/status/${exportJobId}`);
-                if (cancelled) return;
-                pollFailuresInARow = 0;
-                setExportJob(prev => prev?.jobId === exportJobId ? { ...prev, state: res.data, retrying: false } : prev);
-                if (res.data.finished) {
-                    stopPolling();
-                    if (res.data.error) {
-                        setExportJob(prev => prev?.jobId === exportJobId ? { ...prev, error: res.data.error } : prev);
-                        setExporting(false);
-                    } else {
-                        await downloadFile();
-                        if (!cancelled) {
-                            setExporting(false);
-                            setExportJob(null);
-                        }
-                    }
-                }
-            } catch (err) {
-                if (cancelled) return;
-                const status = err.response?.status;
-                const serverUnreachable = !err.response || status >= 500;
-                pollFailuresInARow += 1;
-                if (serverUnreachable && pollFailuresInARow < MAX_POLL_FAILURES_IN_A_ROW) {
-                    setExportJob(prev => prev?.jobId === exportJobId ? { ...prev, retrying: true } : prev);
-                    return;
-                }
-                stopPolling();
-                let message = err.response?.data?.detail || 'Error polling export job.';
-                if (status === 404) {
-                    message = 'The server restarted while generating the backup. Please try again.';
-                } else if (serverUnreachable) {
-                    message = 'The server stopped responding while generating the backup. Please try again.';
-                }
-                setExportJob(prev => prev?.jobId === exportJobId ? { ...prev, retrying: false, error: message } : prev);
+            if (!isCancelled()) {
                 setExporting(false);
+                setExportJob(null);
             }
-        };
-
-        poll();
-        intervalId = setInterval(poll, 1500);
-
-        return () => {
-            cancelled = true;
-            stopPolling();
-        };
-    }, [exportJob?.jobId]);
+        },
+        onError: (err) => {
+            const status = err.response?.status;
+            let message = err.response?.data?.detail || 'Error polling export job.';
+            if (status === 404) {
+                message = 'The server restarted while generating the backup. Please try again.';
+            } else if (!err.response || status >= 500) {
+                message = 'The server stopped responding while generating the backup. Please try again.';
+            }
+            updateExportJob({ retrying: false, error: message });
+            setExporting(false);
+        },
+    });
 
     useEffect(() => {
         if (!exporting) return;

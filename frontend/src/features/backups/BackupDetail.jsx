@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import api from '../../api';
 import { formatBackendDate } from '../../utils/dateFormat';
 import { NoticeIcon } from '../../components/Notice';
+import { saveResponse } from '../../utils/download';
 
 const AccordionItem = ({ title, defaultOpen = false, children }) => {
     const [isOpen, setIsOpen] = useState(defaultOpen);
@@ -69,15 +70,7 @@ export default function BackupDetail() {
             const res = await api.get(`/api/admin/backups/submissions/${sub.id}/xlsx`, {
                 responseType: 'blob',
             });
-            const cd = res.headers['content-disposition'] || '';
-            const m = cd.match(/filename="?([^";]+)"?/);
-            const fname = m ? m[1] : `PCM_backup_${sub.language?.id || sub.id}.xlsx`;
-            const blob = new Blob([res.data]);
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url; a.download = fname;
-            document.body.appendChild(a); a.click(); a.remove();
-            URL.revokeObjectURL(url);
+            saveResponse(res, `PCM_backup_${sub.language?.id || sub.id}.xlsx`);
         } catch (err) {
             alert(err.response?.data?.detail || 'Could not download the backup xlsx.');
         }

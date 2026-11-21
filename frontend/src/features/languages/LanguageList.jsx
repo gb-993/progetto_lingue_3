@@ -3,11 +3,14 @@ import { Link, useNavigate } from 'react-router-dom';
 import api, { getApiErrorMessage } from '../../api';
 import { useAuth } from '../../context/AuthContext';
 import { searchMatches, compareText } from '../../utils/search';
+import { familyOptionsFor, groupOptionsFor, withFamilyFilter } from '../../utils/languageFamilyFilters';
 import usePersistentState from '../../utils/usePersistentState';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import NoticeToast from '../../components/NoticeToast';
 import { RowActionsMenu, DropdownItem, MenuButton } from '../../components/ActionsMenu';
 import LanguageMap from './LanguageMap';
+import { downloadBlob, saveBlob, saveResponse } from '../../utils/download';
+import useJobPolling from '../../utils/useJobPolling';
 
 // Asse B (review): senza colori
 const STATUS_BADGE = {
@@ -53,19 +56,6 @@ const INITIAL_FILTERS = {
     status: 'all',
     completion: 'all',
 };
-
-async function downloadBlob(request, fallbackName) {
-    const res = await request;
-    const contentDisposition = res.headers['content-disposition'] || '';
-    const filenameMatch = contentDisposition.match(/filename="?([^";]+)"?/);
-    const filename = filenameMatch ? filenameMatch[1] : fallbackName;
-    const blob = new Blob([res.data]);
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url; link.download = filename;
-    document.body.appendChild(link); link.click(); link.remove();
-    URL.revokeObjectURL(url);
-}
 
 export default function LanguageList() {
     const [languages, setLanguages] = useState([]);
@@ -187,37 +177,7 @@ export default function LanguageList() {
     };
 
     const handleMultiFilter = (name, value) => {
-        setFilters(prev => {
-            const next = { ...prev, [name]: value };
-            if (name === 'top_family') {
-                if (value.length > 0) {
-                    const allowedFamilies = new Set(
-                        languages
-                            .filter(lang => value.includes(lang.top_level_family))
-                            .map(lang => lang.family)
-                            .filter(Boolean)
-                    );
-                    next.family = prev.family.filter(family => allowedFamilies.has(family));
-                }
-            }
-            if (name === 'top_family' || name === 'family') {
-                const topFamilies = next.top_family;
-                const families = next.family;
-                if (topFamilies.length > 0 || families.length > 0) {
-                    const allowedGroups = new Set(
-                        languages
-                            .filter(lang =>
-                                (topFamilies.length === 0 || topFamilies.includes(lang.top_level_family)) &&
-                                (families.length === 0 || families.includes(lang.family))
-                            )
-                            .map(lang => lang.grp)
-                            .filter(Boolean)
-                    );
-                    next.grp = prev.grp.filter(group => allowedGroups.has(group));
-                }
-            }
-            return next;
-        });
+        setFilters(prev => withFamilyFilter(languages, prev, name, value, 'top_level_family'));
     };
 
     const resetAll = () => {
@@ -225,30 +185,14 @@ export default function LanguageList() {
         setSearch('');
     };
 
-    const filteredFamilyOptions = useMemo(() => {
-        if (filters.top_family.length === 0) return options.opt_families;
-        const families = new Set(
-            languages
-                .filter(lang => filters.top_family.includes(lang.top_level_family))
-                .map(lang => lang.family)
-                .filter(Boolean)
-        );
-        return [...families].sort(compareText);
-    }, [languages, options.opt_families, filters.top_family]);
-
-    const filteredGroupOptions = useMemo(() => {
-        if (filters.top_family.length === 0 && filters.family.length === 0) return options.opt_groups;
-        const groups = new Set(
-            languages
-                .filter(lang =>
-                    (filters.top_family.length === 0 || filters.top_family.includes(lang.top_level_family)) &&
-                    (filters.family.length === 0 || filters.family.includes(lang.family))
-                )
-                .map(lang => lang.grp)
-                .filter(Boolean)
-        );
-        return [...groups].sort(compareText);
-    }, [languages, options.opt_groups, filters.top_family, filters.family]);
+    const filteredFamilyOptions = useMemo(
+        () => familyOptionsFor(languages, filters, 'top_level_family', options.opt_families),
+        [languages, options.opt_families, filters]
+    );
+    const filteredGroupOptions = useMemo(
+        () => groupOptionsFor(languages, filters, 'top_level_family', options.opt_groups),
+        [languages, options.opt_groups, filters]
+    );
 
     const filteredLanguages = useMemo(() => {
         return languages.filter(lang => {
@@ -352,74 +296,37 @@ export default function LanguageList() {
         setExportJob(null);
     };
 
-    useEffect(() => {
-        if (!exportJob?.jobId) return;
-        const jobId = exportJob.jobId;
-        let cancelled = false;
-        let intervalId;
+    const exportJobId = exportJob?.jobId;
+    const updateExportJob = (patch) =>
+        setExportJob(prev => prev?.jobId === exportJobId ? { ...prev, ...patch } : prev);
 
-        const stopPolling = () => {
-            if (intervalId) {
-                clearInterval(intervalId);
-                intervalId = null;
+    useJobPolling(exportJobId ? `/api/admin/export/languages/zip/status/${exportJobId}` : null, {
+        onUpdate: (state) => updateExportJob({ state }),
+        onFinished: async (state, isCancelled) => {
+            if (state.error) {
+                updateExportJob({ error: state.error });
+                setExporting(false);
+                return;
             }
-        };
-
-        const downloadFile = async () => {
             try {
                 const res = await api.get(
-                    `/api/admin/export/languages/zip/download/${jobId}`,
+                    `/api/admin/export/languages/zip/download/${exportJobId}`,
                     { responseType: 'blob' }
                 );
-                const contentDisposition = res.headers['content-disposition'] || '';
-                const filenameMatch = contentDisposition.match(/filename="?([^";]+)"?/);
-                const filename = filenameMatch ? filenameMatch[1] : 'PCM_backup.zip';
-                const blob = new Blob([res.data]);
-                const url = URL.createObjectURL(blob);
-                const link = document.createElement('a');
-                link.href = url; link.download = filename;
-                document.body.appendChild(link); link.click(); link.remove();
-                URL.revokeObjectURL(url);
+                saveResponse(res, 'PCM_backup.zip');
             } catch (err) {
                 notify('error', getApiErrorMessage(err, 'Could not download the backup file.'));
             }
-        };
-
-        const poll = async () => {
-            try {
-                const res = await api.get(`/api/admin/export/languages/zip/status/${jobId}`);
-                if (cancelled) return;
-                setExportJob(prev => prev?.jobId === jobId ? { ...prev, state: res.data } : prev);
-                if (res.data.finished) {
-                    stopPolling();
-                    if (res.data.error) {
-                        setExportJob(prev => prev?.jobId === jobId ? { ...prev, error: res.data.error } : prev);
-                        setExporting(false);
-                    } else {
-                        await downloadFile();
-                        if (!cancelled) {
-                            setExporting(false);
-                            setExportJob(null);
-                        }
-                    }
-                }
-            } catch (err) {
-                if (cancelled) return;
-                stopPolling();
-                const msg = err.response?.data?.detail || 'Error polling export job.';
-                setExportJob(prev => prev?.jobId === jobId ? { ...prev, error: msg } : prev);
+            if (!isCancelled()) {
                 setExporting(false);
+                setExportJob(null);
             }
-        };
-
-        poll();
-        intervalId = setInterval(poll, 1500);
-
-        return () => {
-            cancelled = true;
-            stopPolling();
-        };
-    }, [exportJob?.jobId]);
+        },
+        onError: (err) => {
+            updateExportJob({ error: err.response?.data?.detail || 'Error polling export job.' });
+            setExporting(false);
+        },
+    });
 
     const onStartRecompute = () => {
         setDialog({
@@ -450,62 +357,37 @@ export default function LanguageList() {
         setRecomputeJob(null);
     };
 
-    useEffect(() => {
-        if (!recomputeJob?.jobId) return;
-        const jobId = recomputeJob.jobId;
-        let cancelled = false;
-        let intervalId;
+    const recomputeJobId = recomputeJob?.jobId;
+    const updateRecomputeJob = (patch) =>
+        setRecomputeJob(prev => prev?.jobId === recomputeJobId ? { ...prev, ...patch } : prev);
 
-        const stopPolling = () => {
-            if (intervalId) {
-                clearInterval(intervalId);
-                intervalId = null;
-            }
-        };
-
-        const poll = async () => {
-            try {
-                const res = await api.get(`/api/admin/recompute/status/${jobId}`);
-                if (cancelled) return;
-                setRecomputeJob(prev => prev?.jobId === jobId ? { ...prev, state: res.data } : prev);
-                if (res.data.finished) {
-                    stopPolling();
-                    if (res.data.error) {
-                        setRecomputeJob(prev => prev?.jobId === jobId ? { ...prev, error: res.data.error } : prev);
-                    } else {
-                        const errCount = res.data.report?.errors_count || 0;
-                        const total = res.data.report?.languages_processed || 0;
-                        const formulaErrors = res.data.report?.formula_errors || [];
-                        if (errCount > 0) {
-                            notify('error', `Recompute completed with ${errCount} error(s) over ${total} language(s). See server logs for details.`);
-                        } else if (formulaErrors.length > 0) {
-                            // condizioni inutilizzabili: quei parametri valgono "?" in tutte le lingue
-                            const names = formulaErrors.map(formulaError => formulaError.param_id).join(', ');
-                            notify('error', `Recompute completed on ${total} language(s), but the implicational condition of ${names} cannot be used: those values are set to "?". Open the Debug page of any language for details.`);
-                        } else {
-                            notify('success', `Recompute completed on ${total} language(s).`);
-                        }
-                        setRecomputeJob(null);
-                    }
-                    setRecomputing(false);
+    useJobPolling(recomputeJobId ? `/api/admin/recompute/status/${recomputeJobId}` : null, {
+        onUpdate: (state) => updateRecomputeJob({ state }),
+        onFinished: (state) => {
+            if (state.error) {
+                updateRecomputeJob({ error: state.error });
+            } else {
+                const errCount = state.report?.errors_count || 0;
+                const total = state.report?.languages_processed || 0;
+                const formulaErrors = state.report?.formula_errors || [];
+                if (errCount > 0) {
+                    notify('error', `Recompute completed with ${errCount} error(s) over ${total} language(s). See server logs for details.`);
+                } else if (formulaErrors.length > 0) {
+                    // condizioni inutilizzabili: quei parametri valgono "?" in tutte le lingue
+                    const names = formulaErrors.map(formulaError => formulaError.param_id).join(', ');
+                    notify('error', `Recompute completed on ${total} language(s), but the implicational condition of ${names} cannot be used: those values are set to "?". Open the Debug page of any language for details.`);
+                } else {
+                    notify('success', `Recompute completed on ${total} language(s).`);
                 }
-            } catch (err) {
-                if (cancelled) return;
-                stopPolling();
-                const msg = err.response?.data?.detail || 'Error polling recompute job.';
-                setRecomputeJob(prev => prev?.jobId === jobId ? { ...prev, error: msg } : prev);
-                setRecomputing(false);
+                setRecomputeJob(null);
             }
-        };
-
-        poll();
-        intervalId = setInterval(poll, 1500);
-
-        return () => {
-            cancelled = true;
-            stopPolling();
-        };
-    }, [recomputeJob?.jobId]);
+            setRecomputing(false);
+        },
+        onError: (err) => {
+            updateRecomputeJob({ error: err.response?.data?.detail || 'Error polling recompute job.' });
+            setRecomputing(false);
+        },
+    });
 
     const onExportMap = async () => {
         if (!mapExportRef.current) {
@@ -516,11 +398,7 @@ export default function LanguageList() {
         try {
             const blob = await mapExportRef.current.exportPng();
             const dateStamp = new Date().toISOString().slice(0, 10).replace(/-/g, '');
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            link.href = url; link.download = `PCM_map_${dateStamp}.png`;
-            document.body.appendChild(link); link.click(); link.remove();
-            URL.revokeObjectURL(url);
+            saveBlob(blob, `PCM_map_${dateStamp}.png`);
         } catch (err) {
             console.error(err);
             notify('error', 'Could not export the map (rendering not complete or canvas blocked).');
@@ -545,15 +423,7 @@ export default function LanguageList() {
                     ids.join(', ')
                 );
             }
-            const contentDisposition = res.headers['content-disposition'] || '';
-            const filenameMatch = contentDisposition.match(/filename="?([^";]+)"?/);
-            const filename = filenameMatch ? filenameMatch[1] : 'gcd.txt';
-            const blob = new Blob([res.data], { type: 'text/plain;charset=utf-8' });
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            link.href = url; link.download = filename;
-            document.body.appendChild(link); link.click(); link.remove();
-            URL.revokeObjectURL(url);
+            saveResponse(res, 'gcd.txt', 'text/plain;charset=utf-8');
         } catch (err) {
             // l'errore può arrivare come JSON dentro il blob
             let msg = "Error while exporting the GCD distances.";

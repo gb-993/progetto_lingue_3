@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import api from '../../api';
 import { formatBackendDate } from '../../utils/dateFormat';
 import usePersistentState from '../../utils/usePersistentState';
+import { saveResponse } from '../../utils/download';
 
 // Archivio delle question salvate con "Save and delete the linked data"
 export default function OldQuestionsTab() {
@@ -41,17 +42,7 @@ export default function OldQuestionsTab() {
             const res = await api.get(`/api/admin/archived-questions/${versionId}/xlsx`, {
                 responseType: 'blob',
             });
-            const contentDisposition = res.headers['content-disposition'] || '';
-            const filenameMatch = contentDisposition.match(/filename="?([^"]+)"?/);
-            const fname = filenameMatch ? filenameMatch[1] : `archived_question_${versionId}.xlsx`;
-            const url = window.URL.createObjectURL(new Blob([res.data]));
-            const link = document.createElement('a');
-            link.href = url;
-            link.download = fname;
-            document.body.appendChild(link);
-            link.click();
-            link.remove();
-            window.URL.revokeObjectURL(url);
+            saveResponse(res, `archived_question_${versionId}.xlsx`);
         } catch {
             alert('Could not download the archive.');
         }

@@ -3,6 +3,7 @@ import api from '../../api';
 import WhatsNewCarousel from '../../components/WhatsNewCarousel';
 import useWhatsNewImages from '../../utils/useWhatsNewImages';
 import useUnsavedChangesGuard from '../../utils/useUnsavedChangesGuard';
+import { hasRealText } from '../../utils/sanitizeHtml';
 
 const InstructionsEditor = lazy(() => import('../instructions/InstructionsEditor'));
 
@@ -32,7 +33,6 @@ const fromServer = (slides) => slides.map(s => ({
     adminsOnly: !!s.admins_only,
 }));
 
-const hasRealText = (html) => (html || '').replace(/<[^>]*>/g, '').replace(/&nbsp;/gi, ' ').trim().length > 0;
 const hasImage = (s) => s.imageId != null || !!s.file;
 const isEmptySlide = (s) => !s.title.trim() && !hasImage(s) && !hasRealText(s.html);
 const normalizeHtml = (html) => (html || '').replace(/>\s+</g, '><').replace(/\s+/g, ' ').trim();

@@ -10,6 +10,7 @@ import ParamBadges from '../../components/ParamBadges';
 import { noticesAriaText, COLOR_CLASS, COLOR_TITLE } from '../../components/notices';
 import ParamRadial from './ParamRadial';
 import useParamRadial from './useParamRadial';
+import { saveResponse } from '../../utils/download';
 
 // Asse B (review): senza colori
 const STATUS_META = {
@@ -523,18 +524,9 @@ function ExportParametricButton({ languageId, isAdmin }) {
                 `/api/export/language/${languageId}/${format}`,
                 { responseType: 'blob' }
             );
-            const contentDisposition = res.headers['content-disposition'] || '';
-            const filenameMatch = contentDisposition.match(/filename="?([^";]+)"?/);
-            const fallback = format === 'pdf'
+            saveResponse(res, format === 'pdf'
                 ? `PCM_${languageId}.pdf`
-                : `PCM_${languageId}.xlsx`;
-            const filename = filenameMatch ? filenameMatch[1] : fallback;
-            const blob = new Blob([res.data]);
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            link.href = url; link.download = filename;
-            document.body.appendChild(link); link.click(); link.remove();
-            URL.revokeObjectURL(url);
+                : `PCM_${languageId}.xlsx`);
         } catch {
             alert("Error during export.");
         } finally {

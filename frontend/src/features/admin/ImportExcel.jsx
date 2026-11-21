@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import api from '../../api';
+import { saveResponse } from '../../utils/download';
 
 export default function ImportExcel() {
     const [file, setFile] = useState(null);
@@ -57,15 +58,7 @@ export default function ImportExcel() {
                 target_language_id: report.target_language_id,
                 target_language_name: report.target_language_name,
             }, { responseType: 'blob' });
-            const contentDisposition = res.headers['content-disposition'] || '';
-            const filenameMatch = contentDisposition.match(/filename="?([^";]+)"?/);
-            const filename = filenameMatch ? filenameMatch[1] : 'PCM_import_errors.xlsx';
-            const blob = new Blob([res.data]);
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            link.href = url; link.download = filename;
-            document.body.appendChild(link); link.click(); link.remove();
-            URL.revokeObjectURL(url);
+            saveResponse(res, 'PCM_import_errors.xlsx');
         } catch {
             alert("Error downloading the report.");
         }

@@ -2,10 +2,12 @@ import { useState, useEffect, useRef, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import Select from 'react-select';
 import api from '../../api';
-import { searchMatches, compareText } from '../../utils/search';
+import { searchMatches } from '../../utils/search';
+import { familyOptionsFor, groupOptionsFor, withFamilyFilter } from '../../utils/languageFamilyFilters';
 import reactSelectStyles from '../../utils/reactSelectStyles';
 import usePersistentState from '../../utils/usePersistentState';
 import SegmentedToggle from '../../components/SegmentedToggle';
+import { saveBlob, saveResponse } from '../../utils/download';
 
 const labelStyle = { display: 'block', fontSize: '0.75rem', fontWeight: 700, marginBottom: '0.3rem', color: 'var(--text-muted)', textTransform: 'uppercase' };
 
@@ -188,23 +190,14 @@ export default function TableA() {
     const hasFilterIntent = selectedRows.length > 0 || search.trim() !== '';
     const wouldExportNothing = (hasFilterIntent && exportIds.length === 0) || langSelectionEmpty;
 
-    const familyOpts = useMemo(() => {
-        if (!langFilters.top_family.length) return options.opt_families || [];
-        const families = new Set(allLangs
-            .filter(lang => langFilters.top_family.includes(lang.top_family))
-            .map(lang => lang.family).filter(Boolean));
-        return [...families].sort(compareText);
-    }, [allLangs, options.opt_families, langFilters.top_family]);
-
-    const groupOpts = useMemo(() => {
-        if (!langFilters.top_family.length && !langFilters.family.length) return options.opt_groups || [];
-        const groups = new Set(allLangs
-            .filter(lang =>
-                (!langFilters.top_family.length || langFilters.top_family.includes(lang.top_family)) &&
-                (!langFilters.family.length || langFilters.family.includes(lang.family)))
-            .map(lang => lang.grp).filter(Boolean));
-        return [...groups].sort(compareText);
-    }, [allLangs, options.opt_groups, langFilters.top_family, langFilters.family]);
+    const familyOpts = useMemo(
+        () => familyOptionsFor(allLangs, langFilters, 'top_family', options.opt_families),
+        [allLangs, options.opt_families, langFilters]
+    );
+    const groupOpts = useMemo(
+        () => groupOptionsFor(allLangs, langFilters, 'top_family', options.opt_groups),
+        [allLangs, options.opt_groups, langFilters]
+    );
 
     const addLangOptions = useMemo(
         () => allLangs.filter(lang => !baseIdSet.has(lang.id))
@@ -217,25 +210,7 @@ export default function TableA() {
     );
 
     const handleLangFamilyChange = (name, values) => {
-        setLangFilters(prev => {
-            const next = { ...prev, [name]: values };
-            if (name === 'top_family') {
-                const allowedFamilies = new Set(allLangs
-                    .filter(lang => values.length === 0 || values.includes(lang.top_family))
-                    .map(lang => lang.family).filter(Boolean));
-                next.family = prev.family.filter(family => allowedFamilies.has(family));
-            }
-            if (name === 'top_family' || name === 'family') {
-                const topFamilies = next.top_family, families = next.family;
-                const allowedGroups = new Set(allLangs
-                    .filter(lang =>
-                        (topFamilies.length === 0 || topFamilies.includes(lang.top_family)) &&
-                        (families.length === 0 || families.includes(lang.family)))
-                    .map(lang => lang.grp).filter(Boolean));
-                next.grp = prev.grp.filter(group => allowedGroups.has(group));
-            }
-            return next;
-        });
+        setLangFilters(prev => withFamilyFilter(allLangs, prev, name, values, 'top_family'));
     };
 
     const toggleLangIncluded = (id) => {
@@ -301,13 +276,7 @@ export default function TableA() {
                 );
             }
 
-            const url = window.URL.createObjectURL(new Blob([response.data], { type: mimeType }));
-            const link = document.createElement('a');
-            link.href = url;
-            link.setAttribute('download', filename);
-            document.body.appendChild(link);
-            link.click();
-            link.parentNode.removeChild(link);
+            saveBlob(new Blob([response.data], { type: mimeType }), filename);
         } catch (err) {
             console.error(`Errore export ${endpoint}`, err);
             alert(await readBlobError(err, "Error while generating the file. Check the applied filters."));
@@ -344,14 +313,7 @@ export default function TableA() {
                 );
             }
 
-            const contentDisposition = res.headers['content-disposition'] || '';
-            const filenameMatch = contentDisposition.match(/filename="?([^";]+)"?/);
-            const filename = filenameMatch ? filenameMatch[1] : `mantel_test_${view}.zip`;
-            const url = URL.createObjectURL(new Blob([res.data], { type: 'application/zip' }));
-            const link = document.createElement('a');
-            link.href = url; link.download = filename;
-            document.body.appendChild(link); link.click(); link.remove();
-            URL.revokeObjectURL(url);
+            saveResponse(res, `mantel_test_${view}.zip`, 'application/zip');
 
             setMantelOpen(false);
         } catch (err) {
@@ -392,11 +354,7 @@ export default function TableA() {
                 );
             }
 
-            const url = URL.createObjectURL(new Blob([res.data], { type: 'text/html' }));
-            const link = document.createElement('a');
-            link.href = url; link.download = `cluster_map_${view}.html`;
-            document.body.appendChild(link); link.click(); link.remove();
-            URL.revokeObjectURL(url);
+            saveBlob(new Blob([res.data], { type: 'text/html' }), `cluster_map_${view}.html`);
 
             setClusterMapOpen(false);
         } catch (err) {
