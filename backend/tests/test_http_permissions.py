@@ -17,7 +17,6 @@ import models
 from routers import backup_restore as backup_restore_router
 from routers import compilation as compilation_router
 from routers import export as export_router
-from routers import migration as migration_router
 from routers import recompute as recompute_router
 from services import admin_bootstrap
 from services import recompute as recompute_service
@@ -30,7 +29,6 @@ MODULES_WITH_OWN_SESSION = (
     backup_restore_router,
     compilation_router,
     export_router,
-    migration_router,
     recompute_router,
     admin_bootstrap,
     recompute_service,

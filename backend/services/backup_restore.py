@@ -56,7 +56,6 @@ def _absorb_sub_report(report: BackupRestoreReport, file_name: str, import_repor
         report.errors.append(error_dict)
 
 
-# copia voluta della lista in migration_import (DEV-NOTES)
 _WIPE_TABLES_FK_SAFE = [
     "answer_motivations",
     "examples",

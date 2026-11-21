@@ -425,9 +425,6 @@ export default function BackupRestore() {
                         <button type="submit" className="btn btn--primary" disabled={!canSubmit}>
                             {busy ? 'Restoring…' : 'Start restore'}
                         </button>
-                        <Link to="/admin/migration-import" className="btn btn--ghost btn--small" style={{ alignSelf: 'center' }}>
-                            ← Need Migration Import instead?
-                        </Link>
                         <Link to="/admin/import-excel" className="btn btn--ghost btn--small" style={{ alignSelf: 'center' }}>
                             Emergency: import from Excel
                         </Link>

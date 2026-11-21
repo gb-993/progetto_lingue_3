@@ -24,7 +24,7 @@ Guida pratica all'uso del sito **PCM-Hub** (`hub.parametricomparison.unimore.it`
 12. [SOLO ADMIN — Accounts](#12-solo-admin--accounts)
 13. [SOLO ADMIN — Table A](#13-solo-admin--table-a)
 14. [SOLO ADMIN — Filters (Queries Q1–Q13)](#14-solo-admin--filters-queries-q1q13)
-15. [SOLO ADMIN — History & Backups, Migration, Backup Restore, Import Excel, Recompute, Legal Documents](#15-solo-admin--history-backups-import-recompute)
+15. [SOLO ADMIN — History & Backups, Backup Restore, Import Excel, Recompute, Legal Documents](#15-solo-admin--history-backups-import-recompute)
 16. [Errori comuni e cosa fare](#16-errori-comuni-e-cosa-fare)
 17. [Glossario rapido di interfaccia](#17-glossario-rapido-di-interfaccia)
 
@@ -50,7 +50,7 @@ Tutto questo permette di studiare relazioni filogenetiche, divergenze e converge
 |---|---|
 | **Public** (visitatore non loggato) | vede solo la home con la mappa interattiva e la pagina How to cite |
 | **User** (linguista assegnatario) | compila le lingue che gli sono state assegnate, vede glossario, istruzioni, lista lingue, dashboard personale |
-| **Admin** | tutto quello che fa lo User, più: gestione parametri/domande/motivazioni/tassonomia, creazione account, TableA, query Q1-Q13, history/backup, migration, recompute |
+| **Admin** | tutto quello che fa lo User, più: gestione parametri/domande/motivazioni/tassonomia, creazione account, TableA, query Q1-Q13, history/backup, recompute |
 
 ---
 
@@ -129,13 +129,12 @@ Tutte le pagine principali. Le voci che vedi dipendono dal tuo ruolo:
 | Accounts | — | ✓ |
 | History & Backups | — | ✓ |
 | Legal Documents | — | ✓ |
-| Migration Import | — | solo super-admin (danger zone) |
 | Backup Restore | — | solo super-admin |
 | Instructions | ✓ | ✓ |
 | Manual | ✓ | ✓ |
 | Glossary | ✓ | ✓ |
 
-> **Super-admin**: due strumenti distruttivi — **Migration Import** e **Backup Restore** — sono riservati agli amministratori con il flag *super-admin*. Un admin normale non vede affatto queste due voci. Anche **Import from Excel** è riservato al super-admin: non sta nella sidebar, si apre dal link in fondo alla pagina Backup Restore.
+> **Super-admin**: lo strumento distruttivo **Backup Restore** è riservato agli amministratori con il flag *super-admin*. Un admin normale non vede affatto questa voce. Anche **Import from Excel** è riservato al super-admin: non sta nella sidebar, si apre dal link in fondo alla pagina Backup Restore.
 
 Il **bottone in alto della sidebar** la collassa/espande (utile per recuperare spazio orizzontale, soprattutto in TableA). La preferenza viene ricordata.
 
@@ -787,7 +786,7 @@ Q10 ha 2 filtri opzionali (lingua + parametro) per **restringere il dropdown del
 
 ---
 
-## 15. SOLO ADMIN — History, Backups, Migration, Backup Restore, Import Excel, Recompute
+## 15. SOLO ADMIN — History, Backups, Backup Restore, Import Excel, Recompute
 
 Tutto quello che riguarda **audit, snapshot, import/export massivi**.
 
@@ -836,30 +835,9 @@ Utile per chi deve dimostrare a un revisore "i dati linguistici originali esisto
 
 ---
 
-### Migration Import (`/admin/migration-import`) — solo super-admin, pericoloso
-
-![Pagina Restore Database (Migration Import): box rosso "Operazione distruttiva" con l'avviso che con `wipe` attivo cancella tutte le tabelle dati, e blocco "Contenuto atteso del bundle" con la struttura del file ZIP](img/manuale/migration.png)
-
-⚠ Visibile **solo ai super-admin**, e mostrata in **rosso** nella sidebar perché può **cancellare il database**.
-
-Serve a importare il **bundle ZIP del sito vecchio** (Django legacy) durante il go-live. Procedura tipica (vedi `DEPLOY_PROCEDURA.txt`):
-
-1. Scarichi il bundle dal sito vecchio.
-2. Vai su Migration Import.
-3. Selezioni il file ZIP.
-4. Spunti **wipe = true** per pulire il DB prima di importare.
-5. Click **Import**.
-6. Aspetti (può richiedere minuti, ci sono progress).
-
-A fine import la password admin viene **riportata al valore di `ADMIN_PASSWORD`** delle env di Portainer (cambiala dopo l'import, non prima).
-
-Validazione: lo ZIP è limitato a 200 MB e passa controlli di sicurezza sulla dimensione e sui nomi dei file al suo interno.
-
----
-
 ### Backup Restore (`/admin/backup-restore`) — solo super-admin
 
-![Pagina Backup Restore: descrizione del bundle accettato, file picker "Backup ZIP file", checkbox "Wipe data tables before restore", pulsanti Start restore e "← Need Migration Import instead?"](img/manuale/backup-restore.png)
+![Pagina Backup Restore: descrizione del bundle accettato, file picker "Backup ZIP file", checkbox "Wipe data tables before restore", pulsanti Start restore e "Emergency: import from Excel"](img/manuale/backup-restore.png)
 
 Restore di un **bundle ZIP esportato** da [Languages → Download → Export backup (.zip)](#6-la-pagina-languages). Permette di ripristinare un set di lingue specifiche da uno snapshot precedente, senza wipe del DB.
 
@@ -966,7 +944,7 @@ Rinomine e spostamenti fatti nella pagina **Taxonomy** aggiornano le lingue da s
 | **Approved / Rejected / Pending / Waiting** | i 4 stati di una lingua |
 | **Admin override** | il banner viola che ricorda all'admin che sta editando una lingua bloccata |
 | **Force status** | il dropdown admin per forzare lo stato di una lingua bypassando il workflow |
-| **Super-admin** | un amministratore con privilegi extra — l'unico che può accedere a Migration Import, Backup Restore e Import from Excel |
+| **Super-admin** | un amministratore con privilegi extra — l'unico che può accedere a Backup Restore e Import from Excel |
 | **DAG implicazionale** | il grafo di dipendenze tra parametri (`+SPK & -DEM`) che decide se un valore va neutralizzato |
 | **value_orig vs value_eval** | `orig` = aggregato dalle risposte del linguista; `eval` = `orig` post-DAG (può essere `0` se neutralizzato) |
 | **Comparable** | un parametro è "comparable" tra due lingue se entrambe hanno un `value_eval` non nullo |
@@ -982,7 +960,7 @@ Rinomine e spostamenti fatti nella pagina **Taxonomy** aggiornano le lingue da s
 | **Glossary / Glossario** | dizionario dei termini tecnici |
 | **Instructions** | la pagina con le linee guida di compilazione |
 | **How to cite** | la pagina con le citazioni bibliografiche del PCM Hub |
-| **Bundle ZIP** | l'archivio compresso usato per migration / backup-restore |
+| **Bundle ZIP** | l'archivio compresso usato per backup-restore |
 | **Recompute** | il job che rilancia il DAG su tutte le lingue |
 
 ---

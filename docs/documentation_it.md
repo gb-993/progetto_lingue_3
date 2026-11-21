@@ -111,7 +111,6 @@ I **router** delegano alla logica di business presente in [backend/services/](ba
 - `services/recompute.py` — ricalcola i `value_orig`/`value_eval` di un parametro su tutte le lingue
 - `services/excel_import.py`, `services/excel_export.py` — round-trip Excel
 - `services/backup_service.py`, `services/parameter_backup_service.py` — snapshot di lingue e parametri
-- `services/migration_import.py` — import del bundle ZIP dal sito vecchio
 - `services/versioning.py` — registra `EntityVersion` per audit
 - `services/taxonomy_sync.py` — riallinea le lingue dopo modifiche alla tassonomia
 
@@ -220,7 +219,7 @@ pcm-hub/
 │   │   │   ├── taxonomy/
 │   │   │   ├── history/
 │   │   │   ├── backups/
-│   │   │   └── admin/       ← Migration, BackupRestore, ImportExcel
+│   │   │   └── admin/       ← BackupRestore, ImportExcel
 │   │   └── utils/           ← helper condivisi (search, dateFormat, ecc.)
 │   ├── public/              ← favicon, PDF informative, asset statici
 │   ├── package.json
@@ -606,7 +605,7 @@ Il frontend salva il token in **localStorage**. Conseguenze:
 | `/api/public/*` | nessuna | mappa, site-content, glossario read-only |
 | `/api/me`, `/api/me/password` | `get_current_user` | profilo personale |
 | `/api/languages/*/compilation`, `/save_block`, `/workflow/*` | `get_current_user` | con check addizionale `assigned_user_id` per non-admin (vedi §9) |
-| `/api/admin/*` | `require_admin` | parametri, motivations, taxonomy, accounts, backups, history, migration, ecc. |
+| `/api/admin/*` | `require_admin` | parametri, motivations, taxonomy, accounts, backups, history, ecc. |
 | `/api/tablea/options` | `get_current_user` | usato anche dai filtri di LanguageList |
 | `/api/tablea/matrix`, `/api/tablea/export/*` | `require_admin` | TableA matrice + export |
 | `/api/queries/*` | `require_admin` | dashboard analitica Q1-Q10 |
@@ -723,10 +722,6 @@ Aggregati per il widget Dashboard (admin: lingue da revisionare, parametri rossi
 
 Snapshot via Submission/ParameterSubmission, listing per timestamp.
 
-### `/api/admin/migration` ([routers/migration.py](backend/routers/migration.py))
-
-Import del bundle ZIP dal sito vecchio. `wipe=true` opzionale. File caps e validation antizip-bomb in [services/migration_import.py](backend/services/migration_import.py).
-
 ### `/api/admin/backup_restore` ([routers/backup_restore.py](backend/routers/backup_restore.py))
 
 Restore di un backup pregresso da bundle ZIP.
@@ -770,7 +765,7 @@ Filtraggio cronologia `EntityVersion` + accesso all'archivio domande/risposte.
 - `submit`: solo l'utente assegnato. Admin no.
 - `approve`/`reject`: solo admin.
 - `reopen`: utente assegnato o admin.
-- `admin_force_*`: solo admin, da qualsiasi stato (per fix manuali, rollback, dopo migrazione bundle).
+- `admin_force_*`: solo admin, da qualsiasi stato (per fix manuali e rollback).
 
 ### Lock di scrittura
 
@@ -857,9 +852,9 @@ Q3 (`BlameTable`) merita una nota: ricostruisce il "perché" un parametro è sta
 - **Full backups** — Submission e ParameterSubmission listate per timestamp, dettaglio drawer.
 - **Old questions archive** — domande archiviate con le risposte storicizzate.
 
-### Backup & Migration
+### Backup
 
-- **Bundle ZIP** scaricabile/uploadabile da [BackupRestore.jsx](frontend/src/features/admin/BackupRestore.jsx) e [MigrationImport.jsx](frontend/src/features/admin/MigrationImport.jsx). Cap 200 MB, validation contro path-traversal e zip-bomb.
+- **Bundle ZIP** scaricabile/uploadabile da [BackupRestore.jsx](frontend/src/features/admin/BackupRestore.jsx). Cap 200 MB, validation contro path-traversal e zip-bomb.
 - **pg_dump nightly** dal sidecar `pcm_backup` (vedi [docker-compose.prod.yml](docker-compose.prod.yml)). Volume `pcm_backups`, KEEP=3.
 - **Excel import/export**: round-trip strutturato in [services/excel_import.py](backend/services/excel_import.py) e [services/excel_export.py](backend/services/excel_export.py). Cap 50 MB sul file.
 

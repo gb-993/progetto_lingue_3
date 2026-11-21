@@ -24,7 +24,7 @@ Practical guide to using the **PCM-Hub** website (`hub.parametricomparison.unimo
 12. [ADMIN ONLY — Accounts](#12-admin-only--accounts)
 13. [ADMIN ONLY — Table A](#13-admin-only--table-a)
 14. [ADMIN ONLY — Filters (Queries Q1–Q13)](#14-admin-only--filters-queries-q1q13)
-15. [ADMIN ONLY — History & Backups, Migration, Backup Restore, Import Excel, Recompute, Legal Documents](#15-admin-only--history-backups-import-recompute)
+15. [ADMIN ONLY — History & Backups, Backup Restore, Import Excel, Recompute, Legal Documents](#15-admin-only--history-backups-import-recompute)
 16. [Common errors and what to do](#16-common-errors-and-what-to-do)
 17. [Quick interface glossary](#17-quick-interface-glossary)
 
@@ -50,7 +50,7 @@ This makes it possible to study phylogenetic relationships, divergences and conv
 |---|---|
 | **Public** (visitor, not logged in) | sees only the home page with the interactive map and the How to cite page |
 | **User** (assigned linguist) | compiles their assigned languages, accesses glossary, instructions, language list, personal dashboard |
-| **Admin** | everything a User does, plus: parameters/questions/motivations/taxonomy management, account creation, TableA, queries Q1-Q13, history/backup, migration, recompute |
+| **Admin** | everything a User does, plus: parameters/questions/motivations/taxonomy management, account creation, TableA, queries Q1-Q13, history/backup, recompute |
 
 ---
 
@@ -129,13 +129,12 @@ All the main pages. The visible items depend on your role:
 | Accounts | — | ✓ |
 | History & Backups | — | ✓ |
 | Legal Documents | — | ✓ |
-| Migration Import | — | super-admin only (red = dangerous) |
 | Backup Restore | — | super-admin only |
 | Instructions | ✓ | ✓ |
 | Manual | ✓ | ✓ |
 | Glossary | ✓ | ✓ |
 
-> **Super-admin**: two destructive tools — **Migration Import** and **Backup Restore** — are reserved for administrators flagged as *super-admin*. A normal admin doesn't see these two items at all. **Import from Excel** is super-admin only too: it isn't in the sidebar, it opens from the link at the bottom of the Backup Restore page.
+> **Super-admin**: the destructive **Backup Restore** tool is reserved for administrators flagged as *super-admin*. A normal admin doesn't see this item at all. **Import from Excel** is super-admin only too: it isn't in the sidebar, it opens from the link at the bottom of the Backup Restore page.
 
 The **button at the top of the sidebar** collapses/expands it (useful to gain horizontal space, especially in TableA). The preference is remembered.
 
@@ -787,7 +786,7 @@ Q10 has 2 optional filters (language + parameter) to **restrict the dropdown of 
 
 ---
 
-## 15. ADMIN ONLY — History, Backups, Migration, Backup Restore, Import Excel, Recompute
+## 15. ADMIN ONLY — History, Backups, Backup Restore, Import Excel, Recompute
 
 Everything related to **audit, snapshots, mass import/export**.
 
@@ -836,30 +835,9 @@ Useful when you have to demonstrate to a reviewer "the original linguistic data 
 
 ---
 
-### Migration Import (`/admin/migration-import`) — super-admin only, dangerous
-
-![Restore Database (Migration Import) page: red "Destructive operation" warning that with `wipe` enabled all data tables are deleted, and "Expected bundle content" block with the ZIP file structure](img/manuale/migration.png)
-
-⚠ Visible **only to super-admins**, and shown in **red** in the sidebar because it can **wipe the database**.
-
-Used to import the **legacy site's ZIP bundle** (Django legacy) during go-live. Typical procedure (see `DEPLOY_PROCEDURA.txt`):
-
-1. Download the bundle from the legacy site.
-2. Go to Migration Import.
-3. Select the ZIP file.
-4. Tick **wipe = true** to clean the DB before importing.
-5. Click **Import**.
-6. Wait (can take minutes, there are progress indicators).
-
-After import the admin password is **reset to `ADMIN_PASSWORD`** from the Portainer env vars (change the password **after** the import, not before).
-
-Validation: the ZIP is capped at 200 MB and goes through safety checks on its size and on the names of the files inside it.
-
----
-
 ### Backup Restore (`/admin/backup-restore`) — super-admin only
 
-![Backup Restore page: description of accepted bundle, "Backup ZIP file" file picker, "Wipe data tables before restore" checkbox, Start restore and "← Need Migration Import instead?" buttons](img/manuale/backup-restore.png)
+![Backup Restore page: description of accepted bundle, "Backup ZIP file" file picker, "Wipe data tables before restore" checkbox, Start restore and "Emergency: import from Excel" buttons](img/manuale/backup-restore.png)
 
 Restore of a **ZIP bundle exported** from [Languages → Download → Export backup (.zip)](#6-the-languages-page). Lets you restore a specific set of languages from a previous snapshot, without wiping the DB.
 
@@ -966,7 +944,7 @@ Renames and moves made on the **Taxonomy** page update the languages automatical
 | **Approved / Rejected / Pending / Waiting** | the 4 states of a language |
 | **Admin override** | the purple banner reminding the admin they're editing a locked language |
 | **Force status** | the admin dropdown to override a language's status bypassing the workflow |
-| **Super-admin** | an administrator with extra privileges — the only role that can access Migration Import, Backup Restore and Import from Excel |
+| **Super-admin** | an administrator with extra privileges — the only role that can access Backup Restore and Import from Excel |
 | **Implicational DAG** | the parameter dependency graph (`+SPK & -DEM`) deciding whether a value should be neutralized |
 | **value_orig vs value_eval** | `orig` = aggregated from the linguist's answers; `eval` = `orig` post-DAG (can be `0` if neutralized) |
 | **Comparable** | a parameter is "comparable" between two languages if both have a non-null `value_eval` |
@@ -982,7 +960,7 @@ Renames and moves made on the **Taxonomy** page update the languages automatical
 | **Glossary** | dictionary of technical terms |
 | **Instructions** | the page with compilation guidelines |
 | **How to cite** | the page with the PCM Hub bibliographic citations |
-| **ZIP bundle** | the compressed archive used for migration / backup-restore |
+| **ZIP bundle** | the compressed archive used for backup-restore |
 | **Recompute** | the job that re-runs the DAG over all languages |
 
 ---

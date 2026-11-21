@@ -368,7 +368,7 @@ export default function ParameterForm() {
         setQuickFillResult(
             `Quick-fill complete: ${result.created} answer(s) created, ` +
             `${result.skipped_existing} already answered, ` +
-            `${result.languages_touched} language(s) touched. Recompute started in background.`
+            `${result.languages_touched} language(s) touched.`
         );
     };
     const handleQuickFillQuestion = async (questionId) => {

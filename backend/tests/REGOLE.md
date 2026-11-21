@@ -39,7 +39,7 @@ Le regole **C** già coperte da test vanno confermate per prime: se sono sbaglia
 ## 2. Ruoli e permessi
 
 - **PERM-1** — Solo gli admin usano le funzioni admin (parametri, domande, motivazioni, tassonomia, account, Table A, Filters, History, backup, recompute). — *M* — ✅ http_permissions (controlla tutte le 132 pagine admin)
-- **PERM-2** — Solo il super-admin (l'admin con l'email `ADMIN_EMAIL`) può fare import Excel, migration import, backup restore, What's New e override del completamento. — *D* — ✅ http_permissions
+- **PERM-2** — Solo il super-admin (l'admin con l'email `ADMIN_EMAIL`) può fare import Excel, backup restore, What's New e override del completamento. — *D* — ✅ http_permissions
 - **PERM-3** — Senza `ADMIN_EMAIL` configurata non esiste nessun super-admin. — *C* — ✅ http_permissions
 - **PERM-4** — Un linguista vede nell'elenco solo le lingue assegnate a lui. — *M* — ✅ http_permissions
 - **PERM-5** — Un linguista apre, compila ed esporta solo le lingue assegnate a lui; l'admin tutte. — *M* — ✅ http_permissions
@@ -204,7 +204,7 @@ Le regole **C** già coperte da test vanno confermate per prime: se sono sbaglia
 - **IMP-2** — Esportare e reimportare senza modifiche non cambia nulla (esempi di test, MISSING, UNSURE, motivazioni, note admin compresi). — *D* — ✅ excel_import
 - **IMP-3** — ID sconosciuti non creano nulla e sono segnalati; gli errori a cascata sono spiegati. — *D* — ✅ excel_import
 - **IMP-4** — Righe che renderebbero le condizioni inutilizzabili sono rifiutate (non nel restore). — *D (ott 2026)* — ✅ condition_rules
-- **IMP-5** — Risposte accettate: YES/NO/UNSURE e forme brevi, anche maiuscole. — *C* — ✅ excel_import, migration_import
+- **IMP-5** — Risposte accettate: YES/NO/UNSURE e forme brevi, anche maiuscole. — *C* — ✅ excel_import
 
 ## 19. Backup e restore
 

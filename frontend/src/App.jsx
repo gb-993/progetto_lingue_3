@@ -54,7 +54,6 @@ import TableA from './features/tablea/TableA';
 import QueriesDashboard from "./features/queries/QueriesDashboard.jsx";
 import ImportExcel from './features/admin/ImportExcel';
 import LegalDocuments from './features/admin/LegalDocuments';
-import MigrationImport from './features/admin/MigrationImport';
 import BackupRestore from './features/admin/BackupRestore';
 import WhatsNew from './features/admin/WhatsNew';
 import History from './features/history/History';
@@ -160,7 +159,6 @@ const router = createBrowserRouter([
 
             { path: 'admin/edit-content/:key', element: <AdminRoute><Layout><EditSiteContent /></Layout></AdminRoute> },
             { path: 'admin/import-excel', element: <AdminRoute requireSuperAdmin><Layout><ImportExcel /></Layout></AdminRoute> },
-            { path: 'admin/migration-import', element: <AdminRoute requireSuperAdmin><Layout><MigrationImport /></Layout></AdminRoute> },
             { path: 'admin/backup-restore', element: <AdminRoute requireSuperAdmin><Layout><BackupRestore /></Layout></AdminRoute> },
             { path: 'admin/whats-new', element: <AdminRoute requireSuperAdmin><Layout><WhatsNew /></Layout></AdminRoute> },
             { path: 'admin/legal-documents', element: <AdminRoute><Layout><LegalDocuments /></Layout></AdminRoute> },

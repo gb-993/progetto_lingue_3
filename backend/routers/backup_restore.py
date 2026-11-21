@@ -18,7 +18,6 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/admin/backup-restore", tags=["BackupRestore"])
 
 
-# stessi limiti di migration.py
 MAX_BUNDLE_SIZE = 200 * 1024 * 1024            # 200 MB compresso
 MAX_UNCOMPRESSED_TOTAL = 500 * 1024 * 1024     # 500 MB decompresso totale
 MAX_UNCOMPRESSED_PER_FILE = 100 * 1024 * 1024  # 100 MB per singolo file

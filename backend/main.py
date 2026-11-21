@@ -36,7 +36,6 @@ from routers import (auth,
                      import_excel,
                      history,
                      taxonomy,
-                     migration,
                      backup_restore,
                      recompute,
                      archived_questions,
@@ -121,7 +120,6 @@ app.include_router(export.router)
 app.include_router(import_excel.router)
 app.include_router(history.router)
 app.include_router(taxonomy.router)
-app.include_router(migration.router)
 app.include_router(backup_restore.router)
 app.include_router(recompute.router)
 app.include_router(archived_questions.router)

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import {
     LayoutDashboard, Quote, Languages, SlidersHorizontal, HelpCircle,
     MessageSquareQuote, Network, Table, Filter, Users, History,
-    DatabaseZap, Upload, BookOpen, BookA, PanelLeftClose, PanelLeftOpen, Workflow,
+    Upload, BookOpen, BookA, PanelLeftClose, PanelLeftOpen, Workflow,
     FileText, BookMarked, Megaphone, Menu,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -35,7 +35,6 @@ const PATH_LABELS = {
     'accounts': 'Accounts',
     'history': 'History & Backups',
     'backups': 'History & Backups',
-    'migration-import': 'Migration Import',
     'backup-restore': 'Backup Restore',
     'legal-documents': 'Legal Documents',
     'import-excel': 'Import Excel',
@@ -450,12 +449,6 @@ export default function Layout({ children }) {
                                             </li>
                                             {isSuperAdmin && (
                                                 <>
-                                                    <li>
-                                                        <Link className={`btn ${isCurrent('/admin/migration-import')}`} to="/admin/migration-import" title="Migration Import" style={{ color: 'var(--brand)' }}>
-                                                            <DatabaseZap size={18} className="nav-icon" />
-                                                            <span className="nav-label">Migration Import</span>
-                                                        </Link>
-                                                    </li>
                                                     <li>
                                                         <Link className={`btn ${isCurrent('/admin/backup-restore')}`} to="/admin/backup-restore" title="Backup Restore">
                                                             <Upload size={18} className="nav-icon" />
