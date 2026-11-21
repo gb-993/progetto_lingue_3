@@ -425,6 +425,7 @@ a:hover{text-decoration:underline}
 
 /* pagine strette centrate */
 .container{ margin-left:auto; margin-right:auto; }
+.page-form{ max-width: 800px; }
 
 /* Menu mobile (sotto i 960px) */
 .nav-burger,
@@ -853,6 +854,7 @@ body.page-graph .card {
 
 /* form + aside: sotto i 900px l'aside va sotto */
 .form-layout{
+  max-width: calc(800px + 300px + var(--form-aside-gap, 2rem));
   display: grid;
   grid-template-columns: minmax(0, 1fr) 300px;
   gap: var(--form-aside-gap, 2rem);

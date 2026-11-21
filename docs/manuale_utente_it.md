@@ -574,7 +574,6 @@ I campi principali:
 - **Example YES**: un esempio illustrativo che il linguista vede sempre come riferimento;
 - **Help info**: testo lungo, mostrato dietro un pulsante "More info";
 - **Is stop question**: spunta se è una domanda di chiusura del parametro;
-- **Active**: spunta per renderla disponibile in compilazione;
 - **Allowed motivations**: lista di motivations selezionabili dal linguista quando risponde NO. Solo le motivations qui spuntate compaiono nel checkbox della compilazione.
 
 ---

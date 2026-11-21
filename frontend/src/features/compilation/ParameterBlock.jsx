@@ -100,7 +100,6 @@ export default function ParameterBlock({
     const initialAdminNote = parameter.admin_note || '';
     const [adminNote, setAdminNote] = useState(initialAdminNote);
     const [savedAdminNote, setSavedAdminNote] = useState(initialAdminNote);
-    const [adminNoteOpen, setAdminNoteOpen] = useState(initialAdminNote.length > 0);
     const adminNoteDirty = isAdmin && adminNote !== savedAdminNote;
 
     useEffect(() => {
@@ -251,70 +250,34 @@ export default function ParameterBlock({
             <p className="muted" style={{ whiteSpace: 'pre-wrap' }}>{parameter.short_description}</p>
 
             {isAdmin && (
-                <div data-presence-section="admin-note" style={{ marginTop: 'var(--form-field-mb, 1rem)' }}>
-                    <button
-                        type="button"
-                        onClick={() => setAdminNoteOpen(open => !open)}
+                <section data-presence-section="admin-note" className="qsec">
+                    <div className="qsec-title">
+                        <span>Admin notes</span>
+                        <PresenceDot presence={presence.at('admin-note')} />
+                        {savedAdminNote && !adminNoteDirty && (
+                            <span className="status ok" style={{ fontSize: '0.7rem', padding: '0.1rem 0.45rem' }}>
+                                saved
+                            </span>
+                        )}
+                        {adminNoteDirty && (
+                            <span className="status warn" style={{ fontSize: '0.7rem', padding: '0.1rem 0.45rem' }}>
+                                unsaved
+                            </span>
+                        )}
+                    </div>
+                    <textarea
+                        rows={3}
+                        value={adminNote}
+                        onChange={(e) => setAdminNote(e.target.value)}
+                        disabled={isSaving}
+                        placeholder="Free-text note visible only to admins. Not exported to users."
                         style={{
                             width: '100%',
-                            background: 'transparent',
-                            border: 'none',
-                            padding: '0.55rem 0.85rem',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            cursor: 'pointer',
-                            color: 'var(--text)',
-                            fontSize: '0.85rem',
-                            fontWeight: 600,
+                            padding: 'var(--form-input-pad, 0.5rem)',
+                            resize: 'vertical',
                         }}
-                        aria-expanded={adminNoteOpen}
-                    >
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
-                            <span style={{
-                                fontSize: '0.7rem',
-                                textTransform: 'uppercase',
-                                letterSpacing: '0.5px',
-                                color: 'var(--text-muted)',
-                            }}>
-                                Admin notes
-                            </span>
-                            <PresenceDot presence={presence.at('admin-note')} />
-                            {savedAdminNote && !adminNoteDirty && (
-                                <span className="status ok" style={{ fontSize: '0.7rem', padding: '0.1rem 0.45rem' }}>
-                                    saved
-                                </span>
-                            )}
-                            {adminNoteDirty && (
-                                <span className="status warn" style={{ fontSize: '0.7rem', padding: '0.1rem 0.45rem' }}>
-                                    unsaved
-                                </span>
-                            )}
-                        </span>
-                        <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>
-                            {adminNoteOpen ? '▴' : '▾'}
-                        </span>
-                    </button>
-                    {adminNoteOpen && (
-                        <div style={{ padding: '0 0.85rem 0.85rem 0.85rem' }}>
-                            <textarea
-                                rows={3}
-                                value={adminNote}
-                                onChange={(e) => setAdminNote(e.target.value)}
-                                disabled={isSaving}
-                                placeholder="Free-text note visible only to admins. Not exported to users."
-                                style={{
-                                    width: '100%',
-                                    padding: 'var(--form-input-pad, 0.5rem)',
-                                    fontSize: '0.85rem',
-                                    resize: 'vertical',
-                                    fontFamily: 'inherit',
-                                }}
-                            />
-
-                        </div>
-                    )}
-                </div>
+                    />
+                </section>
             )}
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--form-grid-gap, 1rem)', marginTop: 'var(--form-col-gap, 1.5rem)' }}>

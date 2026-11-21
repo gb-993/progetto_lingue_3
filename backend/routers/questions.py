@@ -31,7 +31,6 @@ class QuestionBase(BaseModel):
     example_yes: Optional[str] = None
     help_info: Optional[str] = None
     is_stop_question: bool = False
-    is_active: bool = True
     allowed_motivations: List[int] = []
 
 class QuestionUpdate(QuestionBase):
@@ -90,7 +89,6 @@ def create_admin_question(item: QuestionCreate, background_tasks: BackgroundTask
         instruction_no=item.instruction_no,
         example_yes=item.example_yes,
         help_info=item.help_info,
-        is_active=item.is_active,
         is_stop_question=item.is_stop_question
     )
     db.add(db_item)
@@ -185,7 +183,6 @@ def update_admin_question(id: str, item: QuestionUpdate, background_tasks: Backg
     db_item.example_yes = item.example_yes
     db_item.help_info = item.help_info
     db_item.is_stop_question = item.is_stop_question
-    db_item.is_active = item.is_active
 
     db.query(models.QuestionAllowedMotivation).filter(models.QuestionAllowedMotivation.question_id == db_item.id).delete()
 

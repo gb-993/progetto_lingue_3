@@ -26,7 +26,6 @@ const QUESTION_FIELD_LABELS = {
     example_yes: 'Example for YES',
     help_info: 'Help info',
     allowed_motivations: 'Allowed Motivations',
-    is_active: 'Active Question',
 };
 
 const QUESTION_FIELDS = Object.keys(QUESTION_FIELD_LABELS);
@@ -41,7 +40,6 @@ const toQuestionFormValues = (data) => ({
     example_yes: data.example_yes || '',
     help_info: data.help_info || '',
     is_stop_question: data.is_stop_question ?? false,
-    is_active: data.is_active ?? true,
     allowed_motivations: data.allowed_motivations || [],
 });
 
@@ -110,7 +108,6 @@ export default function QuestionForm({ mode = 'page' }) {
         example_yes: '',
         help_info: '',
         is_stop_question: false,
-        is_active: true,
         allowed_motivations: []
     });
 
@@ -571,7 +568,6 @@ export default function QuestionForm({ mode = 'page' }) {
         safeString(formData.example_yes) !== safeString(initialData.example_yes) ||
         safeString(formData.help_info) !== safeString(initialData.help_info) ||
         formData.is_stop_question !== initialData.is_stop_question ||
-        formData.is_active !== initialData.is_active ||
         !isArraysEqual(formData.allowed_motivations, initialData.allowed_motivations)
     ));
 
@@ -598,7 +594,7 @@ export default function QuestionForm({ mode = 'page' }) {
         : (paramFromUrl ? `/admin/parameters/${paramFromUrl}/edit` : '/admin/questions');
 
     return (
-        <div {...presence.rootProps} className="container" style={{ maxWidth: '760px', marginTop: isDrawerMode ? 0 : 'var(--form-page-top, 2rem)', position: 'relative' }}>
+        <div {...presence.rootProps} className="container page-form" style={{ marginTop: isDrawerMode ? 0 : 'var(--form-page-top, 2rem)', position: 'relative' }}>
             <div className={isDrawerMode ? undefined : 'card'}>
                 <header style={{
                     marginBottom: 'var(--form-card-header-mb, 1.5rem)',
@@ -741,7 +737,7 @@ export default function QuestionForm({ mode = 'page' }) {
                         </div>
 
                         <div>
-                            <label className="form-label">Help info (More info expandable)<PresenceDot presence={presence.at('help_info')} /></label>
+                            <label className="form-label">Help info<PresenceDot presence={presence.at('help_info')} /></label>
                             <textarea name="help_info" value={formData.help_info} onChange={handleChange} rows="3" style={{ width: '100%' }} placeholder="Additional info shown in the More info expander on the compilation page..." />
                         </div>
                     </div>
@@ -763,11 +759,6 @@ export default function QuestionForm({ mode = 'page' }) {
                             components={motivationSelectComponents}
                             styles={reactSelectStyles}
                         />
-                    </div>
-
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                        <input type="checkbox" id="is_active" name="is_active" checked={formData.is_active} onChange={handleChange} />
-                        <label htmlFor="is_active" style={{ fontWeight: 'bold' }}>Active Question<PresenceDot presence={presence.at('is_active')} /></label>
                     </div>
                     </div>
 

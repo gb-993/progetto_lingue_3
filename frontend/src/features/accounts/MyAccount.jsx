@@ -78,7 +78,7 @@ export default function MyAccount() {
     };
 
     return (
-        <div className="container" style={{maxWidth: '800px', marginTop: 'var(--acc-page-top, 2rem)'}}>
+        <div className="container page-form" style={{marginTop: 'var(--acc-page-top, 2rem)'}}>
             <header style={{marginBottom: 'var(--acc-header-gap, 1.5rem)'}}>
                 <h1>My Account</h1>
             </header>

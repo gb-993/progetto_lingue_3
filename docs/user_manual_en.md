@@ -574,7 +574,6 @@ Main fields:
 - **Example YES**: an illustrative example always visible to the linguist as reference;
 - **Help info**: long text shown behind a "More info" button;
 - **Is stop question**: tick if it closes the parameter;
-- **Active**: tick to make it available for compilation;
 - **Allowed motivations**: list of motivations selectable by the linguist when answering NO. Only the motivations ticked here appear in the compilation checkbox.
 
 ---

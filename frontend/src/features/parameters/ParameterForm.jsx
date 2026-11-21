@@ -467,7 +467,7 @@ export default function ParameterForm() {
 
     return (
         <>
-        <div {...presence.rootProps} className="container form-layout" style={{maxWidth: '1200px', marginTop: 'var(--form-page-top, 2rem)'}}>
+        <div {...presence.rootProps} className="container form-layout" style={{marginTop: 'var(--form-page-top, 2rem)'}}>
 
             {showDeactivateModal && (
                 <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000 }}>

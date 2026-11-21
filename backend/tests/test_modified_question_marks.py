@@ -41,7 +41,7 @@ def edit_question(db, question_id, change_note="wording", **changes):
     question = db.query(models.Question).filter_by(id=question_id).one()
     fields = dict(
         id=question.id, parameter_id=question.parameter_id, text=question.text,
-        is_stop_question=bool(question.is_stop_question), is_active=bool(question.is_active),
+        is_stop_question=bool(question.is_stop_question),
         allowed_motivations=[], change_note=change_note,
     )
     fields.update(changes)
@@ -125,7 +125,8 @@ def test_renaming_a_question_keeps_its_mark(db):
 
 def test_deleting_a_question_removes_its_marks(db):
     edit_question(db, "P1_Q2")
-    edit_question(db, "P1_Q2", change_note="Test edit: off", is_active=False)
+    db.query(models.Question).filter_by(id="P1_Q2").one().is_active = False
+    db.commit()
 
     delete_question_permanently(db, db.query(models.Question).filter_by(id="P1_Q2").one(), 1)
     db.commit()
@@ -201,3 +202,13 @@ def test_re_marking_moves_the_mark_time_forward(db):
     db.expire_all()
     mark = db.query(models.ModifiedQuestionMark).filter_by(language_id="ITA", question_id="P1_Q2").one()
     assert mark.created_at > datetime(2026, 1, 1)
+
+
+def test_editing_a_question_does_not_change_whether_it_is_active(db):
+    db.query(models.Question).filter_by(id="P1_Q2").one().is_active = False
+    db.commit()
+
+    edit_question(db, "P1_Q2", is_active=True)
+
+    db.expire_all()
+    assert db.query(models.Question).filter_by(id="P1_Q2").one().is_active is False

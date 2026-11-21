@@ -53,7 +53,7 @@ export default function GlossaryForm() {
     };
 
     return (
-        <div className="container" style={{maxWidth: '800px', marginTop: 'var(--form-page-top, 2rem)'}}>
+        <div className="container page-form" style={{marginTop: 'var(--form-page-top, 2rem)'}}>
             <div className="card">
                 <header style={{marginBottom: 'var(--form-card-header-mb, 1.5rem)'}}>
                     <h2 style={{ margin: 0 }}>{isEditMode ? 'Edit Term' : 'Add Term to Glossary'}</h2>
