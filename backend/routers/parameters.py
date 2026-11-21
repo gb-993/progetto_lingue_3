@@ -17,7 +17,7 @@ from services.logic_parser import rename_param_in_expression
 from services.recompute import recompute_parameter_for_all_languages
 from services.versioning import record_version
 from services.edit_conflicts import ensure_not_stale, fingerprint, form_values, load_for_edit
-from services.pdf_export import build_parameter_pdf, build_all_parameters_pdf, build_parameter_changelog_pdf
+from services.pdf_export import build_parameter_pdf, build_all_parameters_pdf
 from services.excel_export import build_parameter_data_matrix_workbook
 from services.param_state import compute_colors, example_has_text_sql, modified_question_ids
 from services.cell_notices import cell_notices, jump_targets
@@ -474,31 +474,6 @@ def download_parameter_data_xlsx(id: str, db: Session = Depends(get_db), current
     return StreamingResponse(
         buf,
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
-    )
-
-
-@router.get("/{id}/changelog-pdf")
-def download_parameter_changelog_pdf(id: str, db: Session = Depends(get_db), current_user: models.User = Depends(require_admin)):
-    parameter = db.query(models.ParameterDef).filter(models.ParameterDef.id == id).first()
-    if not parameter:
-        raise HTTPException(status_code=404, detail="Parameter not found")
-
-    logs = (
-        db.query(models.ParameterChangeLog)
-        .options(joinedload(models.ParameterChangeLog.user))
-        .filter(models.ParameterChangeLog.parameter_id == id)
-        .order_by(models.ParameterChangeLog.created_at.desc())
-        .all()
-    )
-
-    pdf_bytes = build_parameter_changelog_pdf(parameter, logs)
-    buf = io.BytesIO(pdf_bytes)
-    buf.seek(0)
-    filename = f"Parameter_{parameter.id}_changelog.pdf"
-    return StreamingResponse(
-        buf,
-        media_type="application/pdf",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
 

@@ -286,10 +286,10 @@ export default function LanguageForm() {
     })();
 
     return (
-        <div {...presence.rootProps} className="container" style={{maxWidth: '800px', marginTop: '2rem'}}>
+        <div {...presence.rootProps} className="container" style={{maxWidth: '800px', marginTop: 'var(--form-page-top, 2rem)'}}>
             <div className="card">
                 <header style={{
-                    marginBottom: '1.5rem',
+                    marginBottom: 'var(--form-card-header-mb, 1.5rem)',
                     display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                     gap: '1rem', flexWrap: 'wrap',
                     ...(presence.others > 0 ? {
@@ -307,47 +307,46 @@ export default function LanguageForm() {
                     <PresencePill people={presence.people} title="Also editing this language's details right now. The yellow dot shows which field. If you both change the same field, one of you will be asked which version to keep." />
                 </header>
 
-                {error && <div className="alert alert-error" style={{marginBottom: '1rem'}}>{error}</div>}
+                {error && <div className="alert alert-error" style={{marginBottom: 'var(--form-field-mb, 1rem)'}}>{error}</div>}
 
-                <form onSubmit={handleSubmit} style={{display: 'flex', flexDirection: 'column', gap: '1rem'}}>
-                    <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1rem'}}>
+                <form onSubmit={handleSubmit} className="form-stack">
+                    <div className="form-section">
+                    <div className="form-pair">
                         <div>
-                            <label style={{display: 'block', fontWeight: 'bold'}}>Language ID (e.g. eng)<PresenceDot presence={presence.at('id')} /></label>
-                            <input type="text" name="id" value={formData.id} onChange={handleChange} required maxLength={10} style={{width: '100%', padding: '0.5rem'}} />
+                            <label className="form-label">Language ID (e.g. eng)<PresenceDot presence={presence.at('id')} /></label>
+                            <input type="text" name="id" value={formData.id} onChange={handleChange} required maxLength={10} style={{width: '100%'}} />
                         </div>
                         <div>
-                            <label style={{display: 'block', fontWeight: 'bold'}}>Position (order)<PresenceDot presence={presence.at('position')} /></label>
-                            <input type="number" name="position" value={formData.position} onChange={handleChange} required style={{width: '100%', padding: '0.5rem'}} />
+                            <label className="form-label">Position (order)<PresenceDot presence={presence.at('position')} /></label>
+                            <input type="number" name="position" value={formData.position} onChange={handleChange} required style={{width: '100%'}} />
                         </div>
                     </div>
 
                     {isEditMode && formData.id !== originalId && (
-                        <div className="alert alert-warning" style={{ marginTop: '-0.25rem', padding: '0.5rem 0.75rem', fontSize: '0.82rem' }}>
+                        <div className="alert alert-warning" style={{ padding: '0.5rem 0.75rem', fontSize: '0.82rem' }}>
                             All answers, parameter values, parameter statuses and backups linked to this language will be re-pointed automatically.{' '}
                         </div>
                     )}
 
                     <div>
-                        <label style={{display: 'block', fontWeight: 'bold'}}>Full name<PresenceDot presence={presence.at('name_full')} /></label>
-                        <input type="text" name="name_full" value={formData.name_full} onChange={handleChange} required style={{width: '100%', padding: '0.5rem'}} />
+                        <label className="form-label">Full name<PresenceDot presence={presence.at('name_full')} /></label>
+                        <input type="text" name="name_full" value={formData.name_full} onChange={handleChange} required style={{width: '100%'}} />
+                    </div>
                     </div>
 
-                    <div data-presence-section="taxonomy" style={{
-                        border: '1px solid var(--border)', borderRadius: '6px',
-                        padding: '0.75rem',
-                    }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '0.5rem' }}>
-                            <strong style={{ fontSize: '0.9rem' }}>Taxonomy<PresenceDot presence={presence.at('taxonomy')} /></strong>
-                            <Link to="/admin/taxonomy" className="small" style={{ fontSize: '0.78rem' }}>Manage taxonomy →</Link>
+                    <div data-presence-section="taxonomy" className="form-box">
+                        <div className="form-box-title">
+                            <span>Taxonomy<PresenceDot presence={presence.at('taxonomy')} /></span>
+                            <Link to="/admin/taxonomy" className="small" style={{ fontSize: '0.78rem', fontWeight: 400 }}>Manage taxonomy →</Link>
                         </div>
 
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '0.75rem' }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 'var(--form-grid-gap, 0.75rem)' }}>
                             <div>
                                 <label style={{ display: 'block', fontWeight: 600, fontSize: '0.85rem' }}>Top-Family</label>
                                 <select
                                     value={formData.top_family_id}
                                     onChange={handleTopChange}
-                                    style={{ width: '100%', padding: '0.45rem' }}
+                                    style={{ width: '100%' }}
                                 >
                                     <option value="">— None —</option>
                                     {taxonomy.top_families.map(topFamily => (
@@ -360,7 +359,7 @@ export default function LanguageForm() {
                                 <select
                                     value={formData.family_id}
                                     onChange={handleFamilyChange}
-                                    style={{ width: '100%', padding: '0.45rem' }}
+                                    style={{ width: '100%' }}
                                 >
                                     <option value="">— None —</option>
                                     {familiesForSelect.map(family => (
@@ -375,7 +374,7 @@ export default function LanguageForm() {
                                 <select
                                     value={formData.group_id}
                                     onChange={handleGroupChange}
-                                    style={{ width: '100%', padding: '0.45rem' }}
+                                    style={{ width: '100%' }}
                                 >
                                     <option value="">— None —</option>
                                     {groupsForSelect.map(group => (
@@ -396,57 +395,62 @@ export default function LanguageForm() {
                         )}
                     </div>
 
-                    <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1rem'}}>
+                    <div className="form-section">
+                    <div className="form-pair">
                         <div>
-                            <label style={{display: 'block', fontWeight: 'bold'}}>ISO code<PresenceDot presence={presence.at('isocode')} /></label>
-                            <input type="text" name="isocode" value={formData.isocode} onChange={handleChange} style={{width: '100%', padding: '0.5rem'}} />
+                            <label className="form-label">ISO code<PresenceDot presence={presence.at('isocode')} /></label>
+                            <input type="text" name="isocode" value={formData.isocode} onChange={handleChange} style={{width: '100%'}} />
                         </div>
                         <div>
-                            <label style={{display: 'block', fontWeight: 'bold'}}>Glottocode<PresenceDot presence={presence.at('glottocode')} /></label>
-                            <input type="text" name="glottocode" value={formData.glottocode} onChange={handleChange} style={{width: '100%', padding: '0.5rem'}} />
-                        </div>
-                    </div>
-
-                    <div>
-                        <label style={{display: 'block', fontWeight: 'bold'}}>Location<PresenceDot presence={presence.at('location')} /></label>
-                        <input type="text" name="location" value={formData.location} onChange={handleChange} style={{width: '100%', padding: '0.5rem'}} />
-                    </div>
-
-                    <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1rem'}}>
-                        <div>
-                            <label style={{display: 'block', fontWeight: 'bold'}}>Latitude<PresenceDot presence={presence.at('latitude')} /></label>
-                            <input type="number" step="any" name="latitude" value={formData.latitude} onChange={handleChange} style={{width: '100%', padding: '0.5rem'}} />
-                        </div>
-                        <div>
-                            <label style={{display: 'block', fontWeight: 'bold'}}>Longitude<PresenceDot presence={presence.at('longitude')} /></label>
-                            <input type="number" step="any" name="longitude" value={formData.longitude} onChange={handleChange} style={{width: '100%', padding: '0.5rem'}} />
-                        </div>
-                    </div>
-
-                    <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1rem'}}>
-                        <div>
-                            <label style={{display: 'block', fontWeight: 'bold'}}>Supervisor<PresenceDot presence={presence.at('supervisor')} /></label>
-                            <input type="text" name="supervisor" value={formData.supervisor} onChange={handleChange} style={{width: '100%', padding: '0.5rem'}} />
-                        </div>
-                        <div>
-                            <label style={{display: 'block', fontWeight: 'bold'}}>Informant<PresenceDot presence={presence.at('informant')} /></label>
-                            <input type="text" name="informant" value={formData.informant} onChange={handleChange} style={{width: '100%', padding: '0.5rem'}} />
+                            <label className="form-label">Glottocode<PresenceDot presence={presence.at('glottocode')} /></label>
+                            <input type="text" name="glottocode" value={formData.glottocode} onChange={handleChange} style={{width: '100%'}} />
                         </div>
                     </div>
 
                     <div>
-                        <label style={{display: 'block', fontWeight: 'bold'}}>Source<PresenceDot presence={presence.at('source')} /></label>
-                        <textarea name="source" value={formData.source} onChange={handleChange} rows="2" style={{width: '100%', padding: '0.5rem'}} />
+                        <label className="form-label">Location<PresenceDot presence={presence.at('location')} /></label>
+                        <input type="text" name="location" value={formData.location} onChange={handleChange} style={{width: '100%'}} />
                     </div>
 
-                    <div style={{display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.5rem'}}>
+                    <div className="form-pair">
+                        <div>
+                            <label className="form-label">Latitude<PresenceDot presence={presence.at('latitude')} /></label>
+                            <input type="number" step="any" name="latitude" value={formData.latitude} onChange={handleChange} style={{width: '100%'}} />
+                        </div>
+                        <div>
+                            <label className="form-label">Longitude<PresenceDot presence={presence.at('longitude')} /></label>
+                            <input type="number" step="any" name="longitude" value={formData.longitude} onChange={handleChange} style={{width: '100%'}} />
+                        </div>
+                    </div>
+                    </div>
+
+                    <div className="form-section">
+                    <div className="form-pair">
+                        <div>
+                            <label className="form-label">Supervisor<PresenceDot presence={presence.at('supervisor')} /></label>
+                            <input type="text" name="supervisor" value={formData.supervisor} onChange={handleChange} style={{width: '100%'}} />
+                        </div>
+                        <div>
+                            <label className="form-label">Informant<PresenceDot presence={presence.at('informant')} /></label>
+                            <input type="text" name="informant" value={formData.informant} onChange={handleChange} style={{width: '100%'}} />
+                        </div>
+                    </div>
+
+                    <div>
+                        <label className="form-label">Source<PresenceDot presence={presence.at('source')} /></label>
+                        <textarea name="source" value={formData.source} onChange={handleChange} rows="2" style={{width: '100%'}} />
+                    </div>
+                    </div>
+
+                    <div className="form-section">
+                    <div style={{display: 'flex', alignItems: 'center', gap: '0.5rem'}}>
                         <input type="checkbox" id="historical_language" name="historical_language" checked={formData.historical_language} onChange={handleChange} />
                         <label htmlFor="historical_language" style={{fontWeight: 'bold'}}>Historical language<PresenceDot presence={presence.at('historical_language')} /></label>
                     </div>
 
-                    <div style={{marginTop: '0.5rem'}}>
-                        <label style={{display: 'block', fontWeight: 'bold'}}>Assign to a user<PresenceDot presence={presence.at('assigned_user_id')} /></label>
-                        <select name="assigned_user_id" value={formData.assigned_user_id} onChange={handleChange} style={{width: '100%', padding: '0.5rem', marginTop: '0.25rem'}}>
+                    <div>
+                        <label className="form-label">Assign to a user<PresenceDot presence={presence.at('assigned_user_id')} /></label>
+                        <select name="assigned_user_id" value={formData.assigned_user_id} onChange={handleChange} style={{width: '100%'}}>
                             <option value="">-- No user assigned --</option>
                             {users.map(user => (
                                 <option key={user.id} value={user.id}>
@@ -455,8 +459,9 @@ export default function LanguageForm() {
                             ))}
                         </select>
                     </div>
+                    </div>
 
-                    <div style={{display: 'flex', gap: '1rem', marginTop: '1.5rem'}}>
+                    <div className="form-actions">
                         <button type="submit" className="btn btn--primary">Save Language</button>
                         <Link to="/languages" className="btn">Cancel</Link>
                     </div>

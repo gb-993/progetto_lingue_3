@@ -54,7 +54,6 @@ def _put_item_from(q: models.Question, new_id: str, allowed=None) -> QuestionUpd
         is_active=q.is_active if q.is_active is not None else True,
         allowed_motivations=allowed or [],
         change_note="rename test",
-        wipe_data=False,
     )
 
 

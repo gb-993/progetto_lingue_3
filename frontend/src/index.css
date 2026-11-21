@@ -861,6 +861,48 @@ body.page-graph .card {
   .form-layout{ grid-template-columns: 1fr; }
 }
 
+/* Pagine di modifica (Language, Parameter, Question): stesso formato */
+.form-stack{
+  display: flex;
+  flex-direction: column;
+  gap: var(--form-section-gap, 1.5rem);
+}
+.form-section{
+  display: flex;
+  flex-direction: column;
+  gap: var(--form-col-gap, 1rem);
+}
+.form-label{
+  display: block;
+  font-weight: 700;
+  margin-bottom: .2rem;
+}
+.form-pair{
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--form-grid-gap, 1rem);
+}
+.form-box{
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: var(--form-box-pad, .75rem);
+}
+.form-box-title{
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .75rem;
+  margin-bottom: .4rem;
+  font-weight: 700;
+  font-size: .9rem;
+}
+.form-actions{
+  display: flex;
+  gap: var(--form-grid-gap, 1rem);
+  flex-wrap: wrap;
+  margin-top: var(--form-field-mb, .5rem);
+}
+
 /* Filter card richiudibile (solo sotto i 960px) */
 .filter-card-toggle{ display: none; }
 @media (max-width: 960px){
@@ -2455,7 +2497,7 @@ label.notice-toggle { cursor: pointer; }
   position: relative;
   background: var(--surface);
   color: var(--text, inherit);
-  width: min(960px, 92vw);
+  width: min(820px, 92vw);
   height: 100%;
   box-shadow: -8px 0 24px rgba(0, 0, 0, 0.18);
   animation: drawer-slide-in 0.22s cubic-bezier(.2,.7,.2,1);

@@ -6,26 +6,13 @@ import CreatableSelect from 'react-select/creatable';
 import api, { getApiErrorMessage } from '../../api';
 import useFormDraft from '../../utils/useFormDraft';
 import useUnsavedChangesGuard from '../../utils/useUnsavedChangesGuard';
-import CopyExamplesModal from './CopyExamplesModal';
 import usePresence from '../../utils/usePresence';
 import { PresenceDot, PresencePill } from '../../components/Presence';
 import ConfirmDialog from '../../components/ConfirmDialog';
+import ChangeNote from '../../components/ChangeNote';
 import { isStaleEditError, mergeDialogHeading, saveWithMerge, staleEditDialog } from '../../components/staleEditDialog';
 import { changedLabels } from '../../utils/changedFields';
 import { compareQuestions } from '../../utils/questionOrder';
-
-async function downloadBlob(request, fallbackName) {
-    const res = await request;
-    const contentDisposition = res.headers['content-disposition'] || '';
-    const filenameMatch = contentDisposition.match(/filename="?([^";]+)"?/);
-    const filename = filenameMatch ? filenameMatch[1] : fallbackName;
-    const blob = new Blob([res.data]);
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url; link.download = filename;
-    document.body.appendChild(link); link.click(); link.remove();
-    URL.revokeObjectURL(url);
-}
 
 // is_stop_question escluso di proposito
 const QUESTION_FIELD_LABELS = {
@@ -87,16 +74,8 @@ function computeSuggestedQuestionId({ parameterId, isStop, copySource, questions
     }
 
     const sourceWithoutNumber = String(copySource).replace(/\d+$/, '');
-    let stem;
-    const stopMatch = sourceWithoutNumber.match(/^(.*)_QS([a-zA-Z]*)$/);
-    if (stopMatch) {
-        stem = isStop ? `${stopMatch[1]}_QS${stopMatch[2]}` : `${stopMatch[1]}_Q${stopMatch[2]}`;
-    } else {
-        const normalMatch = sourceWithoutNumber.match(/^(.*)_Q([a-zA-Z]*)$/);
-        stem = normalMatch
-            ? (isStop ? `${normalMatch[1]}_QS${normalMatch[2]}` : `${normalMatch[1]}_Q${normalMatch[2]}`)
-            : sourceWithoutNumber;
-    }
+    const idMatch = sourceWithoutNumber.match(/^(.*)_QS?([a-zA-Z]*)$/);
+    const stem = idMatch ? `${idMatch[1]}_Q${isStop ? 'S' : ''}${idMatch[2]}` : sourceWithoutNumber;
     const numberedIdRe = new RegExp(`^${escapeRegexId(stem)}(\\d+)$`);
     const usedNumbers = new Set();
     for (const question of siblingQuestions) {
@@ -178,13 +157,6 @@ export default function QuestionForm({ mode = 'page' }) {
         })),
         enabled: draftReady,
     });
-
-    const [wipeConfirmOpen, setWipeConfirmOpen] = useState(false);
-    const [wipeStats, setWipeStats] = useState(null);
-    const [wipeStatsLoading, setWipeStatsLoading] = useState(false);
-
-    const [copyExamplesOpen, setCopyExamplesOpen] = useState(false);
-    const [copyFromWipe, setCopyFromWipe] = useState(false);
 
     const presence = usePresence('question', id, isEditMode && !!id);
 
@@ -364,20 +336,6 @@ export default function QuestionForm({ mode = 'page' }) {
         setShowCreator(true);
     }, [suggestNextMotivationCode]);
 
-    // la history è quella del parametro
-    const handleDownloadChangelogPdf = async () => {
-        const paramId = formData.parameter_id;
-        if (!paramId) return;
-        try {
-            await downloadBlob(
-                api.get(`/api/admin/parameters/${paramId}/changelog-pdf`, { responseType: 'blob' }),
-                `Parameter_${paramId}_changelog.pdf`
-            );
-        } catch {
-            alert('Error while downloading the change history PDF.');
-        }
-    };
-
     // useCallback: serve al chip di react-select
     const openMotivationEditor = useCallback((motivationId) => {
         const motivation = allMotivations.find(candidate => candidate.id === motivationId);
@@ -513,7 +471,7 @@ export default function QuestionForm({ mode = 'page' }) {
         }
     };
 
-    const performSave = async ({ wipeData = false } = {}) => {
+    const performSave = async () => {
         setError('');
         setIsLoading(true);
 
@@ -528,7 +486,6 @@ export default function QuestionForm({ mode = 'page' }) {
                 change_note: isTestEdit
                     ? `${isEditMode ? 'Test edit' : 'Test new question'}. ${changeNote}`
                     : changeNote,
-                wipe_data: wipeData,
                 copy_data_from: !isEditMode ? copyDataFrom : null,
             });
 
@@ -593,27 +550,7 @@ export default function QuestionForm({ mode = 'page' }) {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        await performSave({ wipeData: false });
-    };
-
-    const handleOpenWipeConfirm = async () => {
-        if (!isEditMode) return;
-        setWipeStats(null);
-        setWipeConfirmOpen(true);
-        setWipeStatsLoading(true);
-        try {
-            const res = await api.get(`/api/admin/questions/${id}/data-stats`);
-            setWipeStats(res.data || { answers: 0, examples: 0, languages: 0 });
-        } catch {
-            setWipeStats({ answers: 0, examples: 0, languages: 0, error: true });
-        } finally {
-            setWipeStatsLoading(false);
-        }
-    };
-
-    const handleConfirmWipe = async () => {
-        setWipeConfirmOpen(false);
-        await performSave({ wipeData: true });
+        await performSave();
     };
 
     const safeString = (val) => val === null || val === undefined ? '' : String(val);
@@ -662,7 +599,7 @@ export default function QuestionForm({ mode = 'page' }) {
 
     return (
         <div {...presence.rootProps} className="container" style={{ maxWidth: '760px', marginTop: isDrawerMode ? 0 : 'var(--form-page-top, 2rem)', position: 'relative' }}>
-            <div className="card">
+            <div className={isDrawerMode ? undefined : 'card'}>
                 <header style={{
                     marginBottom: 'var(--form-card-header-mb, 1.5rem)',
                     display: 'flex', alignItems: 'center', justifyContent: 'space-between',
@@ -686,13 +623,13 @@ export default function QuestionForm({ mode = 'page' }) {
 
                 {error && <div className="alert alert-error" style={{ marginBottom: 'var(--form-field-mb, 1rem)' }}>{error}</div>}
 
-                <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--form-col-gap, 1.2rem)' }}>
+                <form onSubmit={handleSubmit} className="form-stack">
                     {!isEditMode && (
-                        <>
-                            <div style={importBoxStyle}>
-                                <span style={importTitleStyle}>Duplicate WITH data</span>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
-                                    <div style={{ flex: '1 1 280px', minWidth: '240px' }}>
+                        <div className="form-pair">
+                            <div>
+                                <label className="form-label">Duplicate with data</label>
+                                <div style={{ display: 'flex', gap: '0.5rem' }}>
+                                    <div style={{ flex: 1, minWidth: 0 }}>
                                         <Select
                                             isClearable
                                             options={groupedQuestionOptions}
@@ -708,24 +645,21 @@ export default function QuestionForm({ mode = 'page' }) {
                                         onClick={() => handleImportQuestion(dataTemplateSource, { withData: true })}
                                         disabled={!dataTemplateSource}
                                         className="btn btn--small"
+                                        title="Copies the text, and on save all its answers, examples and motivations in every language"
                                     >
                                         Duplicate
                                     </button>
-                                    {dataImportedFrom && (
-                                        <span className="small" style={{ color: 'var(--link)' }}>
-                                            Duplicating <strong>{dataImportedFrom.value}</strong> with its data
-                                        </span>
-                                    )}
                                 </div>
-                                <div className="small muted" style={importDescStyle}>
-                                    Fills the form with the source text and instructions, and on save copies all its answers, examples and motivations (every language) into the new question. The source stays untouched.
-                                </div>
+                                {dataImportedFrom && (
+                                    <span className="small" style={{ color: 'var(--link)' }}>
+                                        Duplicating <strong>{dataImportedFrom.value}</strong> with its data
+                                    </span>
+                                )}
                             </div>
-
-                            <div style={importBoxStyle}>
-                                <span style={importTitleStyle}>Duplicate WITHOUT data</span>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
-                                    <div style={{ flex: '1 1 280px', minWidth: '240px' }}>
+                            <div>
+                                <label className="form-label">Duplicate without data</label>
+                                <div style={{ display: 'flex', gap: '0.5rem' }}>
+                                    <div style={{ flex: 1, minWidth: 0 }}>
                                         <Select
                                             isClearable
                                             options={groupedQuestionOptions}
@@ -741,26 +675,25 @@ export default function QuestionForm({ mode = 'page' }) {
                                         onClick={() => handleImportQuestion(templateSource)}
                                         disabled={!templateSource}
                                         className="btn btn--small"
+                                        title="Copies the text, instructions and motivations only, no answers"
                                     >
                                         Duplicate
                                     </button>
-                                    {importedFrom && (
-                                        <span className="small" style={{ color: 'var(--link)' }}>
-                                            Imported from <strong>{importedFrom.value}</strong>
-                                        </span>
-                                    )}
                                 </div>
-                                <div className="small muted" style={importDescStyle}>
-                                    Fills the form below with the source text, instructions and motivations only — no answers. Then edit and save.
-                                </div>
+                                {importedFrom && (
+                                    <span className="small" style={{ color: 'var(--link)' }}>
+                                        Imported from <strong>{importedFrom.value}</strong>
+                                    </span>
+                                )}
                             </div>
-                        </>
+                        </div>
                     )}
 
+                    <div className="form-section">
                     <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto minmax(0, 1fr)', gap: 'var(--form-grid-gap, 1rem)', alignItems: 'end' }}>
                         <div>
-                            <label style={{ display: 'block', fontWeight: 'bold', marginBottom: '0.3rem' }}>Destination Parameter<PresenceDot presence={presence.at('parameter_id')} /></label>
-                            <select name="parameter_id" value={formData.parameter_id} onChange={handleChange} required disabled={isEditMode} style={{ width: '100%', padding: 'var(--form-input-pad, 0.6rem)', backgroundColor: isEditMode ? 'var(--surface-2)' : 'var(--surface)', color: 'var(--text)' }}>
+                            <label className="form-label">Destination Parameter<PresenceDot presence={presence.at('parameter_id')} /></label>
+                            <select name="parameter_id" value={formData.parameter_id} onChange={handleChange} required disabled={isEditMode} style={{ width: '100%', backgroundColor: isEditMode ? 'var(--surface-2)' : 'var(--surface)', color: 'var(--text)' }}>
                                 <option value="">Select parameter...</option>
                                 {parameters.map((parameter) => <option key={parameter.id} value={parameter.id}>{parameter.id} - {parameter.name}</option>)}
                             </select>
@@ -770,58 +703,55 @@ export default function QuestionForm({ mode = 'page' }) {
                             <label htmlFor="is_stop_question" style={{ fontWeight: 'bold' }}>Stop Question<PresenceDot presence={presence.at('is_stop_question')} /></label>
                         </div>
                         <div>
-                            <label style={{ display: 'block', fontWeight: 'bold', marginBottom: '0.3rem' }}>Question ID<PresenceDot presence={presence.at('id')} /></label>
-                            <input type="text" name="id" value={formData.id} onChange={handleChange} required maxLength={40} style={{ width: '100%', padding: 'var(--form-input-pad, 0.6rem)' }} />
+                            <label className="form-label">Question ID<PresenceDot presence={presence.at('id')} /></label>
+                            <input type="text" name="id" value={formData.id} onChange={handleChange} required maxLength={40} style={{ width: '100%' }} />
                         </div>
                     </div>
                     {isEditMode && initialData && formData.id !== initialData.id && (
-                        <div className="small" style={{ marginTop: '-0.6rem', fontSize: '0.75rem', lineHeight: 1.4, color: 'var(--warn-text)', background: 'var(--pill-warn-bg)', border: '1px solid color-mix(in oklab, var(--warn) 35%, var(--border))', borderRadius: '6px', padding: '0.5rem 0.7rem' }}>
+                        <div className="alert alert-warning" style={{ padding: '0.5rem 0.75rem', fontSize: '0.82rem' }}>
                             The new ID must be unique and ≤ 40 characters.
                         </div>
                     )}
                     <div>
-                        <label style={{ display: 'block', fontWeight: 'bold', marginBottom: '0.3rem' }}>Question Text<PresenceDot presence={presence.at('text')} /></label>
-                        <textarea name="text" value={formData.text} onChange={handleChange} required rows="3" style={{ width: '100%', padding: 'var(--form-input-pad, 0.6rem)' }} />
+                        <label className="form-label">Question Text<PresenceDot presence={presence.at('text')} /></label>
+                        <textarea name="text" value={formData.text} onChange={handleChange} required rows="3" style={{ width: '100%' }} />
+                    </div>
                     </div>
 
-                    <div style={{ background: 'var(--surface)', padding: 'var(--form-box-pad, 1rem)', borderRadius: '8px', border: '1px solid var(--border)' }}>
-                        <h4 style={{marginTop: 0, marginBottom: 'var(--form-field-mb, 1rem)'}}>Instructions</h4>
+                    <div className="form-section">
+                    <div>
+                            <label className="form-label">General Instructions (optional)<PresenceDot presence={presence.at('instruction')} /></label>
+                            <textarea name="instruction" value={formData.instruction} onChange={handleChange} rows="2" style={{ width: '100%' }} placeholder="Shown to users regardless of their answer..." />
+                    </div>
 
-                        <div style={{ marginBottom: 'var(--form-field-mb, 1rem)' }}>
-                            <label style={{ display: 'block', fontWeight: 'bold', marginBottom: '0.3rem' }}>General Instructions (optional)<PresenceDot presence={presence.at('instruction')} /></label>
-                            <textarea name="instruction" value={formData.instruction} onChange={handleChange} rows="2" style={{ width: '100%', padding: 'var(--form-input-pad, 0.6rem)' }} placeholder="Shown to users regardless of their answer..." />
-                        </div>
-
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 'var(--form-grid-gap, 1rem)' }}>
+                        <div className="form-pair">
                             <div>
-                                <label style={{ display: 'block', fontWeight: 'bold', marginBottom: '0.3rem', color: 'var(--ok)' }}>Instruction for YES<PresenceDot presence={presence.at('instruction_yes')} /></label>
-                                <textarea name="instruction_yes" value={formData.instruction_yes} onChange={handleChange} rows="3" style={{ width: '100%', padding: 'var(--form-input-pad, 0.6rem)', borderLeft: '4px solid var(--ok)' }} placeholder="Specific instruction if the user answers YES..." />
+                                <label className="form-label" style={{ color: 'var(--ok)' }}>Instruction for YES<PresenceDot presence={presence.at('instruction_yes')} /></label>
+                                <textarea name="instruction_yes" value={formData.instruction_yes} onChange={handleChange} rows="3" style={{ width: '100%', borderLeft: '4px solid var(--ok)' }} placeholder="Specific instruction if the user answers YES..." />
                             </div>
                             <div>
-                                <label style={{ display: 'block', fontWeight: 'bold', marginBottom: '0.3rem', color: 'var(--brand)' }}>Instruction for NO<PresenceDot presence={presence.at('instruction_no')} /></label>
-                                <textarea name="instruction_no" value={formData.instruction_no} onChange={handleChange} rows="3" style={{ width: '100%', padding: 'var(--form-input-pad, 0.6rem)', borderLeft: '4px solid var(--brand)' }} placeholder="Specific instruction if the user answers NO..." />
+                                <label className="form-label" style={{ color: 'var(--brand)' }}>Instruction for NO<PresenceDot presence={presence.at('instruction_no')} /></label>
+                                <textarea name="instruction_no" value={formData.instruction_no} onChange={handleChange} rows="3" style={{ width: '100%', borderLeft: '4px solid var(--brand)' }} placeholder="Specific instruction if the user answers NO..." />
                             </div>
                         </div>
 
-                        <div style={{ marginTop: 'var(--form-field-mb, 1rem)' }}>
-                            <label style={{ display: 'block', fontWeight: 'bold', marginBottom: '0.3rem' }}>Example for YES (illustrative)<PresenceDot presence={presence.at('example_yes')} /></label>
-                            <textarea name="example_yes" value={formData.example_yes} onChange={handleChange} rows="3" style={{ width: '100%', padding: 'var(--form-input-pad, 0.6rem)' }} placeholder="Example shown when discussing a YES case..." />
+                        <div>
+                            <label className="form-label">Example for YES (illustrative)<PresenceDot presence={presence.at('example_yes')} /></label>
+                            <textarea name="example_yes" value={formData.example_yes} onChange={handleChange} rows="3" style={{ width: '100%' }} placeholder="Example shown when discussing a YES case..." />
                         </div>
 
-                        <div style={{ marginTop: 'var(--form-field-mb, 1rem)' }}>
-                            <label style={{ display: 'block', fontWeight: 'bold', marginBottom: '0.3rem' }}>Help info (More info expandable)<PresenceDot presence={presence.at('help_info')} /></label>
-                            <textarea name="help_info" value={formData.help_info} onChange={handleChange} rows="3" style={{ width: '100%', padding: 'var(--form-input-pad, 0.6rem)' }} placeholder="Additional info shown in the More info expander on the compilation page..." />
+                        <div>
+                            <label className="form-label">Help info (More info expandable)<PresenceDot presence={presence.at('help_info')} /></label>
+                            <textarea name="help_info" value={formData.help_info} onChange={handleChange} rows="3" style={{ width: '100%' }} placeholder="Additional info shown in the More info expander on the compilation page..." />
                         </div>
                     </div>
 
-                    <div data-presence-section="motivations" style={{ background: 'var(--surface-2)', padding: 'var(--form-box-pad, 1rem)', borderRadius: '8px', border: '1px solid var(--border)' }}>
-                        <label style={{ display: 'block', fontWeight: 'bold', marginBottom: '0.5rem' }}>
+                    <div className="form-section">
+                    <div data-presence-section="motivations">
+                        <label className="form-label">
                             Allowed Motivations (for NO answers)
                             <PresenceDot presence={presence.at('motivations')} />
                         </label>
-                        <p className="small muted" style={{ marginBottom: '0.8rem' }}>
-                            Select existing motivations, type a new code to create one on the fly, or use <em>+ Create new motivation…</em> at the bottom of the dropdown. Manage the global dictionary in the Motivations menu.
-                        </p>
                         <CreatableSelect
                             isMulti
                             options={allMotivations.map(motivation => ({ value: motivation.id, label: `${motivation.code} - ${motivation.label}` }))}
@@ -833,152 +763,36 @@ export default function QuestionForm({ mode = 'page' }) {
                             components={motivationSelectComponents}
                             styles={reactSelectStyles}
                         />
-                        <p className="small muted" style={{ marginTop: '0.5rem', fontSize: '0.75rem' }}>
-                            <strong>click on a chip to edit</strong>
-                        </p>
                     </div>
 
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '2rem' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                            <input type="checkbox" id="is_active" name="is_active" checked={formData.is_active} onChange={handleChange} />
-                            <label htmlFor="is_active" style={{ fontWeight: 'bold' }}>Active Question<PresenceDot presence={presence.at('is_active')} /></label>
-                        </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                        <input type="checkbox" id="is_active" name="is_active" checked={formData.is_active} onChange={handleChange} />
+                        <label htmlFor="is_active" style={{ fontWeight: 'bold' }}>Active Question<PresenceDot presence={presence.at('is_active')} /></label>
+                    </div>
                     </div>
 
-                    <div style={{
-                        background: isDirty ? 'var(--pill-warn-bg)' : 'var(--surface-2)',
-                        padding: 'var(--form-box-pad-lg, 1.5rem)',
-                        borderRadius: '8px',
-                        border: isDirty ? '1px solid color-mix(in oklab, var(--warn) 35%, var(--border))' : '1px solid var(--border)',
-                        marginTop: 'var(--form-field-mb, 1rem)'
-                    }}>
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', marginBottom: '0.5rem' }}>
-                            <h4 style={{ margin: 0, color: isDirty ? 'var(--warn-text)' : 'inherit' }}>
-                                {!isEditMode
-                                    ? 'New Question — Note Required'
-                                    : (isDirty ? 'Changes Detected' : 'Brief summary of changes (Parent Parameter)')}
-                            </h4>
-                            {formData.parameter_id && (
-                                <button
-                                    type="button"
-                                    className="btn btn--small"
-                                    onClick={handleDownloadChangelogPdf}
-                                    title="Download the change history of the parent parameter as PDF"
-                                >
-                                    Download PDF
-                                </button>
-                            )}
-                        </div>
-                        <p style={{ color: isDirty ? 'var(--warn-text)' : 'var(--text-muted)', marginBottom: 'var(--form-field-mb, 1rem)', fontSize: '0.9rem' }}>
-                            {!isEditMode
-                                ? 'You are adding a new question. Enter a description that will be saved in the history of the parent parameter.'
-                                : (isDirty
-                                    ? 'You have modified this question. You must enter a reason in order to save.'
-                                    : 'No changes detected. Edit at least one field to enable saving and to add a note. The note will be saved in the history of the parent parameter.')}
-                        </p>
+                    <ChangeNote
+                        enabled={isDirty}
+                        noteLabel={isEditMode ? 'Reason for the change (required)' : 'Description of the new question (required)'}
+                        notePlaceholder={isEditMode ? 'Describe the reason for the change...' : 'Describe the new question...'}
+                        value={changeNote}
+                        onChange={setChangeNote}
+                        isMinor={isTestEdit}
+                        onMinorChange={setIsTestEdit}
+                        logsTitle={`Latest changes (parameter ${formData.parameter_id})`}
+                        logs={formData.parameter_id ? changeLogs : null}
+                    />
 
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 'var(--form-grid-gap, 1.5rem)' }}>
-                            <div>
-                                <textarea
-                                    value={changeNote}
-                                    onChange={e => setChangeNote(e.target.value)}
-                                    rows="4"
-                                    placeholder={!isEditMode
-                                        ? "Describe the new question..."
-                                        : "Describe the reason for the change..."}
-                                    disabled={!isDirty}
-                                    style={{
-                                        width: '100%',
-                                        padding: 'var(--form-input-pad, 0.5rem)',
-                                        borderColor: (isDirty && !changeNote.trim()) ? 'var(--brand)' : 'var(--border)',
-                                        borderRadius: '4px',
-                                        backgroundColor: !isDirty ? 'var(--surface-2)' : 'var(--surface)',
-                                        color: 'var(--text)',
-                                        cursor: !isDirty ? 'not-allowed' : 'text',
-                                        opacity: !isDirty ? 0.7 : 1
-                                    }}
-                                />
-                                <label
-                                    style={{
-                                        display: 'inline-flex', alignItems: 'center', gap: '0.4rem',
-                                        marginTop: '0.5rem', fontSize: '0.82rem',
-                                        opacity: !isDirty ? 0.5 : 1,
-                                        cursor: !isDirty ? 'not-allowed' : 'pointer',
-                                        color: !isDirty ? 'var(--text)' : (isTestEdit ? 'var(--warn-text)' : 'var(--text)'),
-                                    }}
-                                    title="If checked, this entry will be excluded from change history (dashboard, panel, PDF)"
-                                >
-                                    <input
-                                        type="checkbox"
-                                        checked={isTestEdit}
-                                        disabled={!isDirty}
-                                        onChange={e => setIsTestEdit(e.target.checked)}
-                                    />
-                                    <span>Minor change</span>
-                                </label>
-                                {isTestEdit && isDirty && (
-                                    <div style={{
-                                        marginTop: '0.4rem', fontSize: '0.72rem',
-                                        color: 'var(--warn-text)', fontStyle: 'italic',
-                                    }}>
-                                        This entry will be hidden from change history.
-                                    </div>
-                                )}
-                            </div>
-
-                            <div style={{ background: 'var(--surface)', color: 'var(--text)', padding: '0.75rem', borderRadius: '6px', border: '1px solid var(--border)', maxHeight: '130px', overflowY: 'auto' }}>
-                                <h5 style={{ marginTop: 0, marginBottom: '0.5rem' }}>
-                                    Latest Changes {formData.parameter_id ? `(Parameter: ${formData.parameter_id})` : ''}
-                                </h5>
-                                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                                    {changeLogs
-                                        .filter(log => !log.change_note.startsWith("Test edit")
-                                            && !log.change_note.startsWith("Test new question")
-                                            && !log.change_note.startsWith("DEACTIVATED"))
-                                        .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
-                                        .map(log => (
-                                            <div key={log.id} style={{ fontSize: '0.8rem', borderBottom: '1px solid var(--border)', paddingBottom: '0.25rem' }}>
-                                                <strong style={{ color: 'var(--link)' }}>{new Date(log.created_at).toLocaleDateString()}</strong>: {log.change_note}
-                                            </div>
-                                        ))
-                                    }
-                                    {changeLogs.filter(log => !log.change_note.startsWith("Test edit")
-                                        && !log.change_note.startsWith("Test new question")
-                                        && !log.change_note.startsWith("DEACTIVATED")).length === 0 && (
-                                        <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>No recent changes recorded.</span>
-                                    )}
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div style={{ display: 'flex', gap: '1rem', marginTop: 'var(--form-col-gap, 1.5rem)', borderTop: '1px solid var(--border)', paddingTop: 'var(--form-col-gap, 1.5rem)', flexWrap: 'wrap' }}>
+                    <div className="form-actions">
                         <button
                             type="submit"
                             className="btn btn--primary"
                             disabled={isLoading || !isDirty || !changeNote.trim()}
                         >
-                            {isLoading ? 'Saving...' : (isEditMode ? 'Save the changes and maintain data' : 'Save Question')}
+                            {isLoading ? 'Saving...' : (isEditMode ? 'Save the changes' : 'Save Question')}
                         </button>
-                        {isEditMode && (
-                            <button
-                                type="button"
-                                className="btn btn--primary"
-                                onClick={handleOpenWipeConfirm}
-                                disabled={isLoading || !isDirty || !changeNote.trim()}
-                                title="Archive all linked answers and examples, then save the new text"
-                            >
-                                Save the changes and delete the linked data
-                            </button>
-                        )}
-                        
                         <Link to={cancelLink} className="btn">Cancel</Link>
                     </div>
-                    {isEditMode && (
-                        <p className="small muted" style={{ marginTop: '-0.5rem', fontSize: '0.78rem', lineHeight: 1.4 }}>
-                            "Maintain data" keeps the existing answers/examples linked to this question. "Delete the linked data" archives them in <strong>Old Questions Archive</strong> (still downloadable) and resets this question to zero data — use it when the new text is no longer compatible with the old answers.
-                        </p>
-                    )}
                 </form>
             </div>
 
@@ -1002,101 +816,7 @@ export default function QuestionForm({ mode = 'page' }) {
                 </div>
             )}
 
-            {wipeConfirmOpen && (
-                <div style={modalOverlayStyle}>
-                    <div className="card" style={{ width: '500px', maxWidth: '92vw' }}>
-                        <h3 style={{ marginTop: 0, color: 'var(--brand)' }}>Archive linked data?</h3>
-                        <p style={{ fontSize: '0.92rem', lineHeight: 1.45 }}>
-                            You are about to delete all data linked to this question. However all the
-                            data will be saved in <strong> Old Questions Archive</strong> (in Hystory & Backups sidebar section) where they can still be consulted or downloaded.
-                        </p>
-
-                        <div style={{
-                            background: 'var(--pill-warn-bg)',
-                            border: '1px solid color-mix(in oklab, var(--warn) 35%, var(--border))',
-                            borderRadius: '6px',
-                            padding: '0.75rem 1rem',
-                            margin: '1rem 0',
-                        }}>
-                            {wipeStatsLoading && <span>Loading impact preview…</span>}
-                            {!wipeStatsLoading && wipeStats && wipeStats.error && (
-                                <span style={{ color: 'var(--warn-text)' }}>
-                                    Could not load preview. The action will still execute.
-                                </span>
-                            )}
-                            {!wipeStatsLoading && wipeStats && !wipeStats.error && (
-                                <ul style={{ margin: 0, paddingLeft: '1.2rem', fontSize: '0.88rem', color: 'var(--warn-text)' }}>
-                                    <li><strong>{wipeStats.languages}</strong> language{wipeStats.languages === 1 ? '' : 's'} affected</li>
-                                    <li><strong>{wipeStats.answers}</strong> answer{wipeStats.answers === 1 ? '' : 's'} will be archived</li>
-                                    <li><strong>{wipeStats.examples}</strong> example{wipeStats.examples === 1 ? '' : 's'} will be archived</li>
-                                </ul>
-                            )}
-                        </div>
-
-                        <div style={{
-                            background: 'var(--surface-2)',
-                            border: '1px solid var(--border)',
-                            borderRadius: '6px',
-                            padding: '0.7rem 0.9rem',
-                            margin: '0 0 1rem 0',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            gap: '0.75rem',
-                            flexWrap: 'wrap',
-                        }}>
-                            <span style={{ fontSize: '0.85rem' }}>
-                                Prefer to keep the examples? Copy them to another question first.
-                            </span>
-                            <button
-                                type="button"
-                                className="btn btn--small"
-                                title="Copy only the examples to another question, then come back here"
-                                onClick={() => { setWipeConfirmOpen(false); setCopyFromWipe(true); setCopyExamplesOpen(true); }}
-                                disabled={isLoading}
-                            >
-                                Copy examples…
-                            </button>
-                        </div>
-
-                        <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end' }}>
-                            <button
-                                type="button"
-                                className="btn"
-                                onClick={() => setWipeConfirmOpen(false)}
-                                disabled={isLoading}
-                            >
-                                Cancel
-                            </button>
-                            <button
-                                type="button"
-                                className="btn"
-                                onClick={handleConfirmWipe}
-                                disabled={isLoading || wipeStatsLoading}
-                                style={{ background: 'var(--brand)', borderColor: 'var(--brand)', color: 'white' }}
-                            >
-                                {isLoading ? 'Archiving…' : 'Archive and save'}
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
-
             {staleDialog && <ConfirmDialog config={staleDialog} onClose={() => setStaleDialog(null)} />}
-
-            {copyExamplesOpen && (
-                <CopyExamplesModal
-                    sourceQuestionId={id}
-                    onClose={() => {
-                        setCopyExamplesOpen(false);
-                        if (copyFromWipe) { setCopyFromWipe(false); setWipeConfirmOpen(true); }
-                    }}
-                    onCopied={() => {
-                        setCopyExamplesOpen(false);
-                        if (copyFromWipe) { setCopyFromWipe(false); setWipeConfirmOpen(true); }
-                    }}
-                />
-            )}
 
             {editingMotivationId && (() => {
                 const motivation = allMotivations.find(candidate => candidate.id === editingMotivationId);
@@ -1179,26 +899,6 @@ export default function QuestionForm({ mode = 'page' }) {
         </div>
     );
 }
-
-const importBoxStyle = {
-    background: 'var(--surface-2)',
-    padding: '0.85rem 1rem',
-    borderRadius: '8px',
-    border: '1px solid var(--border)',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '0.6rem',
-};
-const importTitleStyle = {
-    fontSize: '0.8rem',
-    fontWeight: 900,
-    color: 'var(--text)',
-    textTransform: 'uppercase',
-    borderBottom: '1px solid var(--border)',
-    display: 'block',
-    paddingBottom: '0.25rem',
-};
-const importDescStyle = { fontSize: '0.72rem', lineHeight: 1.35 };
 
 const modalOverlayStyle = {
     position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,

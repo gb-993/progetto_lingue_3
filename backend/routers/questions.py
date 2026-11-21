@@ -36,7 +36,6 @@ class QuestionBase(BaseModel):
 
 class QuestionUpdate(QuestionBase):
     change_note: Optional[str] = ""
-    wipe_data: bool = False
     expected_fingerprint: Optional[str] = None
 
 class QuestionCreate(QuestionBase):
@@ -158,16 +157,6 @@ def update_admin_question(id: str, item: QuestionUpdate, background_tasks: Backg
         if db.query(models.Question.id).filter(models.Question.id == new_id).first():
             raise HTTPException(status_code=409, detail=f"Question ID '{new_id}' is already in use.")
 
-    archived_id = None
-    if item.wipe_data:
-        archived = archive_service.archive_and_wipe(
-            db=db,
-            question=db_item,
-            user_id=current_user.id,
-            archive_note=item.change_note or "",
-        )
-        archived_id = archived.id
-
     if renaming:
         # il nome passa a questa question, anche se era il vecchio nome di un'altra
         db.query(models.QuestionAlias).filter(
@@ -208,8 +197,6 @@ def update_admin_question(id: str, item: QuestionUpdate, background_tasks: Backg
         note_parts.append(item.change_note.strip())
     if renaming:
         note_parts.append(f"[Renamed {old_id} -> {new_id}]")
-    if item.wipe_data:
-        note_parts.append("[Linked data archived]")
     if note_parts:
         log = models.ParameterChangeLog(
             parameter_id=item.parameter_id,
@@ -237,10 +224,7 @@ def update_admin_question(id: str, item: QuestionUpdate, background_tasks: Backg
         for pid in impacted_param_ids:
             background_tasks.add_task(recompute_parameter_for_all_languages, pid)
 
-        return {
-            "detail": "Question updated successfully",
-            "archived_question_id": archived_id,
-        }
+        return {"detail": "Question updated successfully"}
     except IntegrityError:
         db.rollback()
         raise HTTPException(status_code=400, detail="Could not update the question.")

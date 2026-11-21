@@ -42,7 +42,7 @@ def edit_question(db, question_id, change_note="wording", **changes):
     fields = dict(
         id=question.id, parameter_id=question.parameter_id, text=question.text,
         is_stop_question=bool(question.is_stop_question), is_active=bool(question.is_active),
-        allowed_motivations=[], change_note=change_note, wipe_data=False,
+        allowed_motivations=[], change_note=change_note,
     )
     fields.update(changes)
     update_admin_question(question_id, QuestionUpdate(**fields), BackgroundTasks(), db, admin(db))

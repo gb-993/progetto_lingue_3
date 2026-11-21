@@ -10,21 +10,10 @@ import usePresence from '../../utils/usePresence';
 import { PresenceDot, PresencePill } from '../../components/Presence';
 import { NoticeToggle } from '../../components/Notice';
 import ConfirmDialog from '../../components/ConfirmDialog';
+import ChangeNote from '../../components/ChangeNote';
 import { isStaleEditError, mergeDialogHeading, saveWithMerge, staleEditDialog } from '../../components/staleEditDialog';
 import { changedLabels } from '../../utils/changedFields';
-
-async function downloadBlob(request, fallbackName) {
-    const res = await request;
-    const contentDisposition = res.headers['content-disposition'] || '';
-    const filenameMatch = contentDisposition.match(/filename="?([^";]+)"?/);
-    const filename = filenameMatch ? filenameMatch[1] : fallbackName;
-    const blob = new Blob([res.data]);
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url; link.download = filename;
-    document.body.appendChild(link); link.click(); link.remove();
-    URL.revokeObjectURL(url);
-}
+import { downloadBlob } from '../../utils/download';
 
 const PARAMETER_DRAFT_FIELDS = [
     'name', 'short_description', 'long_description', 'admin_remarks',
@@ -309,17 +298,6 @@ export default function ParameterForm() {
         }
     };
 
-    const handleDownloadChangelogPdf = async () => {
-        try {
-            await downloadBlob(
-                api.get(`/api/admin/parameters/${id}/changelog-pdf`, { responseType: 'blob' }),
-                `Parameter_${id}_changelog.pdf`
-            );
-        } catch {
-            alert('Error while downloading the change history PDF.');
-        }
-    };
-
     const usedByActiveParams = usage.some(parameter => parameter.is_active);
 
     const handleToggleActiveClick = async (e) => {
@@ -495,15 +473,14 @@ export default function ParameterForm() {
                 <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000 }}>
                     <div className="card" style={{ width: '400px', maxWidth: '92vw', padding: 'var(--modal-pad, 2rem)' }}>
                         <h3 style={{ color: 'var(--bad)', marginTop: 0 }}>Deactivate Parameter</h3>
-                        <p className="small muted">Enter your admin password to confirm the operation.</p>
                         <form onSubmit={submitDeactivation}>
                             <div style={{ marginBottom: 'var(--form-field-mb, 1rem)' }}>
                                 <label style={{ fontWeight: 'bold' }}>Admin Password</label>
-                                <input type="password" required value={deactivateForm.password} onChange={e => setDeactivateForm({...deactivateForm, password: e.target.value})} style={{ width: '100%', padding: 'var(--form-input-pad, 0.5rem)' }} />
+                                <input type="password" required value={deactivateForm.password} onChange={e => setDeactivateForm({...deactivateForm, password: e.target.value})} style={{ width: '100%' }} />
                             </div>
                             <div style={{ marginBottom: '1.5rem' }}>
                                 <label style={{ fontWeight: 'bold' }}>Reason (optional)</label>
-                                <textarea rows="2" value={deactivateForm.reason} onChange={e => setDeactivateForm({...deactivateForm, reason: e.target.value})} style={{ width: '100%', padding: 'var(--form-input-pad, 0.5rem)' }} />
+                                <textarea rows="2" value={deactivateForm.reason} onChange={e => setDeactivateForm({...deactivateForm, reason: e.target.value})} style={{ width: '100%' }} />
                             </div>
                             <div style={{ display: 'flex', gap: '1rem', justifyContent: 'flex-end' }}>
                                 <button type="button" className="btn" onClick={() => setShowDeactivateModal(false)}>Cancel</button>
@@ -549,31 +526,33 @@ export default function ParameterForm() {
 
                     {error && <div className="alert alert-error" style={{marginBottom: 'var(--form-field-mb, 1rem)'}}>{error}</div>}
 
-                    <form onSubmit={handleSubmit}>
-                        <div className="grid grid-2" style={{gap: 'var(--form-grid-gap, 1rem)', marginBottom: 'var(--form-section-gap, 2.5rem)'}}>
+                    <form onSubmit={handleSubmit} className="form-stack">
+                        <div className="form-section">
+                        <div className="form-pair">
                             <div>
-                                <label style={{fontWeight: 'bold'}}>Parameter ID<PresenceDot presence={presence.at('id')} /></label>
-                                <input type="text" name="id" value={formData.id} onChange={handleIdChange} required maxLength={10} style={{width: '100%', padding: 'var(--form-input-pad, 0.5rem)', borderColor: idWarning ? 'var(--brand)' : 'inherit'}} />
+                                <label className="form-label">Parameter ID<PresenceDot presence={presence.at('id')} /></label>
+                                <input type="text" name="id" value={formData.id} onChange={handleIdChange} required maxLength={10} style={{width: '100%', borderColor: idWarning ? 'var(--brand)' : 'inherit'}} />
                                 {idWarning && <p style={{color: 'var(--brand)', fontSize: '0.85rem', marginTop: '0.4rem', fontWeight: 'bold'}}>{idWarning}</p>}
                             </div>
                             <div>
-                                <label style={{fontWeight: 'bold'}}>Position<PresenceDot presence={presence.at('position')} /></label>
-                                <input type="number" name="position" value={formData.position} onChange={handleChange} required style={{width: '100%', padding: 'var(--form-input-pad, 0.5rem)'}} />
+                                <label className="form-label">Position<PresenceDot presence={presence.at('position')} /></label>
+                                <input type="number" name="position" value={formData.position} onChange={handleChange} required style={{width: '100%'}} />
                             </div>
                         </div>
 
                         {isEditMode && initialData && formData.id !== initialData.id && (
-                            <div className="small" style={{ marginTop: '-0.4rem', marginBottom: 'var(--form-field-mb, 1rem)', fontSize: '0.75rem', lineHeight: 1.4, color: 'var(--warn-text)', background: 'var(--pill-warn-bg)', border: '1px solid color-mix(in oklab, var(--warn) 35%, var(--border))', borderRadius: '6px', padding: '0.5rem 0.7rem' }}>
+                            <div className="alert alert-warning" style={{ padding: '0.5rem 0.75rem', fontSize: '0.82rem' }}>
                                 The new ID must be unique, ≤ 10 characters and contain only letters, digits or underscore.
                             </div>
                         )}
 
-                        <div style={{marginBottom: 'var(--form-section-gap, 2.5rem)'}}>
-                            <label style={{fontWeight: 'bold'}}>Name<PresenceDot presence={presence.at('name')} /></label>
-                            <input type="text" name="name" value={formData.name} onChange={handleChange} required style={{width: '100%', padding: 'var(--form-input-pad, 0.5rem)'}} />
+                        <div>
+                            <label className="form-label">Name<PresenceDot presence={presence.at('name')} /></label>
+                            <input type="text" name="name" value={formData.name} onChange={handleChange} required style={{width: '100%'}} />
+                        </div>
                         </div>
 
-                        <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 'var(--form-grid-gap, 1rem)', marginBottom: 'var(--form-section-gap, 2.5rem)'}}>
+                        <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 'var(--form-grid-gap, 1rem)'}}>
                             <LookupField
                                 label="Schema"
                                 name="schema"
@@ -615,33 +594,33 @@ export default function ParameterForm() {
                             />
                         </div>
 
-                        <div data-needs-work-section="short_description" style={{marginBottom: 'var(--form-section-gap, 2.5rem)'}}>
+                        <div className="form-section">
+                        <div data-needs-work-section="short_description">
                             <div style={sectionHeaderStyle}>
-                                <label style={{fontWeight: 'bold'}}>Short Description<PresenceDot presence={presence.at('short_description')} /></label>
+                                <label className="form-label">Short Description<PresenceDot presence={presence.at('short_description')} /></label>
                                 <NeedsWorkToggle checked={isFlagged('short_description')} onChange={() => toggleNeedsWork('short_description')} />
                             </div>
-                            <textarea name="short_description" value={formData.short_description} onChange={handleChange} rows="2" style={{width: '100%', padding: 'var(--form-input-pad, 0.5rem)'}} />
+                            <textarea name="short_description" value={formData.short_description} onChange={handleChange} rows="2" style={{width: '100%'}} />
                         </div>
 
-                        <div data-needs-work-section="long_description" style={{marginBottom: 'var(--form-section-gap, 2.5rem)'}}>
+                        <div data-needs-work-section="long_description">
                             <div style={sectionHeaderStyle}>
-                                <label style={{fontWeight: 'bold'}}>Long Description<PresenceDot presence={presence.at('long_description')} /></label>
+                                <label className="form-label">Long Description<PresenceDot presence={presence.at('long_description')} /></label>
                                 <NeedsWorkToggle checked={isFlagged('long_description')} onChange={() => toggleNeedsWork('long_description')} />
                             </div>
-                            <textarea name="long_description" value={formData.long_description || ''} onChange={handleChange} rows="4" style={{width: '100%', padding: 'var(--form-input-pad, 0.5rem)'}} placeholder="Extended description of the parameter (optional)" />
+                            <textarea name="long_description" value={formData.long_description || ''} onChange={handleChange} rows="4" style={{width: '100%'}} placeholder="Extended description of the parameter (optional)" />
+                        </div>
                         </div>
 
-                        <div style={{marginBottom: 'var(--form-section-gap, 2.5rem)'}}>
-                            <label style={{fontWeight: 'bold'}}>Admin remarks<PresenceDot presence={presence.at('admin_remarks')} /></label>
-                            <textarea name="admin_remarks" value={formData.admin_remarks || ''} onChange={handleChange} rows="3" style={{width: '100%', padding: 'var(--form-input-pad, 0.5rem)'}} placeholder="Internal admin notes about this parameter (not shown to users, not exported)" />
-                            <p className="small muted" style={{ marginTop: '0.3rem', fontSize: '0.78rem' }}>
-                                Internal field for admins only — like the other fields, editing it requires a change note to save. Not included in the exported Excel files.
-                            </p>
+                        <div>
+                            <label className="form-label">Admin remarks<PresenceDot presence={presence.at('admin_remarks')} /></label>
+                            <textarea name="admin_remarks" value={formData.admin_remarks || ''} onChange={handleChange} rows="3" style={{width: '100%'}} placeholder="Internal admin notes about this parameter (not shown to users, not exported)" />
                         </div>
 
-                        <div data-needs-work-section="implicational_condition" style={{marginBottom: 'var(--form-section-gap, 2.5rem)'}}>
+                        <div className="form-section">
+                        <div data-needs-work-section="implicational_condition">
                             <div style={sectionHeaderStyle}>
-                                <label style={{fontWeight: 'bold'}}>Implicational Condition(s)<PresenceDot presence={presence.at('implicational_condition')} /></label>
+                                <label className="form-label">Implicational Condition(s)<PresenceDot presence={presence.at('implicational_condition')} /></label>
                                 <NeedsWorkToggle checked={isFlagged('implicational_condition')} onChange={() => toggleNeedsWork('implicational_condition')} />
                             </div>
                             <input
@@ -650,115 +629,35 @@ export default function ParameterForm() {
                                 value={formData.implicational_condition || ''}
                                 onChange={handleChange}
                                 placeholder="e.g. (+FGM | -ABC)"
-                                style={{width: '100%', padding: 'var(--form-input-pad, 0.5rem)', borderColor: syntaxError ? 'var(--brand)' : 'inherit'}}
+                                style={{width: '100%', borderColor: syntaxError ? 'var(--brand)' : 'inherit'}}
                             />
                             {syntaxError && <p style={{color: 'var(--brand)', fontSize: '0.85rem', marginTop: '0.4rem', fontWeight: 'bold'}}>{syntaxError}</p>}
                         </div>
 
-                        <div data-needs-work-section="description_of_the_implicational_condition" style={{marginBottom: 'var(--form-section-gap, 2.5rem)'}}>
+                        <div data-needs-work-section="description_of_the_implicational_condition">
                             <div style={sectionHeaderStyle}>
-                                <label style={{fontWeight: 'bold'}}>Explanation of the Implicational Condition(s)<PresenceDot presence={presence.at('description_of_the_implicational_condition')} /></label>
+                                <label className="form-label">Explanation of the Implicational Condition(s)<PresenceDot presence={presence.at('description_of_the_implicational_condition')} /></label>
                                 <NeedsWorkToggle checked={isFlagged('description_of_the_implicational_condition')} onChange={() => toggleNeedsWork('description_of_the_implicational_condition')} />
                             </div>
-                            <textarea name="description_of_the_implicational_condition" value={formData.description_of_the_implicational_condition || ''} onChange={handleChange} rows="3" style={{width: '100%', padding: 'var(--form-input-pad, 0.5rem)'}} placeholder="Textual explanation (optional)" />
+                            <textarea name="description_of_the_implicational_condition" value={formData.description_of_the_implicational_condition || ''} onChange={handleChange} rows="3" style={{width: '100%'}} placeholder="Textual explanation (optional)" />
+                        </div>
                         </div>
 
                         {isEditMode && (
-                            <div style={{
-                                marginBottom: 'var(--form-col-gap, 1.5rem)',
-                                ...(isDirty ? {
-                                    background: 'var(--pill-warn-bg)',
-                                    padding: 'var(--form-box-pad-lg, 1.5rem)',
-                                    borderRadius: '8px',
-                                    border: '1px solid color-mix(in oklab, var(--warn) 35%, var(--border))',
-                                } : {}),
-                            }}>
-                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', marginBottom: '0.5rem' }}>
-                                    <h4 style={{ margin: 0, color: isDirty ? 'var(--warn-text)' : 'inherit' }}>
-                                        {isDirty ? 'Changes Detected' : 'Brief summary of changes'}
-                                    </h4>
-                                    <button
-                                        type="button"
-                                        className="btn btn--small"
-                                        onClick={handleDownloadChangelogPdf}
-                                        title="Download the change history of this parameter as PDF"
-                                    >
-                                        Download PDF
-                                    </button>
-                                </div>
-                                <p style={{ color: isDirty ? 'var(--warn-text)' : 'var(--text-muted)', marginBottom: 'var(--form-field-mb, 1rem)', fontSize: '0.9rem' }}>
-                                    {isDirty
-                                        ? 'You have modified this parameter. You must enter a reason in order to save.'
-                                        : 'No changes detected. Edit at least one field to enable saving and to add a note.'}
-                                </p>
-
-                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 'var(--form-grid-gap, 1.5rem)' }}>
-                                    <div>
-                                        <textarea
-                                            value={changeNote}
-                                            onChange={e => setChangeNote(e.target.value)}
-                                            rows="4"
-                                            placeholder="Describe the reason for the change..."
-                                            disabled={!isDirty}
-                                            style={{
-                                                width: '100%',
-                                                padding: '0.5rem',
-                                                borderColor: (isDirty && !changeNote.trim()) ? 'var(--brand)' : 'var(--border)',
-                                                borderRadius: '4px',
-                                                cursor: !isDirty ? 'not-allowed' : 'text',
-                                                opacity: !isDirty ? 0.7 : 1
-                                            }}
-                                        />
-                                        <label
-                                            style={{
-                                                display: 'inline-flex', alignItems: 'center', gap: '0.4rem',
-                                                marginTop: '0.5rem', fontSize: '0.82rem',
-                                                opacity: !isDirty ? 0.5 : 1,
-                                                cursor: !isDirty ? 'not-allowed' : 'pointer',
-                                                color: !isDirty ? 'var(--text)' : (isTestEdit ? 'var(--warn-text)' : 'var(--text)'),
-                                            }}
-                                            title="If checked, this entry will be excluded from change history (dashboard, panel, PDF)"
-                                        >
-                                            <input
-                                                type="checkbox"
-                                                checked={isTestEdit}
-                                                disabled={!isDirty}
-                                                onChange={e => setIsTestEdit(e.target.checked)}
-                                            />
-                                            <span>Minor change</span>
-                                        </label>
-                                        {isTestEdit && isDirty && (
-                                            <div style={{
-                                                marginTop: '0.4rem', fontSize: '0.72rem',
-                                                color: 'var(--warn-text)', fontStyle: 'italic',
-                                            }}>
-                                                This entry will be hidden from change history.
-                                            </div>
-                                        )}
-                                    </div>
-
-                                    <div style={{ maxHeight: '130px', overflowY: 'auto' }}>
-                                        <h5 style={{ marginTop: 0, marginBottom: '0.5rem' }}>Latest Recorded Changes</h5>
-                                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                                            {changeLogs
-                                                .filter(log => !log.change_note.startsWith("Test edit") && !log.change_note.startsWith("DEACTIVATED"))
-                                                .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
-                                                .map(log => (
-                                                    <div key={log.id} style={{ fontSize: '0.8rem', borderBottom: '1px solid var(--border)', paddingBottom: '0.25rem' }}>
-                                                        <strong style={{ color: 'var(--link)' }}>{new Date(log.created_at).toLocaleDateString()}</strong>: {log.change_note}
-                                                    </div>
-                                                ))
-                                            }
-                                            {changeLogs.filter(log => !log.change_note.startsWith("Test edit") && !log.change_note.startsWith("DEACTIVATED")).length === 0 && (
-                                                <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>No recent changes recorded.</span>
-                                            )}
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
+                            <ChangeNote
+                                enabled={isDirty}
+                                noteLabel="Reason for the change (required)"
+                                notePlaceholder="Describe the reason for the change..."
+                                value={changeNote}
+                                onChange={setChangeNote}
+                                isMinor={isTestEdit}
+                                onMinorChange={setIsTestEdit}
+                                logsTitle="Latest changes"
+                                logs={changeLogs}
+                            />
                         )}
 
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+                        <div className="form-actions">
                             <button
                                 type="submit"
                                 className="btn btn--primary"
@@ -925,7 +824,7 @@ export default function ParameterForm() {
             </div>
 
             <aside>
-                <div className="card" style={{position: 'sticky', top: '2rem'}}>
+                <div className="card" style={{position: 'sticky', top: 'calc(var(--topbar-height) + 0.75rem)'}}>
                     <div style={{display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: 'var(--form-section-gap, 2.5rem)'}}>
                         <span className={`status ${formData.is_active ? 'ok' : 'bad'}`}>
                             {formData.is_active ? 'Active' : 'Disabled'}
@@ -1009,8 +908,8 @@ function LookupField({
     const [manageOpen, setManageOpen] = useState(false);
     return (
         <div>
-            <label style={{ fontWeight: 'bold' }}>{label}<PresenceDot presence={presence} /></label>
-            <select name={name} value={value} onChange={onChange} style={{ width: '100%', padding: 'var(--form-input-pad, 0.5rem)', marginBottom: '0.5rem' }}>
+            <label className="form-label">{label}<PresenceDot presence={presence} /></label>
+            <select name={name} value={value} onChange={onChange} style={{ width: '100%', marginBottom: '0.5rem' }}>
                 <option value="">-- Select --</option>
                 {items.map(item => <option key={item.id} value={item.label}>{item.label}</option>)}
             </select>

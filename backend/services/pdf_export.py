@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import os
-from datetime import datetime
 from typing import Any, Iterable
 
 from time_utils import utc_now
@@ -44,10 +43,6 @@ class _ParamReport(_CitationFooterReport):
 
 class _ParamListReport(_CitationFooterReport):
     HEADER_TITLE = "Parameters Info Report"
-
-
-class _ParamChangelogReport(_CitationFooterReport):
-    HEADER_TITLE = "Parameter Change History"
 
 
 class _LanguageReport(_CitationFooterReport):
@@ -355,83 +350,6 @@ def build_all_parameters_pdf(parameters: Iterable[Any], questions_by_param_id: d
         if questions_by_param_id:
             section_title("Questions")
             _render_questions_section(pdf, questions_by_param_id.get(p.id, []), base_size=9)
-
-    return bytes(pdf.output())
-
-
-def build_parameter_changelog_pdf(parameter, change_logs) -> bytes:
-
-    entries = [
-        log for log in change_logs
-        if not (log.change_note or "").startswith("Test edit")
-        and not (log.change_note or "").startswith("DEACTIVATED")
-    ]
-    entries.sort(
-        key=lambda l: l.created_at or datetime.min,
-        reverse=True,
-    )
-
-    pdf = _ParamChangelogReport()
-    _register_fonts(pdf)
-    pdf.add_page()
-    pdf.set_auto_page_break(auto=True, margin=PDF_FOOTER_MARGIN_MM)
-
-    pdf.set_font(FONT_FAMILY, style="B", size=18)
-    pdf.set_text_color(27, 29, 32)
-    pdf.cell(pdf.get_string_width("Parameter: "), 10, "Parameter: ", ln=False)
-    pdf.set_text_color(209, 65, 36)
-    pdf.cell(0, 10, str(parameter.id), ln=True)
-
-    pdf.set_font(FONT_FAMILY, size=14)
-    pdf.set_text_color(97, 101, 107)
-    pdf.cell(0, 8, str(parameter.name or ""), ln=True)
-    pdf.ln(2)
-
-    pdf.set_font(FONT_FAMILY, size=10)
-    pdf.set_text_color(97, 101, 107)
-    pdf.cell(0, 6, f"Generated on {utc_now().strftime('%Y-%m-%d %H:%M UTC')}", ln=True)
-    pdf.cell(0, 6, f"Total entries: {len(entries)}", ln=True)
-    pdf.ln(4)
-
-    pdf.set_font(FONT_FAMILY, style="B", size=12)
-    pdf.set_fill_color(241, 242, 244)
-    pdf.set_text_color(209, 65, 36)
-    pdf.cell(0, 10, "  Change history", ln=True, fill=True)
-    pdf.ln(3)
-
-    if not entries:
-        pdf.set_font(FONT_FAMILY, style="I", size=10)
-        pdf.set_text_color(97, 101, 107)
-        pdf.cell(0, 8, "No changes recorded.", ln=True)
-        return bytes(pdf.output())
-
-    pdf.set_font(FONT_FAMILY, size=9)
-    pdf.set_text_color(27, 29, 32)
-    pdf.set_draw_color(218, 221, 226)
-
-    with pdf.table(
-        col_widths=(32, 50, 108),
-        headings_style=FontFace(emphasis="B", color=(97, 101, 107), fill_color=(248, 249, 250)),
-        line_height=5,
-        text_align="LEFT",
-        first_row_as_headings=True,
-    ) as table:
-        head = table.row()
-        for h in ("Date", "Author", "Note"):
-            head.cell(h)
-        for log in entries:
-            user = getattr(log, "user", None)
-            if user is not None:
-                full = " ".join(
-                    s for s in (getattr(user, "name", None), getattr(user, "surname", None)) if s
-                ).strip()
-                author = full or getattr(user, "email", "") or "-"
-            else:
-                author = "-"
-            row = table.row()
-            row.cell(log.created_at.strftime("%Y-%m-%d %H:%M") if log.created_at else "-")
-            row.cell(author)
-            row.cell(log.change_note or "")
 
     return bytes(pdf.output())
 
