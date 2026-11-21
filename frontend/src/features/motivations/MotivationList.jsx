@@ -121,7 +121,7 @@ export default function MotivationList() {
                         <th>Code</th>
                         <th>Description (Label)</th>
                         <th>Linked Questions</th>
-                        <th style={{textAlign: 'right'}}>Actions</th>
+                        <th>Actions</th>
                     </tr>
                     </thead>
                     <tbody>

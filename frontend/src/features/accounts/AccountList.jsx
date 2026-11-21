@@ -48,7 +48,7 @@ export default function AccountList() {
                         <th>Email</th>
                         <th>Name</th>
                         <th>Assignments</th>
-                        <th style={{textAlign: 'right'}}>Actions</th>
+                        <th>Actions</th>
                     </tr>
                     </thead>
                     <tbody>

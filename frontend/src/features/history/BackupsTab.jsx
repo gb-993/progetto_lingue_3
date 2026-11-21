@@ -140,7 +140,7 @@ function LanguagesBackupsPanel() {
                             <th>Note</th>
                             <th>Languages</th>
                             <th>Admin</th>
-                            <th style={{ textAlign: 'right' }}>Actions</th>
+                            <th>Actions</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -252,7 +252,7 @@ function ParametersBackupsPanel() {
                             <th>Note</th>
                             <th>Parameters</th>
                             <th>Admin</th>
-                            <th style={{ textAlign: 'right' }}>Actions</th>
+                            <th>Actions</th>
                         </tr>
                     </thead>
                     <tbody>

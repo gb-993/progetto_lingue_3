@@ -42,7 +42,7 @@ function AssignedParameterList() {
                             <th>Name</th>
                             <th className="hide-mobile" title="Completion of the language squares (automatic)">Completion</th>
                             <th className="hide-mobile">Progress</th>
-                            <th style={{ textAlign: 'right' }}>Actions</th>
+                            <th>Actions</th>
                         </tr>
                     </thead>
                     <tbody>

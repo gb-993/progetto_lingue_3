@@ -82,7 +82,7 @@ export default function GlossaryList() {
                     <tr>
                         <th style={{ padding: 'var(--form-box-pad, 1rem)', width: '25%', borderBottom: '2px solid var(--border)' }}>Term</th>
                         <th style={{ padding: 'var(--form-box-pad, 1rem)', width: isAdmin ? '45%' : '75%', borderBottom: '2px solid var(--border)' }}>Description</th>
-                        {isAdmin && <th style={{ padding: 'var(--form-box-pad, 1rem)', width: '22%', textAlign: 'right', borderBottom: '2px solid var(--border)' }}>Actions</th>}
+                        {isAdmin && <th style={{ padding: 'var(--form-box-pad, 1rem)', width: '22%', borderBottom: '2px solid var(--border)' }}>Actions</th>}
                     </tr>
                     </thead>
                     <tbody>

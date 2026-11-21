@@ -113,7 +113,7 @@ export default function QuestionList() {
                                     </label>
                                 </div>
                             </th>
-                            <th style={{ textAlign: 'right' }}>Actions</th>
+                            <th>Actions</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -128,7 +128,7 @@ export default function QuestionList() {
                                             ? <span style={{ color: 'var(--bad)', fontWeight: 700 }}>Stop</span>
                                             : <span className="muted">Standard</span>}
                                     </td>
-                                    <td className="hide-mobile">
+                                    <td className="hide-mobile" style={{ textAlign: 'center' }}>
                                         {isActive
                                             ? <span className="status ok">Yes</span>
                                             : <span className="status bad">No</span>}
