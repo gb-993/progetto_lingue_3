@@ -178,7 +178,7 @@ export function SiteFooter() {
                             </span>
                         </div>
                         <p className="muted" style={{ margin: '1rem 0 0', fontSize: '0.85rem' }}>
-                            © {year} – The PCM Hub. All rights reserved.
+                            © {year} – The PCM Hub. All rights reserved. · v{import.meta.env.VITE_APP_VERSION}
                         </p>
                     </div>
 
