@@ -787,7 +787,7 @@ export default function LanguageList() {
 
             <div className="card" style={{ padding: 0, overflowX: 'auto' }}>
                 {error && <div style={{ color: 'var(--brand)', padding: '1rem' }}>{error}</div>}
-                <table className="table">
+                <table className="table table--vcenter">
                     <thead>
                         <tr>
                             <th style={{ width: '56px', textAlign: 'center' }} title="Checked = included in map, distances and exports">

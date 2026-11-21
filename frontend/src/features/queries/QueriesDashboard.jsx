@@ -248,11 +248,7 @@ export default function QueriesDashboard() {
     };
 
     // px o %, mai fr: altrimenti l'animazione salta
-    const isCompact = typeof document !== 'undefined'
-        && document.documentElement.getAttribute('data-density') === 'compact';
-    const gridCols = menuCollapsed
-        ? '56px 1fr'
-        : (isCompact ? '33.333% 1fr' : '350px 1fr');
+    const gridCols = menuCollapsed ? '56px 1fr' : '33.333% 1fr';
 
     return (
         <div className="container">

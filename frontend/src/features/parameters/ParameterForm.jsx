@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { useNavigate, useParams, Link, useOutlet } from 'react-router-dom';
+import { useNavigate, useParams, Link, useOutlet, useSearchParams } from 'react-router-dom';
 import api from '../../api';
 import useFormDraft from '../../utils/useFormDraft';
 import useUnsavedChangesGuard from '../../utils/useUnsavedChangesGuard';
@@ -422,6 +422,18 @@ export default function ParameterForm() {
 
     const safeString = (val) => val === null || val === undefined ? '' : String(val);
 
+    const [searchParams] = useSearchParams();
+    const focusSection = searchParams.get('focus');
+    const focusedRef = useRef(false);
+    useEffect(() => {
+        if (!initialData || !focusSection || focusedRef.current) return;
+        focusedRef.current = true;
+        const section = document.querySelector(`[data-needs-work-section="${CSS.escape(focusSection)}"]`);
+        if (!section) return;
+        section.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        section.querySelector('textarea, input[type="text"]')?.focus({ preventScroll: true });
+    }, [initialData, focusSection]);
+
     const isFlagged = (section) => (formData.needs_work || []).includes(section);
     const toggleNeedsWork = (section) => {
         setFormData(prev => {
@@ -462,9 +474,8 @@ export default function ParameterForm() {
 
     const questionRowStyle = {
         display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between',
-        gap: '0.75rem', padding: 'var(--form-row-pad, 0.75rem 0.9rem)', marginBottom: '0.5rem',
-        background: 'var(--surface)', border: '1px solid var(--border)',
-        borderRadius: 'var(--form-row-radius, 0.6rem)'
+        gap: '0.75rem', padding: '0.6rem 0',
+        borderBottom: '1px solid var(--border)'
     };
 
     return (
@@ -530,7 +541,7 @@ export default function ParameterForm() {
                     {error && <div className="alert alert-error" style={{marginBottom: 'var(--form-field-mb, 1rem)'}}>{error}</div>}
 
                     <form onSubmit={handleSubmit}>
-                        <div className="grid grid-2" style={{gap: 'var(--form-grid-gap, 1rem)', marginBottom: 'var(--form-field-mb, 1rem)'}}>
+                        <div className="grid grid-2" style={{gap: 'var(--form-grid-gap, 1rem)', marginBottom: 'var(--form-section-gap, 2.5rem)'}}>
                             <div>
                                 <label style={{fontWeight: 'bold'}}>Parameter ID<PresenceDot presence={presence.at('id')} /></label>
                                 <input type="text" name="id" value={formData.id} onChange={handleIdChange} required maxLength={10} style={{width: '100%', padding: 'var(--form-input-pad, 0.5rem)', borderColor: idWarning ? 'var(--brand)' : 'inherit'}} />
@@ -548,12 +559,12 @@ export default function ParameterForm() {
                             </div>
                         )}
 
-                        <div style={{marginBottom: 'var(--form-field-mb, 1rem)'}}>
+                        <div style={{marginBottom: 'var(--form-section-gap, 2.5rem)'}}>
                             <label style={{fontWeight: 'bold'}}>Name<PresenceDot presence={presence.at('name')} /></label>
                             <input type="text" name="name" value={formData.name} onChange={handleChange} required style={{width: '100%', padding: 'var(--form-input-pad, 0.5rem)'}} />
                         </div>
 
-                        <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 'var(--form-grid-gap, 1rem)', marginBottom: 'var(--form-col-gap, 1.5rem)', background: 'var(--surface-2)', padding: 'var(--form-box-pad, 1rem)', borderRadius: '8px'}}>
+                        <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 'var(--form-grid-gap, 1rem)', marginBottom: 'var(--form-section-gap, 2.5rem)'}}>
                             <LookupField
                                 label="Schema"
                                 name="schema"
@@ -595,7 +606,7 @@ export default function ParameterForm() {
                             />
                         </div>
 
-                        <div style={{marginBottom: 'var(--form-field-mb, 1rem)'}}>
+                        <div data-needs-work-section="short_description" style={{marginBottom: 'var(--form-section-gap, 2.5rem)'}}>
                             <div style={sectionHeaderStyle}>
                                 <label style={{fontWeight: 'bold'}}>Short Description<PresenceDot presence={presence.at('short_description')} /></label>
                                 <NeedsWorkToggle checked={isFlagged('short_description')} onChange={() => toggleNeedsWork('short_description')} />
@@ -603,7 +614,7 @@ export default function ParameterForm() {
                             <textarea name="short_description" value={formData.short_description} onChange={handleChange} rows="2" style={{width: '100%', padding: 'var(--form-input-pad, 0.5rem)'}} />
                         </div>
 
-                        <div style={{marginBottom: 'var(--form-field-mb, 1rem)'}}>
+                        <div data-needs-work-section="long_description" style={{marginBottom: 'var(--form-section-gap, 2.5rem)'}}>
                             <div style={sectionHeaderStyle}>
                                 <label style={{fontWeight: 'bold'}}>Long Description<PresenceDot presence={presence.at('long_description')} /></label>
                                 <NeedsWorkToggle checked={isFlagged('long_description')} onChange={() => toggleNeedsWork('long_description')} />
@@ -611,7 +622,7 @@ export default function ParameterForm() {
                             <textarea name="long_description" value={formData.long_description || ''} onChange={handleChange} rows="4" style={{width: '100%', padding: 'var(--form-input-pad, 0.5rem)'}} placeholder="Extended description of the parameter (optional)" />
                         </div>
 
-                        <div style={{marginBottom: 'var(--form-field-mb, 1rem)'}}>
+                        <div style={{marginBottom: 'var(--form-section-gap, 2.5rem)'}}>
                             <label style={{fontWeight: 'bold'}}>Admin remarks<PresenceDot presence={presence.at('admin_remarks')} /></label>
                             <textarea name="admin_remarks" value={formData.admin_remarks || ''} onChange={handleChange} rows="3" style={{width: '100%', padding: 'var(--form-input-pad, 0.5rem)'}} placeholder="Internal admin notes about this parameter (not shown to users, not exported)" />
                             <p className="small muted" style={{ marginTop: '0.3rem', fontSize: '0.78rem' }}>
@@ -619,7 +630,7 @@ export default function ParameterForm() {
                             </p>
                         </div>
 
-                        <div style={{marginBottom: 'var(--form-field-mb, 1rem)'}}>
+                        <div data-needs-work-section="implicational_condition" style={{marginBottom: 'var(--form-section-gap, 2.5rem)'}}>
                             <div style={sectionHeaderStyle}>
                                 <label style={{fontWeight: 'bold'}}>Implicational Condition(s)<PresenceDot presence={presence.at('implicational_condition')} /></label>
                                 <NeedsWorkToggle checked={isFlagged('implicational_condition')} onChange={() => toggleNeedsWork('implicational_condition')} />
@@ -635,7 +646,7 @@ export default function ParameterForm() {
                             {syntaxError && <p style={{color: 'var(--brand)', fontSize: '0.85rem', marginTop: '0.4rem', fontWeight: 'bold'}}>{syntaxError}</p>}
                         </div>
 
-                        <div style={{marginBottom: 'var(--form-field-mb, 1rem)'}}>
+                        <div data-needs-work-section="description_of_the_implicational_condition" style={{marginBottom: 'var(--form-section-gap, 2.5rem)'}}>
                             <div style={sectionHeaderStyle}>
                                 <label style={{fontWeight: 'bold'}}>Explanation of the Implicational Condition(s)<PresenceDot presence={presence.at('description_of_the_implicational_condition')} /></label>
                                 <NeedsWorkToggle checked={isFlagged('description_of_the_implicational_condition')} onChange={() => toggleNeedsWork('description_of_the_implicational_condition')} />
@@ -643,42 +654,15 @@ export default function ParameterForm() {
                             <textarea name="description_of_the_implicational_condition" value={formData.description_of_the_implicational_condition || ''} onChange={handleChange} rows="3" style={{width: '100%', padding: 'var(--form-input-pad, 0.5rem)'}} placeholder="Textual explanation (optional)" />
                         </div>
 
-                        <div style={{display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: 'var(--form-field-mb, 1rem)', background: 'var(--surface-2)', padding: 'var(--form-box-pad, 1rem)', borderRadius: '8px'}}>
-                            <input
-                                type="checkbox"
-                                id="is_active"
-                                checked={formData.is_active}
-                                onChange={() => {}}
-                                readOnly
-                            />
-                            <label style={{fontWeight: 'bold'}}>
-                                Active Parameter
-                            </label>
-                            {isEditMode && (
-                                <button
-                                    type="button"
-                                    onClick={handleToggleActiveClick}
-                                    className={`btn btn--small ${usedByActiveParams && formData.is_active ? 'btn--disabled' : ''}`}
-                                    style={{ marginLeft: 'auto' }}
-                                    title={usedByActiveParams ? "Locked: used in the conditions of active parameters" : ""}
-                                >
-                                    {formData.is_active ? 'Deactivate Parameter...' : 'Reactivate Parameter'}
-                                </button>
-                            )}
-                            {usedByActiveParams && formData.is_active && (
-                                <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Locked by dependencies</span>
-                            )}
-                        </div>
-
-                        <hr style={{ margin: 'var(--form-hr-margin, 2rem) 0', borderColor: 'var(--border)' }} />
-
                         {isEditMode && (
                             <div style={{
-                                background: isDirty ? 'var(--pill-warn-bg)' : 'var(--surface-2)',
-                                padding: 'var(--form-box-pad-lg, 1.5rem)',
-                                borderRadius: '8px',
-                                border: isDirty ? '1px solid color-mix(in oklab, var(--warn) 35%, var(--border))' : '1px solid var(--border)',
-                                marginBottom: 'var(--form-col-gap, 1.5rem)'
+                                marginBottom: 'var(--form-col-gap, 1.5rem)',
+                                ...(isDirty ? {
+                                    background: 'var(--pill-warn-bg)',
+                                    padding: 'var(--form-box-pad-lg, 1.5rem)',
+                                    borderRadius: '8px',
+                                    border: '1px solid color-mix(in oklab, var(--warn) 35%, var(--border))',
+                                } : {}),
                             }}>
                                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', marginBottom: '0.5rem' }}>
                                     <h4 style={{ margin: 0, color: isDirty ? 'var(--warn-text)' : 'inherit' }}>
@@ -712,8 +696,6 @@ export default function ParameterForm() {
                                                 padding: '0.5rem',
                                                 borderColor: (isDirty && !changeNote.trim()) ? 'var(--brand)' : 'var(--border)',
                                                 borderRadius: '4px',
-                                                backgroundColor: !isDirty ? 'var(--surface-2)' : 'var(--surface)',
-                                                color: !isDirty ? 'var(--text)' : 'var(--text)',
                                                 cursor: !isDirty ? 'not-allowed' : 'text',
                                                 opacity: !isDirty ? 0.7 : 1
                                             }}
@@ -746,7 +728,7 @@ export default function ParameterForm() {
                                         )}
                                     </div>
 
-                                    <div style={{ background: 'var(--surface)', color: 'var(--text)', padding: '0.75rem', borderRadius: '6px', border: '1px solid var(--border)', maxHeight: '130px', overflowY: 'auto' }}>
+                                    <div style={{ maxHeight: '130px', overflowY: 'auto' }}>
                                         <h5 style={{ marginTop: 0, marginBottom: '0.5rem' }}>Latest Recorded Changes</h5>
                                         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                                             {changeLogs
@@ -781,7 +763,7 @@ export default function ParameterForm() {
                 </div>
 
                 {isEditMode && (
-                    <div className="card" data-presence-section="questions">
+                    <div className="card" data-presence-section="questions" data-needs-work-section="questions">
                         <div style={sectionHeaderStyle}>
                             <h3>Questions<PresenceDot presence={presence.at('questions')} /></h3>
                             <NeedsWorkToggle
@@ -876,10 +858,8 @@ export default function ParameterForm() {
 
                         <div style={{
                             marginTop: 'var(--form-col-gap, 1.5rem)',
-                            padding: '0.85rem 1rem',
-                            background: 'var(--surface-2)',
-                            border: '1px solid var(--border)',
-                            borderRadius: '8px',
+                            paddingTop: 'var(--form-col-gap, 1.5rem)',
+                            borderTop: '1px solid var(--border)',
                         }}>
                             <div style={{ display: 'flex', alignItems: 'flex-start', gap: '1rem', flexWrap: 'wrap' }}>
                                 <div style={{ flex: '1 1 320px' }}>
@@ -913,6 +893,26 @@ export default function ParameterForm() {
 
             <aside>
                 <div className="card" style={{position: 'sticky', top: '2rem'}}>
+                    <div style={{display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: 'var(--form-section-gap, 2.5rem)'}}>
+                        <span className={`status ${formData.is_active ? 'ok' : 'bad'}`}>
+                            {formData.is_active ? 'Active' : 'Disabled'}
+                        </span>
+                        {isEditMode && (
+                            <button
+                                type="button"
+                                onClick={handleToggleActiveClick}
+                                className={`btn btn--small ${usedByActiveParams && formData.is_active ? 'btn--disabled' : ''}`}
+                                style={{ marginLeft: 'auto' }}
+                                title={usedByActiveParams ? "Locked: used in the conditions of active parameters" : ""}
+                            >
+                                {formData.is_active ? 'Deactivate Parameter...' : 'Reactivate Parameter'}
+                            </button>
+                        )}
+                        {usedByActiveParams && formData.is_active && (
+                            <span style={{ flexBasis: '100%', fontSize: '0.8rem', color: 'var(--text-muted)' }}>Locked by dependencies</span>
+                        )}
+                    </div>
+
                     <h3>Where Used</h3>
                     <p className="small muted" style={{marginBottom: 'var(--form-field-mb, 1rem)'}}>
                         Other parameters that depend on this one.
@@ -920,7 +920,7 @@ export default function ParameterForm() {
 
                     <div style={{display: 'flex', flexDirection: 'column', gap: '0.5rem'}}>
                         {usage.map(parameter => (
-                            <Link key={parameter.id} to={`/admin/parameters/${parameter.id}/edit`} className="card" style={{padding: '0.5rem', fontSize: '0.85rem', textDecoration: 'none', borderLeft: '4px solid var(--brand)'}}>
+                            <Link key={parameter.id} to={`/admin/parameters/${parameter.id}/edit`} style={{padding: '0.4rem 0', fontSize: '0.85rem', textDecoration: 'none', borderBottom: '1px solid var(--border)'}}>
                                 <strong>{parameter.id}</strong>: {parameter.name}
                                 {!parameter.is_active && <span className="muted"> (Inactive)</span>}
                             </Link>

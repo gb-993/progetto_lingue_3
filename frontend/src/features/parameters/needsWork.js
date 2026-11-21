@@ -11,3 +11,8 @@ export function needsWorkLabels(sections) {
     const chosen = new Set(sections || []);
     return NEEDS_WORK_SECTIONS.filter(section => chosen.has(section.key)).map(section => section.label);
 }
+
+export function firstNeedsWorkSection(sections) {
+    const chosen = new Set(sections || []);
+    return NEEDS_WORK_SECTIONS.find(section => chosen.has(section.key))?.key || null;
+}

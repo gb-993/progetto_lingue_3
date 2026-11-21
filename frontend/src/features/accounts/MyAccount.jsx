@@ -3,14 +3,7 @@ import api from '../../api';
 import { useAuth } from '../../context/AuthContext';
 import SegmentedToggle from '../../components/SegmentedToggle';
 
-const DENSITY_STORAGE_KEY = 'pcm-density';
 const THEME_STORAGE_KEY = 'pcm-theme';
-
-function getInitialDensity() {
-    if (typeof window === 'undefined') return 'compact';
-    // default compact; zoom solo se scelto dall'utente
-    return localStorage.getItem(DENSITY_STORAGE_KEY) === 'zoom' ? 'zoom' : 'compact';
-}
 
 function getInitialTheme() {
     if (typeof document === 'undefined') return 'light';
@@ -21,22 +14,11 @@ export default function MyAccount() {
     const [profile, setProfile] = useState({ name: '', surname: '', email: '' });
     const [passwords, setPasswords] = useState({ old_password: '', new_password1: '', new_password2: '' });
     const [message, setMessage] = useState({ text: '', type: '' });
-    const [density, setDensity] = useState(getInitialDensity);
     const [theme, setTheme] = useState(getInitialTheme);
     const [savedEmail, setSavedEmail] = useState('');
     const [currentPassword, setCurrentPassword] = useState('');
     const { login } = useAuth();
     const emailChanged = profile.email.trim().toLowerCase() !== savedEmail.trim().toLowerCase();
-
-    const applyDensity = (value) => {
-        setDensity(value);
-        if (value === 'compact') {
-            document.documentElement.setAttribute('data-density', 'compact');
-        } else {
-            document.documentElement.removeAttribute('data-density');
-        }
-        localStorage.setItem(DENSITY_STORAGE_KEY, value);
-    };
 
     const applyTheme = (value) => {
         setTheme(value);
@@ -137,15 +119,6 @@ export default function MyAccount() {
             <div className="card" style={{marginBottom: 'var(--acc-section-gap, 2rem)'}}>
                 <h3 className="mb-2">Appearance</h3>
                 <div className="form-group" style={{display: 'flex', alignItems: 'center', gap: '1.25rem', flexWrap: 'wrap'}}>
-                    <label style={{margin: 0, minWidth: '8rem'}}>Layout density</label>
-                    <SegmentedToggle
-                        ariaLabel="Layout density"
-                        value={density}
-                        onChange={applyDensity}
-                        options={[{ value: 'zoom', label: 'Zoom' }, { value: 'compact', label: 'Compact' }]}
-                    />
-                </div>
-                <div className="form-group" style={{display: 'flex', alignItems: 'center', gap: '1.25rem', flexWrap: 'wrap', marginTop: '1rem'}}>
                     <label style={{margin: 0, minWidth: '8rem'}}>Theme</label>
                     <SegmentedToggle
                         ariaLabel="Theme"

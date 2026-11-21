@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-density="compact">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>PCM Hub</title>
     <script>
-      // tema e densità subito, per evitare il flash al caricamento
+      // tema subito, per evitare il flash al caricamento
       (function () {
         try {
           var stored = localStorage.getItem('pcm-theme');
@@ -17,16 +17,10 @@
         } catch (e) {
           document.documentElement.setAttribute('data-theme', 'light');
         }
-        try {
-          // compact di default, tranne se l'utente ha scelto 'zoom'
-          if (localStorage.getItem('pcm-density') !== 'zoom') {
-            document.documentElement.setAttribute('data-density', 'compact');
-          }
-        } catch (e) {}
       })();
     </script>
-    <script type="module" crossorigin src="/assets/index-ioXcV0bC.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-DyveHLsa.css">
+    <script type="module" crossorigin src="/assets/index-CsIP6u-5.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-DdXLVscQ.css">
   </head>
   <body>
     <div id="root"></div>

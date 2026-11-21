@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import api, { getApiErrorMessage } from '../../api';
 import { searchMatches } from '../../utils/search';
 import usePersistentState from '../../utils/usePersistentState';
-import { needsWorkLabels } from './needsWork';
+import { needsWorkLabels, firstNeedsWorkSection } from './needsWork';
 import { NoticeIcon } from '../../components/Notice';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import NoticeToast from '../../components/NoticeToast';
@@ -394,7 +394,7 @@ export default function ParameterList() {
             </div>
 
             <div className="card" style={{ padding: 0, overflowX: 'auto' }}>
-                <table className="table">
+                <table className="table table--vcenter">
                     <thead>
                         <tr>
                             <th style={{ width: '56px', textAlign: 'center' }} title="Checked = included in the selected-parameters export">
@@ -480,7 +480,13 @@ export default function ParameterList() {
                                     <td>{param.name}</td>
                                     <td style={{ textAlign: 'center' }}>
                                         {(param.needs_work || []).length > 0 && (
-                                            <NoticeIcon kind="needs-work" title={`Needs work: ${needsWorkLabels(param.needs_work).join(', ')}`} />
+                                            <Link
+                                                to={`/admin/parameters/${param.id}/edit?focus=${firstNeedsWorkSection(param.needs_work)}`}
+                                                aria-label={`Needs work: ${needsWorkLabels(param.needs_work).join(', ')}`}
+                                                className="notice-link"
+                                            >
+                                                <NoticeIcon kind="needs-work" />
+                                            </Link>
                                         )}
                                     </td>
                                     <td className="muted small hide-mobile">{param.schema || '—'}</td>

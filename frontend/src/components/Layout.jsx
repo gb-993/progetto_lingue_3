@@ -10,7 +10,6 @@ import { useAuth } from '../context/AuthContext';
 import api from '../api';
 
 const THEME_STORAGE_KEY = 'pcm-theme';
-const DENSITY_STORAGE_KEY = 'pcm-density';
 const SIDEBAR_COLLAPSED_KEY = 'pcm-sidebar-collapsed';
 
 function getInitialTheme() {
@@ -275,10 +274,8 @@ export default function Layout({ children }) {
 
     const handleLogout = () => {
         const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
-        const savedDensity = localStorage.getItem(DENSITY_STORAGE_KEY);
         localStorage.clear();
         if (savedTheme) localStorage.setItem(THEME_STORAGE_KEY, savedTheme);
-        if (savedDensity) localStorage.setItem(DENSITY_STORAGE_KEY, savedDensity);
         contextLogout('/');
     };
 

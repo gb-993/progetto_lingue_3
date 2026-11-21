@@ -42,6 +42,7 @@
   --form-page-top: .75rem;
   --form-aside-gap: .75rem;
   --form-col-gap: .55rem;
+  --form-section-gap: 1.5rem;
   --form-card-header-mb: .45rem;
   --form-field-mb: .4rem;
   --form-input-pad: .3rem;
@@ -55,8 +56,15 @@
 
   /* LanguageData */
   --ld-header-pad: .65rem .9rem;
-  --ld-banner-pad: .5rem .7rem;
   --ld-meta-colgap: 1.1rem;
+  --ld-meta-rowgap: .3rem;
+  --ld-meta-label-w: 115px;
+  --ld-meta-gap: .7rem;
+  --ld-meta-fs: .88rem;
+  --ld-banner-pad: .35rem .6rem;
+  --ld-banner-mb: .6rem;
+  --ld-banner-gap: .6rem;
+  --ld-banner-title-fs: .95rem;
 
   /* Filters/Queries: tab del menu */
   --queries-tab-h: 38px;

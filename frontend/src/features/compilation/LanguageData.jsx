@@ -13,18 +13,9 @@ import useParamRadial from './useParamRadial';
 
 // Asse B (review): senza colori
 const STATUS_META = {
-    draft: {
-        label: 'Draft',
-        description: 'You are filling in this language. Changes persist between sessions.'
-    },
-    submitted: {
-        label: 'Under review',
-        description: 'Confirmed and awaiting admin review. You can still edit it.'
-    },
-    validated: {
-        label: 'Validated',
-        description: 'Validated by an admin. Any change to the answers sets it back to draft.'
-    },
+    draft: { label: 'Draft' },
+    submitted: { label: 'Under review' },
+    validated: { label: 'Validated' },
 };
 
 // Asse A (completamento): colori dei quadratini
@@ -240,15 +231,15 @@ export default function LanguageData() {
             <div className={`status-banner is-${status}`} style={{
                 padding: 'var(--ld-banner-pad, 1rem 1.25rem)',
                 borderRadius: '8px',
-                marginBottom: '1rem',
+                marginBottom: 'var(--ld-banner-mb, 1rem)',
                 display: 'flex',
-                gap: '1rem',
-                alignItems: 'flex-start',
+                gap: 'var(--ld-banner-gap, 1rem)',
+                alignItems: 'center',
                 flexWrap: 'wrap',
             }}>
                 <div style={{ flex: '1 1 300px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
-                        <span style={{ fontWeight: 'bold', fontSize: '1.05rem' }}>{meta.label}</span>
+                        <span style={{ fontWeight: 'bold', fontSize: 'var(--ld-banner-title-fs, 1.05rem)' }}>{meta.label}</span>
                         <span
                             className={`status ${completionMeta.cls}`}
                             style={{ fontSize: '0.72rem', padding: '0.1rem 0.5rem' }}
@@ -257,7 +248,6 @@ export default function LanguageData() {
                             {completionMeta.label}{hasOverride ? ' (forced)' : ''}
                         </span>
                     </div>
-                    <div style={{ fontSize: '0.9rem', marginTop: '0.25rem' }}>{meta.description}</div>
                     {status === 'draft' && language.rejection_note && (
                         <div className="status-banner__note">
                             <strong>Admin feedback:</strong> {language.rejection_note}
@@ -273,9 +263,8 @@ export default function LanguageData() {
                     )}
 
                     {isAdmin && (
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', alignItems: 'flex-end' }}>
-                            <span className="small muted">Admin actions</span>
-                            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'center' }}>
+                            <div style={{ display: 'contents' }}>
                                 <Link to={`/languages/${language.id}/debug`} className="btn">
                                     Apply implicational condition(s)
                                 </Link>
@@ -462,7 +451,7 @@ export default function LanguageData() {
 function MetaRow({ label, value }) {
     const display = value === null || value === undefined || value === '' ? <span className="muted">—</span> : value;
     return (
-        <div style={{ display: 'grid', gridTemplateColumns: '140px 1fr', alignItems: 'baseline', gap: '1rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'var(--ld-meta-label-w, 140px) 1fr', alignItems: 'baseline', gap: 'var(--ld-meta-gap, 1rem)' }}>
             <span style={{
                 fontSize: '0.75rem',
                 fontWeight: 800,
@@ -471,7 +460,7 @@ function MetaRow({ label, value }) {
                 color: 'var(--text-muted)',
                 textAlign: 'right',
             }}>{label}</span>
-            <span style={{ fontSize: '0.95rem', fontWeight: 500, color: 'var(--text)', lineHeight: 1.4, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+            <span style={{ fontSize: 'var(--ld-meta-fs, 0.95rem)', fontWeight: 500, color: 'var(--text)', lineHeight: 1.4, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
                 {display}
             </span>
         </div>
@@ -489,10 +478,10 @@ function LanguageMetaGrid({ language, isAdmin }) {
             display: 'flex',
             flexWrap: 'wrap',
             columnGap: 'var(--ld-meta-colgap, 4rem)',
-            rowGap: '0.8rem',
+            rowGap: 'var(--ld-meta-rowgap, 0.8rem)',
             alignItems: 'flex-start',
         }}>
-            <div style={{ flex: '0 1 auto', minWidth: 'min(300px, 100%)', maxWidth: '480px', display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
+            <div style={{ flex: '0 1 auto', minWidth: 'min(300px, 100%)', maxWidth: '480px', display: 'flex', flexDirection: 'column', gap: 'var(--ld-meta-rowgap, 0.8rem)' }}>
                 <MetaRow label="Top-level family" value={language.top_level_family} />
                 <MetaRow label="Subfamily" value={language.family} />
                 <MetaRow label="Group" value={language.grp} />
@@ -500,7 +489,7 @@ function LanguageMetaGrid({ language, isAdmin }) {
                 <MetaRow label="ISO code" value={language.isocode} />
                 <MetaRow label="Glottocode" value={language.glottocode} />
             </div>
-            <div style={{ flex: '1 1 400px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
+            <div style={{ flex: '1 1 400px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'var(--ld-meta-rowgap, 0.8rem)' }}>
                 <MetaRow label="Location" value={language.location} />
                 <MetaRow label="Latitude" value={formatCoord(language.latitude)} />
                 <MetaRow label="Longitude" value={formatCoord(language.longitude)} />
