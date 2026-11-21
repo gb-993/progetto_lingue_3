@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import api, { getApiErrorMessage } from '../../api';
+import { useAuth } from '../../context/AuthContext';
 import { searchMatches, compareText } from '../../utils/search';
 import usePersistentState from '../../utils/usePersistentState';
 import ConfirmDialog from '../../components/ConfirmDialog';
@@ -88,8 +89,7 @@ export default function LanguageList() {
     const mapExportRef = useRef(null);
     const navigate = useNavigate();
 
-    const role = localStorage.getItem('role');
-    const isAdmin = role === 'admin';
+    const { isAdmin } = useAuth();
 
     // funzione stabile per il timer del toast
     const dismissNotice = useCallback(() => setNotice(null), []);

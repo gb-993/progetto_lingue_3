@@ -2,13 +2,14 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../api';
 import { sanitizeHtml } from '../../utils/sanitizeHtml';
+import { useAuth } from '../../context/AuthContext';
 
 export default function HowToCite() {
     const [contents, setContents] = useState({});
     const [loading, setLoading] = useState(true);
     const [copyStatus, setCopyStatus] = useState({ params: 'Copy', data: 'Copy' });
 
-    const isAdmin = localStorage.getItem('role') === 'admin';
+    const { isAdmin } = useAuth();
 
     useEffect(() => {
         api.get('/api/public/site-content')
@@ -29,8 +30,19 @@ export default function HowToCite() {
         }, 2000);
     };
 
-    const copyToClipboard = (text, key) => {
-        navigator.clipboard.writeText(text)
+    const writeCitation = (html) => {
+        const cleanHtml = sanitizeHtml(html);
+        const plainText = new DOMParser().parseFromString(cleanHtml, 'text/html').body.textContent.trim();
+        if (!window.ClipboardItem) return navigator.clipboard.writeText(plainText);
+        return navigator.clipboard.write([new window.ClipboardItem({
+            'text/html': new Blob([cleanHtml], { type: 'text/html' }),
+            'text/plain': new Blob([plainText], { type: 'text/plain' }),
+        })]);
+    };
+
+    const copyToClipboard = (html, key) => {
+        Promise.resolve()
+            .then(() => writeCitation(html))
             .then(() => showCopyStatus(key, 'Copied'))
             .catch(() => showCopyStatus(key, 'Copy failed'));
     };

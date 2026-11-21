@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import api from '../../api';
+import { useAuth } from '../../context/AuthContext';
 import { sanitizeHtml } from '../../utils/sanitizeHtml';
 
 const InstructionsEditor = lazy(() => import('./InstructionsEditor'));
@@ -15,8 +16,7 @@ export default function Instructions() {
     const [error, setError] = useState('');
     const editorRef = useRef(null);
 
-    const role = localStorage.getItem('role');
-    const isAdmin = role === 'admin';
+    const { isAdmin } = useAuth();
 
     useEffect(() => {
         const fetchContent = async () => {

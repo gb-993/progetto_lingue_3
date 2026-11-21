@@ -17,7 +17,7 @@ export default function MyAccount() {
     const [theme, setTheme] = useState(getInitialTheme);
     const [savedEmail, setSavedEmail] = useState('');
     const [currentPassword, setCurrentPassword] = useState('');
-    const { login } = useAuth();
+    const { login, refreshUser } = useAuth();
     const emailChanged = profile.email.trim().toLowerCase() !== savedEmail.trim().toLowerCase();
 
     const applyTheme = (value) => {
@@ -59,7 +59,7 @@ export default function MyAccount() {
             setMessage({ text: res.data.detail, type: 'success' });
             setSavedEmail(profile.email);
             setCurrentPassword('');
-            localStorage.setItem('name', profile.name);
+            await refreshUser();
         } catch (err) {
             setMessage({ text: err.response?.data?.detail || 'Profile update error', type: 'error' });
         }

@@ -238,7 +238,7 @@ export function SiteFooter() {
 export default function Layout({ children }) {
     const location = useLocation();
     const { logout: contextLogout, user } = useAuth();
-    const role = localStorage.getItem('role');
+    const role = user?.role;
     const isSuperAdmin = !!user?.is_super_admin;
 
     const [theme, setTheme] = useState(getInitialTheme);

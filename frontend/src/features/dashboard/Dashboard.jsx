@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../api';
+import { useAuth } from '../../context/AuthContext';
 
 // Asse B (review): senza colori
 const STATUS_BADGE = {
@@ -30,8 +31,9 @@ const completionMeta = (completion) => COMPLETION_BAR[completion] || COMPLETION_
 const fmtDateShort = (iso) => iso ? new Date(iso).toLocaleDateString() : '—';
 
 export default function Dashboard() {
-    const role = localStorage.getItem('role');
-    const name = localStorage.getItem('name') || '';
+    const { user } = useAuth();
+    const role = user?.role;
+    const name = user?.name || '';
 
     return (
         <>

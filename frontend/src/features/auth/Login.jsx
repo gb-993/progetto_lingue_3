@@ -15,9 +15,6 @@ export default function Login() {
         try {
             const resp = await api.post('/auth/login', { email, password });
             await login(resp.data.access_token);
-            localStorage.setItem('role', resp.data.role);
-            // evita di salvare "null" come testo
-            localStorage.setItem('name', resp.data.name ?? '');
             navigate('/dashboard');
         } catch {
             setError('Invalid credentials');

@@ -29,12 +29,17 @@ export const AuthProvider = ({ children }) => {
         await refreshRequiredConsents();
     }, [refreshRequiredConsents]);
 
-    const login = async (token) => {
-        localStorage.setItem('token', token);
+    const refreshUser = useCallback(async () => {
         const res = await api.get('/api/me');
         setUser(res.data);
-        await refreshRequiredConsents();
         return res.data;
+    }, []);
+
+    const login = async (token) => {
+        localStorage.setItem('token', token);
+        const me = await refreshUser();
+        await refreshRequiredConsents();
+        return me;
     };
 
     const logout = (redirectTo = '/login') => {
@@ -75,6 +80,7 @@ export const AuthProvider = ({ children }) => {
             user,
             login,
             logout,
+            refreshUser,
             loading,
             isAdmin: user?.role === 'admin',
             requiredConsents,

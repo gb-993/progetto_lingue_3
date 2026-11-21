@@ -80,8 +80,8 @@ function AppRoot() {
 }
 
 function ConditionalLayout({ children, withTopBar = true }) {
-    const role = typeof window !== 'undefined' ? localStorage.getItem('role') : null;
-    if (role === 'admin' || role === 'user') {
+    const { user } = useAuth();
+    if (user) {
         return <Layout>{children}</Layout>;
     }
     return (

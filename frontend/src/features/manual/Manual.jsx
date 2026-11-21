@@ -1,4 +1,5 @@
 import { Download, BookMarked, GraduationCap } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
 
 // per pubblicare un manuale: PDF in public/docs e available: true
 
@@ -55,7 +56,7 @@ function DownloadButton({ label, entry }) {
 }
 
 export default function Manual() {
-    const role = localStorage.getItem('role');
+    const role = useAuth().user?.role;
     const audience = role === 'admin' ? 'admin' : role === 'user' ? 'user' : null;
     const visible = audience ? MANUALS.filter((manual) => manual.audience === audience) : [];
 
