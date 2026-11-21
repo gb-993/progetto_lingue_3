@@ -7,6 +7,7 @@ from sqlalchemy import func
 from pydantic import BaseModel
 from typing import Optional
 from datetime import datetime
+from time_utils import utc_now
 
 import models
 from dependencies import get_db, require_admin, get_current_user
@@ -139,7 +140,7 @@ def export_submission_xlsx(submission_id: int, db: Session = Depends(get_db), cu
     wb = backup_service.build_submission_workbook(db, sub)
     data = backup_service.workbook_to_bytes(wb)
 
-    ts = (sub.submitted_at or datetime.utcnow()).strftime("%Y%m%d_%H%M")
+    ts = (sub.submitted_at or utc_now()).strftime("%Y%m%d_%H%M")
     lang_id = sub.language_id or "unknown"
     fname = f"PCM_backup_{lang_id}_{ts}.xlsx"
     return StreamingResponse(

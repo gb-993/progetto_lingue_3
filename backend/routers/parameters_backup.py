@@ -1,5 +1,6 @@
 import io
 from datetime import datetime
+from time_utils import utc_now
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -172,7 +173,7 @@ def export_parameter_submission_xlsx(
     wb = parameter_backup_service.build_parameter_submission_workbook(db, sub)
     data = workbook_to_bytes(wb)
 
-    ts = (sub.submitted_at or datetime.utcnow()).strftime("%Y%m%d_%H%M")
+    ts = (sub.submitted_at or utc_now()).strftime("%Y%m%d_%H%M")
     pid = sub.parameter_id or "unknown"
     fname = f"PCM_param_backup_{pid}_{ts}.xlsx"
     return StreamingResponse(

@@ -4,15 +4,13 @@ import api, { getApiErrorMessage } from '../../api';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import NoticeToast from '../../components/NoticeToast';
 import usePersistentState from '../../utils/usePersistentState';
+import { compareText } from '../../utils/search';
 
 const UNASSIGNED = 'unassigned';
 const KIND_LABEL = { top: 'top-family', family: 'subfamily', group: 'group' };
 const KIND_PATH = { top: 'top-families', family: 'families', group: 'groups' };
 
-const sortByName = (arr) =>
-    [...(arr || [])].sort((a, b) =>
-        (a.name || '').localeCompare(b.name || '', undefined, { sensitivity: 'base' })
-    );
+const sortByName = (arr) => [...(arr || [])].sort((a, b) => compareText(a.name, b.name));
 
 const countLabel = (n, singular, plural) => `${n} ${n === 1 ? singular : plural}`;
 const languagesLabel = (n) => countLabel(n, 'language', 'languages');

@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import api, { getApiErrorMessage } from '../../api';
-import { searchMatches } from '../../utils/search';
+import { searchMatches, compareText } from '../../utils/search';
 import usePersistentState from '../../utils/usePersistentState';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import NoticeToast from '../../components/NoticeToast';
@@ -233,7 +233,7 @@ export default function LanguageList() {
                 .map(lang => lang.family)
                 .filter(Boolean)
         );
-        return [...families].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
+        return [...families].sort(compareText);
     }, [languages, options.opt_families, filters.top_family]);
 
     const filteredGroupOptions = useMemo(() => {
@@ -247,7 +247,7 @@ export default function LanguageList() {
                 .map(lang => lang.grp)
                 .filter(Boolean)
         );
-        return [...groups].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
+        return [...groups].sort(compareText);
     }, [languages, options.opt_groups, filters.top_family, filters.family]);
 
     const filteredLanguages = useMemo(() => {
@@ -264,9 +264,7 @@ export default function LanguageList() {
                 'id', 'name_full', 'family', 'top_level_family', 'grp',
                 'status', 'completion', 'rejection_note',
             ]);
-        }).sort((a, b) =>
-            (a.id || '').localeCompare(b.id || '', undefined, { sensitivity: 'base' })
-        );
+        }).sort((a, b) => compareText(a.id, b.id));
     }, [languages, filters, search, isAdmin]);
 
     const activeFilterCount =

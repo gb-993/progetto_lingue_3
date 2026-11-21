@@ -22,13 +22,17 @@ export default function HowToCite() {
             });
     }, []);
 
+    const showCopyStatus = (key, label) => {
+        setCopyStatus(prev => ({ ...prev, [key]: label }));
+        setTimeout(() => {
+            setCopyStatus(prev => ({ ...prev, [key]: 'Copy' }));
+        }, 2000);
+    };
+
     const copyToClipboard = (text, key) => {
-        navigator.clipboard.writeText(text).then(() => {
-            setCopyStatus(prev => ({ ...prev, [key]: 'Copied' }));
-            setTimeout(() => {
-                setCopyStatus(prev => ({ ...prev, [key]: 'Copy' }));
-            }, 2000);
-        });
+        navigator.clipboard.writeText(text)
+            .then(() => showCopyStatus(key, 'Copied'))
+            .catch(() => showCopyStatus(key, 'Copy failed'));
     };
 
     if (loading) return <div className="container"><p>Loading citation guidelines...</p></div>;
@@ -61,8 +65,8 @@ export default function HowToCite() {
                             style={{
                                 position: 'absolute', top: '8px', right: '8px',
                                 padding: '4px 8px', fontSize: '0.7rem', cursor: 'pointer',
-                                background: copyStatus.params === 'Copy' ? 'var(--surface)' : 'var(--ok-solid)',
-                                color: copyStatus.params === 'Copy' ? 'var(--text)' : '#fff',
+                                background: copyStatus.params === 'Copied' ? 'var(--ok-solid)' : 'var(--surface)',
+                                color: copyStatus.params === 'Copied' ? '#fff' : 'var(--text)',
                                 border: '1px solid var(--border)', borderRadius: '4px'
                             }}
                         >
@@ -97,8 +101,8 @@ export default function HowToCite() {
                             style={{
                                 position: 'absolute', top: '8px', right: '8px',
                                 padding: '4px 8px', fontSize: '0.7rem', cursor: 'pointer',
-                                background: copyStatus.data === 'Copy' ? 'var(--surface)' : 'var(--ok-solid)',
-                                color: copyStatus.data === 'Copy' ? 'var(--text)' : '#fff',
+                                background: copyStatus.data === 'Copied' ? 'var(--ok-solid)' : 'var(--surface)',
+                                color: copyStatus.data === 'Copied' ? '#fff' : 'var(--text)',
                                 border: '1px solid var(--border)', borderRadius: '4px'
                             }}
                         >

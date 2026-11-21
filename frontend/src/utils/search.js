@@ -10,6 +10,8 @@ const flattenToStrings = (value, strings = []) => {
     return strings;
 };
 
+export const compareText = (a, b) => (a || '').localeCompare(b || '', undefined, { sensitivity: 'base' });
+
 export function searchMatches(item, query, fields = null) {
     const normalizedQuery = (query || '').trim().toLowerCase();
     if (!normalizedQuery) return true;

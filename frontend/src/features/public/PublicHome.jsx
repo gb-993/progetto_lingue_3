@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../api';
+import { compareText } from '../../utils/search';
 
 import 'ol/ol.css';
 import Map from 'ol/Map';
@@ -40,7 +41,7 @@ export default function PublicHome() {
                 const langs = response.data;
 
                 const tops = [...new Set(langs.map(l => l.family).filter(Boolean))]
-                    .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
+                    .sort(compareText);
                 const colorByFamily = {};
                 tops.forEach((t, i) => {
                     const hue = (i * 360) / Math.max(tops.length, 1);

@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import Select from 'react-select';
 import api from '../../api';
-import { searchMatches } from '../../utils/search';
+import { searchMatches, compareText } from '../../utils/search';
 import reactSelectStyles from '../../utils/reactSelectStyles';
 import usePersistentState from '../../utils/usePersistentState';
 import SegmentedToggle from '../../components/SegmentedToggle';
@@ -193,7 +193,7 @@ export default function TableA() {
         const families = new Set(allLangs
             .filter(lang => langFilters.top_family.includes(lang.top_family))
             .map(lang => lang.family).filter(Boolean));
-        return [...families].sort();
+        return [...families].sort(compareText);
     }, [allLangs, options.opt_families, langFilters.top_family]);
 
     const groupOpts = useMemo(() => {
@@ -203,7 +203,7 @@ export default function TableA() {
                 (!langFilters.top_family.length || langFilters.top_family.includes(lang.top_family)) &&
                 (!langFilters.family.length || langFilters.family.includes(lang.family)))
             .map(lang => lang.grp).filter(Boolean));
-        return [...groups].sort();
+        return [...groups].sort(compareText);
     }, [allLangs, options.opt_groups, langFilters.top_family, langFilters.family]);
 
     const addLangOptions = useMemo(

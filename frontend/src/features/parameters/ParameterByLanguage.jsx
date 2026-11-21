@@ -5,7 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import ParameterBlock from '../compilation/ParameterBlock';
 import useUnsavedChangesGuard from '../../utils/useUnsavedChangesGuard';
 import usePersistentState from '../../utils/usePersistentState';
-import { searchMatches } from '../../utils/search';
+import { searchMatches, compareText } from '../../utils/search';
 import { readExampleClipboard, clearExampleClipboard } from '../../utils/exampleClipboard';
 import ParamBadges from '../../components/ParamBadges';
 import WizardLegend from '../../components/WizardLegend';
@@ -92,14 +92,14 @@ export default function ParameterByLanguage() {
     };
 
     const topFamilyOptions = useMemo(
-        () => [...new Set(languages.map(lang => lang.top_level_family).filter(Boolean))].sort(),
+        () => [...new Set(languages.map(lang => lang.top_level_family).filter(Boolean))].sort(compareText),
         [languages]
     );
     const familyOptions = useMemo(() => {
         const candidates = filters.top_family
             ? languages.filter(lang => lang.top_level_family === filters.top_family)
             : languages;
-        return [...new Set(candidates.map(lang => lang.family).filter(Boolean))].sort();
+        return [...new Set(candidates.map(lang => lang.family).filter(Boolean))].sort(compareText);
     }, [languages, filters.top_family]);
 
     const handleFilter = (e) => {

@@ -510,7 +510,7 @@ def export_pca_png(filters: TableAFilterRequest, db: Session = Depends(get_db), 
 
     scaler = StandardScaler()
     data_std = scaler.fit_transform(data)
-    pca = PCA(n_components=2)
+    pca = PCA(n_components=2, random_state=0)
     scores = pca.fit_transform(data_std)
 
     f1, f2 = scores[:, 0], scores[:, 1]

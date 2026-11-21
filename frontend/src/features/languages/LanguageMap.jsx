@@ -1,5 +1,6 @@
 import { useEffect, useRef, useMemo, useState, forwardRef, useImperativeHandle } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { compareText } from '../../utils/search';
 
 import 'ol/ol.css';
 import Map from 'ol/Map';
@@ -80,9 +81,7 @@ const CATEGORICAL_PALETTE = [
 // stesso nome = stesso colore, sempre
 function buildNameColorMap(allNames) {
     const PHI = (1 + Math.sqrt(5)) / 2;
-    const sorted = [...new Set((allNames || []).filter(Boolean))].sort((a, b) =>
-        a.localeCompare(b, undefined, { sensitivity: 'base' })
-    );
+    const sorted = [...new Set((allNames || []).filter(Boolean))].sort(compareText);
     const colorByName = {};
     sorted.forEach((name, i) => {
         if (i < CATEGORICAL_PALETTE.length) {
@@ -113,9 +112,7 @@ function computeColorPlan({ languages, filters, allTopFamilies, allFamilies, all
     const buildPlan = (modeLabel, fieldOf, globalNames) => {
         const present = languages.map(fieldOf).filter(Boolean);
         const colorMap = buildNameColorMap([...(globalNames || []), ...present]);
-        const keys = [...new Set(present)].sort((a, b) =>
-            a.localeCompare(b, undefined, { sensitivity: 'base' })
-        );
+        const keys = [...new Set(present)].sort(compareText);
         return {
             mode,
             modeLabel,
