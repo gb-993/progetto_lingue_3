@@ -73,7 +73,7 @@ const formatExampleOption = (example) => {
     const snippet = primary.length > 70 ? `${primary.slice(0, 70)}…` : primary;
     return {
         value: example.id,
-        label: `[${example.language_id} · ${example.question_id}] ${snippet}`,
+        label: `[${example.language_id} · ${example.question_id}${example.question_is_active === false ? ' · deactivated' : ''}] ${snippet}`,
         example: example,
     };
 };

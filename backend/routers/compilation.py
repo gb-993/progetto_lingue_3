@@ -81,10 +81,13 @@ def search_examples(
         models.Answer.language_id,
         models.Answer.question_id,
         models.Language.name_full,
+        models.Question.is_active,
     ).join(
         models.Answer, models.Answer.id == models.Example.answer_id
     ).join(
         models.Language, models.Language.id == models.Answer.language_id
+    ).join(
+        models.Question, models.Question.id == models.Answer.question_id
     ).filter(
         models.Example.textarea.isnot(None),
         models.Example.textarea != "",
@@ -123,6 +126,7 @@ def search_examples(
         "language_id": r.language_id,
         "language_name": r.name_full,
         "question_id": r.question_id,
+        "question_is_active": bool(r.is_active),
     } for r in rows]
 
 
