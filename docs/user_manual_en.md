@@ -349,17 +349,12 @@ Squares are colored by the state of the answers:
 
 - **Grey (empty)** — no answers yet.
 - **Red (incomplete)** — at least one question of the parameter (stop questions included) has no answer, or is answered `unsure`.
-- **Yellow (to re-check)** — every question has an answer, but something needs fixing: a `missing` answer, a `yes` with fewer than 2 examples, an example marked as test, or a question modified by an admin (see ✎ below).
+- **Yellow (to re-check)** — every question has an answer, but something needs fixing: a `missing` answer, a `yes` with fewer than 2 examples, an example marked as test, or a question modified by an admin.
 - **Green (complete)** — every question is answered `yes` or `no` and there is nothing to re-check.
 
-Two small **badges** can appear in the top-right corner of a square, independently of its color:
+Small **badges** can appear in the top-right corner of a square, independently of its color: they flag, for example, an answer conflict, a question modified by an admin or an internal variation. The page legend explains each one; hovering the square shows the details and lets you jump to the question concerned.
 
-- **Yellow ✎** — an admin modified a question of this parameter after the language had already answered it. Re-check the block and save it: the badge disappears.
-- **Red !** — **answer conflict**: a question and a stop question of the same parameter are both answered `yes`. The two answers contradict each other, so the final value of the parameter usually becomes uncertain (`?`). Fix one of the two answers and save the block: the badge disappears.
-
-When both are present, the red **!** sits just left of the ✎.
-
-Tip: use the colors as a visual to-do list. All green = ready to submit; before submitting, also check that there are no red **!** badges.
+Tip: use the square colors and badges as a visual to-do list. All green and no conflicts = ready to submit.
 
 ---
 
@@ -978,7 +973,7 @@ Renames and moves made on the **Taxonomy** page update the languages automatical
 | **Implicational condition** | the string like `+SPK & -DEM` that triggers neutralization |
 | **Neutralized** | a parameter forced to `0` because its implicational condition is not satisfied |
 | **Unsure answer** | an `unsure` answer: the parameter's square turns red |
-| **Answer conflict** | a question and a stop question of the same parameter are both answered `yes` (red **!** badge on the square, orange **!** on the Debug page) |
+| **Answer conflict** | a question and a stop question of the same parameter are both answered `yes` (flagged by a badge on the square and on the Debug page) |
 | **Red parameter** | in the Admin Dashboard, "red" parameters = unsure or incomplete |
 | **Hamming / Jaccard distance** | distance metrics between languages based on parameter values |
 | **GCD** | Geographic Distance, kilometric distance computed from lat/lng |

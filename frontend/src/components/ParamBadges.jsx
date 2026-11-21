@@ -1,18 +1,14 @@
-import { NOTICE_KINDS, isBadge } from './notices';
+import { isBadge } from './notices';
+import { NoticeIcon } from './Notice';
 
 export default function ParamBadges({ notices = [] }) {
     const badges = notices.filter(isBadge);
     if (!badges.length) return null;
     return (
         <span className="param-badges" aria-hidden="true">
-            {badges.map((notice, i) => {
-                const kind = NOTICE_KINDS[notice.kind];
-                return (
-                    <span key={notice.kind} className={`param-badge notice-icon ${kind.className}`} style={{ zIndex: badges.length - i }}>
-                        {kind.icon}
-                    </span>
-                );
-            })}
+            {badges.map((notice, i) => (
+                <NoticeIcon key={notice.kind} kind={notice.kind} className="param-badge" style={{ zIndex: badges.length - i }} withSymbol />
+            ))}
         </span>
     );
 }

@@ -1,6 +1,7 @@
 import { createPortal } from 'react-dom';
 import { LazyMotion, domAnimation, m as Animated, AnimatePresence, MotionConfig } from 'motion/react';
 import { NOTICE_KINDS } from '../../components/notices';
+import { NoticeIcon } from '../../components/Notice';
 
 const STATUS_LABEL = { green: 'Complete', red: 'Incomplete', yellow: 'Needs a check', grey: 'Empty' };
 const CORE_SCALE = 1.4;
@@ -27,9 +28,8 @@ function buildItems(param) {
         items.push({
             key: notice.kind,
             label: kind.label(notice.count),
-            dot: !kind.icon,
-            icon: kind.icon,
-            iconClass: kind.className,
+            dot: !kind.className,
+            notice: kind.className ? notice.kind : undefined,
             questionId: notice.question_id || undefined,
         });
     }
@@ -54,7 +54,7 @@ function placeItems(items, coreRadius) {
         const y = (row - (rows - 1) / 2) * ROW_HEIGHT;
         const x = (onRight ? 1 : -1) * Math.sqrt(arcRadius ** 2 - y ** 2);
         const side = onRight ? 'start' : 'end';
-        const width = item.label.length * CHAR_WIDTH + (item.dot || item.icon ? 52 : 28);
+        const width = item.label.length * CHAR_WIDTH + (item.dot || item.notice ? 52 : 28);
         const rayAngle = Math.atan2(y, x);
         const ray = {
             x1: Math.cos(rayAngle) * coreRadius,
@@ -147,7 +147,7 @@ function Radial({ square, param, kind, onPick, onKeep, onRelease }) {
                                 style={{ background: look.background, borderColor: look.borderColor }}
                             />
                         )}
-                        {item.icon && <span className={`param-radial__icon notice-icon ${item.iconClass}`}>{item.icon}</span>}
+                        {item.notice && <NoticeIcon kind={item.notice} />}
                         {item.label}
                     </button>
                 </Animated.div>

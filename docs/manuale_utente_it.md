@@ -349,17 +349,12 @@ I quadratini sono colorati in base allo stato delle risposte:
 
 - **Grigio (vuoto)** — nessuna risposta ancora.
 - **Rosso (incompleto)** — almeno una domanda del parametro (stop question comprese) è senza risposta, oppure ha la risposta `unsure`.
-- **Giallo (da ricontrollare)** — tutte le domande hanno una risposta, ma c'è qualcosa da sistemare: una risposta `missing`, un `yes` con meno di 2 esempi, un esempio segnato come test, oppure una domanda modificata da un admin (vedi ✎ qui sotto).
+- **Giallo (da ricontrollare)** — tutte le domande hanno una risposta, ma c'è qualcosa da sistemare: una risposta `missing`, un `yes` con meno di 2 esempi, un esempio segnato come test, oppure una domanda modificata da un admin.
 - **Verde (completo)** — tutte le domande hanno una risposta `yes` o `no` e non c'è niente da ricontrollare.
 
-Nell'angolo in alto a destra di un quadratino possono comparire due piccoli **badge**, indipendenti dal colore:
+Nell'angolo in alto a destra di un quadratino possono comparire dei piccoli **badge**, indipendenti dal colore del quadratino: segnalano ad esempio un conflitto tra le risposte, una domanda modificata da un admin o una internal variation. Il significato di ognuno è nella legenda della pagina; passando sul quadratino vedi i dettagli e puoi andare alla domanda interessata.
 
-- **✎ giallo** — un admin ha modificato una domanda di questo parametro dopo che la lingua aveva già risposto. Ricontrolla il blocco e salvalo: il badge sparisce.
-- **! rosso** — **conflitto tra le risposte**: una domanda e una stop question dello stesso parametro hanno entrambe `yes`. Le due risposte si contraddicono, quindi di solito il valore finale del parametro diventa incerto (`?`). Correggi una delle due risposte e salva il blocco: il badge sparisce.
-
-Se ci sono tutti e due, il **!** rosso si affianca a sinistra del ✎.
-
-Suggerimento: usa il colore dei quadratini come "to-do list" visiva. Tutti verdi = pronto per il submit; prima di inviare controlla anche che non ci siano **!** rossi.
+Suggerimento: usa il colore dei quadratini e i badge come "to-do list" visiva. Tutti verdi e senza conflitti = pronto per il submit.
 
 ---
 
@@ -978,7 +973,7 @@ Rinomine e spostamenti fatti nella pagina **Taxonomy** aggiornano le lingue da s
 | **Implicational condition** | la stringa tipo `+SPK & -DEM` che scatena la neutralizzazione |
 | **Neutralized** | un parametro forzato a `0` perché la sua condizione implicazionale non è soddisfatta |
 | **Unsure answer** | risposta `unsure`: il quadratino del parametro diventa rosso |
-| **Answer conflict** | una domanda e una stop question dello stesso parametro hanno entrambe `yes` (badge **!** rosso sul quadratino, **!** arancione nella pagina Debug) |
+| **Answer conflict** | una domanda e una stop question dello stesso parametro hanno entrambe `yes` (segnalato da un badge sul quadratino e nella pagina Debug) |
 | **Red parameter** | nella Dashboard admin, parametri "rossi" = unsure o incompleti |
 | **Hamming / Jaccard distance** | metriche di distanza tra lingue basate sui valori dei parametri |
 | **GCD** | Geographic Distance, distanza in km calcolata da lat/lng |

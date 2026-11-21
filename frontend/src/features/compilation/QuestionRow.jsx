@@ -5,7 +5,7 @@ import reactSelectStyles from '../../utils/reactSelectStyles';
 import useExampleClipboard from '../../utils/exampleClipboard';
 import { NOTICE_KINDS } from '../../components/notices';
 import { PresenceDot } from '../../components/Presence';
-import { NoticeToggle } from '../../components/Notice';
+import { NoticeIcon, NoticeToggle } from '../../components/Notice';
 
 const exampleSelectStyles = {
     ...reactSelectStyles,
@@ -56,10 +56,11 @@ function Icon({ name, size = 16 }) {
     );
 }
 
-function SectionTitle({ id, children }) {
+function SectionTitle({ id, children, notice }) {
     return (
         <div className="qsec-title">
             <span id={id}>{children}</span>
+            {notice}
         </div>
     );
 }
@@ -273,9 +274,7 @@ export default function QuestionRow({ question, value, onChange, currentLangId, 
                         <PresenceDot presence={presence} what="question" />
                         {notices.map((notice) => (
                             <span key={notice.kind} className="question-notice" title={NOTICE_KINDS[notice.kind].onQuestion}>
-                                <span className={`question-notice__icon notice-icon ${NOTICE_KINDS[notice.kind].className}`} aria-hidden="true">
-                                    {NOTICE_KINDS[notice.kind].icon}
-                                </span>
+                                <NoticeIcon kind={notice.kind} />
                                 <span className="small muted">{NOTICE_KINDS[notice.kind].questionLabel}</span>
                             </span>
                         ))}
@@ -322,7 +321,19 @@ export default function QuestionRow({ question, value, onChange, currentLangId, 
             )}
 
             <section className="qsec">
-                <SectionTitle id={answerLabelId}>Answer</SectionTitle>
+                <SectionTitle
+                    id={answerLabelId}
+                    notice={allowsInternalVariation(value.response_text) && (
+                        <NoticeToggle
+                            kind="variation"
+                            on={value.internal_variation}
+                            onChange={(on) => onChange({ internal_variation: on })}
+                            title="This answer differs from the answer to another question of this language (different speakers)"
+                        />
+                    )}
+                >
+                    Answer
+                </SectionTitle>
                 <div className="answer-choice" role="group" aria-labelledby={answerLabelId}>
                     {ANSWERS.map((answer) => (
                         <button
@@ -424,7 +435,7 @@ export default function QuestionRow({ question, value, onChange, currentLangId, 
                                             kind="fake"
                                             on={example.is_test}
                                             onChange={(on) => handleExampleChange(example.tempId, 'is_test', on)}
-                                            title="Fake example: the square of this parameter turns yellow. Click to turn on or off."
+                                            title="Fake example: the square of this parameter turns yellow"
                                         />
                                     ) : (example.is_test && (
                                         <NoticeToggle kind="fake" on title="Fake example: marked by an admin" />
@@ -571,18 +582,6 @@ export default function QuestionRow({ question, value, onChange, currentLangId, 
                             />
                         </div>
                     </div>
-
-                    <NoticeToggle
-                        kind="variation"
-                        on={value.internal_variation}
-                        onChange={(on) => onChange({ internal_variation: on })}
-                        title={allowsInternalVariation(value.response_text)
-                            ? 'This answer differs from the answer to another question of this language (different speakers). Click to turn on or off.'
-                            : 'Internal variation is available only with a YES or NO answer.'}
-                        disabled={!allowsInternalVariation(value.response_text)}
-                        style={{ display: 'flex', marginTop: '0.75rem' }}
-                    />
-
                 </section>
             )}
 

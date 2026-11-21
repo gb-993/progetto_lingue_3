@@ -7,14 +7,14 @@ import usePersistentState from '../../utils/usePersistentState';
 
 const VALUE_COLORS = {
     '+': { bg: '#1B5E20', border: '#0B3D13', text: '#ffffff' },
-    '-': { bg: '#d14124', border: '#a8341a', text: '#ffffff' },
+    '-': { bg: '#e9573b', border: '#e9573b', text: '#ffffff' },
     '0': { bg: '#0D47A1', border: '#002171', text: '#ffffff' },
     '?': { bg: '#616161', border: '#373737', text: '#ffffff' },
     'unset': { bg: '#FAFAFA', border: '#BDBDBD', text: '#000000' },
 };
 
 const CHAIN_COLORS = {
-    focus: '#FFD600', // nodo cliccato
+    focus: '#fbbf24', // nodo cliccato
     up: '#4CAF50',    // antecedenti (incoming)
     down: '#FF9800',  // conseguenti (outgoing)
 };

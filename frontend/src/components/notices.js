@@ -8,7 +8,7 @@ export const NOTICE_KINDS = {
         label: () => 'Answer conflict',
         legend: 'Answer conflict: a question and a stop question are both YES',
         legendSquare: 'is-complete',
-        aria: '! a question and a stop question are both YES',
+        aria: 'a question and a stop question are both YES',
     },
     review: {
         icon: '✎',
@@ -19,7 +19,7 @@ export const NOTICE_KINDS = {
         onQuestion: 'This question was modified: re-check it and save the block',
         questionLabel: 'Question modified',
         legendSquare: 'is-warning',
-        aria: '✎ a modified question needs re-check & re-save',
+        aria: 'a modified question needs re-check & re-save',
         explainsYellow: true,
     },
     missing: {
@@ -31,7 +31,6 @@ export const NOTICE_KINDS = {
         explainsYellow: true,
     },
     fake: {
-        icon: 'F',
         className: 'is-fake',
         label: (count) => plural(count, 'fake example'),
         toggleLabel: 'Fake example',
@@ -45,10 +44,9 @@ export const NOTICE_KINDS = {
         toggleLabel: 'Internal variation',
         legend: 'Internal variation: an answer differs from another answer of this language (different speakers)',
         legendSquare: 'is-complete',
-        aria: '≈ internal variation',
+        aria: 'internal variation',
     },
     'needs-work': {
-        icon: '…',
         className: 'is-needs-work',
         toggleLabel: 'Needs work',
     },

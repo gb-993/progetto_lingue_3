@@ -59,8 +59,8 @@ const toParameterFormValues = (data) => {
 // confronto delle sezioni "da completare" che non dipende dall'ordine
 const sectionsKey = (sections) => [...(sections || [])].sort().join(',');
 
-function NeedsWorkToggle({ checked, onChange, title = 'Mark this section as still to be completed: the parameter gets a … badge in the list. Click to turn on or off.' }) {
-    return <NoticeToggle kind="needs-work" on={checked} onChange={onChange} title={title} style={{ whiteSpace: 'nowrap' }} />;
+function NeedsWorkToggle({ checked, onChange, title = 'Mark this section as still to be completed: the parameter gets a yellow dot in the list' }) {
+    return <NoticeToggle kind="needs-work" on={checked} onChange={onChange} title={title} />;
 }
 
 export default function ParameterForm() {
@@ -430,7 +430,7 @@ export default function ParameterForm() {
             return { ...prev, needs_work: next };
         });
     };
-    const sectionHeaderStyle = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem' };
+    const sectionHeaderStyle = { display: 'flex', alignItems: 'center', gap: '0.75rem' };
     const isDirty = isEditMode && initialData && (
         safeString(formData.id) !== safeString(initialData.id) ||
         safeString(formData.name) !== safeString(initialData.name) ||

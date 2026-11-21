@@ -1,35 +1,28 @@
 import { NOTICE_KINDS } from './notices';
 
-export function NoticeIcon({ kind, title }) {
-    const { icon, className } = NOTICE_KINDS[kind];
+export function NoticeIcon({ kind, title, className = '', style, withSymbol = false }) {
+    const a11y = title ? { role: 'img', 'aria-label': title, title } : { 'aria-hidden': true };
     return (
-        <span className={`notice-icon notice-icon--small ${className}`} role="img" aria-label={title} title={title}>
-            {icon}
+        <span className={`notice-icon ${NOTICE_KINDS[kind].className} ${className}`} style={style} {...a11y}>
+            {withSymbol && NOTICE_KINDS[kind].icon}
         </span>
     );
 }
 
-export function NoticeToggle({ kind, on, onChange, title, disabled = false, style }) {
-    const { icon, className, toggleLabel } = NOTICE_KINDS[kind];
-    const buttonClass = `notice-toggle__btn ${className}${on ? ' is-on' : ''}`;
+export function NoticeToggle({ kind, on, onChange, title }) {
+    const { className, toggleLabel } = NOTICE_KINDS[kind];
+    if (!onChange) {
+        return (
+            <span className={`notice-toggle ${className}`} title={title}>
+                <NoticeIcon kind={kind} />
+                <span className="small">{toggleLabel}</span>
+            </span>
+        );
+    }
     return (
-        <span className="notice-toggle" style={style}>
-            {onChange ? (
-                <button
-                    type="button"
-                    className={buttonClass}
-                    aria-pressed={!!on}
-                    aria-label={toggleLabel}
-                    title={title}
-                    onClick={() => onChange(!on)}
-                    disabled={disabled}
-                >
-                    {icon}
-                </button>
-            ) : (
-                <span className={buttonClass} title={title} aria-hidden="true">{icon}</span>
-            )}
-            <span className="small muted">{toggleLabel}</span>
-        </span>
+        <label className={`notice-toggle ${className}`} title={title}>
+            <input type="checkbox" checked={!!on} onChange={(e) => onChange(e.target.checked)} />
+            <span className={on ? 'small' : 'small muted'}>{toggleLabel}</span>
+        </label>
     );
 }
