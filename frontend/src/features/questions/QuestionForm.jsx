@@ -10,6 +10,10 @@ import usePresence from '../../utils/usePresence';
 import { PresenceDot, PresencePill } from '../../components/Presence';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import ChangeNote from '../../components/ChangeNote';
+import ActiveStatus from '../../components/ActiveStatus';
+import DeactivateQuestionDialog from './DeactivateQuestionDialog';
+import DeleteQuestionDialog from './DeleteQuestionDialog';
+import { LinkedDataSummary } from './QuestionDataDialog';
 import { isStaleEditError, mergeDialogHeading, saveWithMerge, staleEditDialog } from '../../components/staleEditDialog';
 import { changedLabels } from '../../utils/changedFields';
 import { compareQuestions } from '../../utils/questionOrder';
@@ -123,6 +127,10 @@ export default function QuestionForm({ mode = 'page' }) {
     const [isLoading, setIsLoading] = useState(false);
     const [staleDialog, setStaleDialog] = useState(null);
     const [reloadKey, setReloadKey] = useState(0);
+    const [isActive, setIsActive] = useState(null);
+    const [deactivateOpen, setDeactivateOpen] = useState(false);
+    const [deleteOpen, setDeleteOpen] = useState(false);
+    const [linkedData, setLinkedData] = useState(null);
 
     const [showCreator, setShowCreator] = useState(false);
     const [newMotData, setNewMotData] = useState({ code: '', label: '' });
@@ -176,6 +184,7 @@ export default function QuestionForm({ mode = 'page' }) {
 
                     setFormData(loadedQuestion);
                     setInitialData({ ...loadedQuestion, fingerprint: questionRes.data.fingerprint });
+                    setIsActive(questionRes.data.is_active);
 
                     try {
                         const paramRes = await api.get(`/api/admin/parameters/${loadedQuestion.parameter_id}`);
@@ -589,13 +598,32 @@ export default function QuestionForm({ mode = 'page' }) {
         : 'You have unsaved changes. If you leave now the draft stays in your browser but is not sent to the server. Continue?';
     useUnsavedChangesGuard(guardActive, guardMessage);
 
+    const showStatusPanel = isEditMode && !isDrawerMode && isActive !== null;
+
+    useEffect(() => {
+        if (!isEditMode || isDrawerMode) return;
+        api.get(`/api/admin/questions/${id}/data-stats`)
+            .then(res => setLinkedData(res.data))
+            .catch(() => setLinkedData(null));
+    }, [id, isEditMode, isDrawerMode]);
+
+    const handleReactivate = async () => {
+        if (!window.confirm(`Reactivate question ${id}? It will reappear in the form.`)) return;
+        try {
+            await api.patch(`/api/admin/questions/${id}/toggle-active`);
+            setIsActive(true);
+        } catch (err) {
+            alert(err.response?.data?.detail || 'Error while changing the question status.');
+        }
+    };
+
     const cancelLink = formData.parameter_id
         ? `/admin/parameters/${formData.parameter_id}/edit`
         : (paramFromUrl ? `/admin/parameters/${paramFromUrl}/edit` : '/admin/questions');
 
     return (
-        <div {...presence.rootProps} className="container page-form" style={{ marginTop: isDrawerMode ? 0 : 'var(--form-page-top, 2rem)', position: 'relative' }}>
-            <div className={isDrawerMode ? undefined : 'card'}>
+        <div {...presence.rootProps} className={`container ${showStatusPanel ? 'form-layout' : 'page-form'}`} style={{ marginTop: isDrawerMode ? 0 : 'var(--form-page-top, 2rem)', position: 'relative' }}>
+            <div className={isDrawerMode ? undefined : 'card'} style={{ minWidth: 0 }}>
                 <header style={{
                     marginBottom: 'var(--form-card-header-mb, 1.5rem)',
                     display: 'flex', alignItems: 'center', justifyContent: 'space-between',
@@ -716,7 +744,7 @@ export default function QuestionForm({ mode = 'page' }) {
 
                     <div className="form-section">
                     <div>
-                            <label className="form-label">General Instructions (optional)<PresenceDot presence={presence.at('instruction')} /></label>
+                            <label className="form-label">General Instructions<PresenceDot presence={presence.at('instruction')} /></label>
                             <textarea name="instruction" value={formData.instruction} onChange={handleChange} rows="2" style={{ width: '100%' }} placeholder="Shown to users regardless of their answer..." />
                     </div>
 
@@ -745,7 +773,7 @@ export default function QuestionForm({ mode = 'page' }) {
                     <div className="form-section">
                     <div data-presence-section="motivations">
                         <label className="form-label">
-                            Allowed Motivations (for NO answers)
+                            Allowed Motivations
                             <PresenceDot presence={presence.at('motivations')} />
                         </label>
                         <CreatableSelect
@@ -786,6 +814,56 @@ export default function QuestionForm({ mode = 'page' }) {
                     </div>
                 </form>
             </div>
+
+            {showStatusPanel && (
+                <aside>
+                    <div className="card" style={{ position: 'sticky', top: 'calc(var(--topbar-height) + 0.75rem)' }}>
+                        <ActiveStatus isActive={isActive}>
+                            <div style={{ marginLeft: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: '0.5rem' }}>
+                                <button
+                                    type="button"
+                                    onClick={isActive ? () => setDeactivateOpen(true) : handleReactivate}
+                                    className="btn btn--small"
+                                >
+                                    {isActive ? 'Deactivate Question...' : 'Reactivate Question'}
+                                </button>
+                                {!isActive && (
+                                    <button
+                                        type="button"
+                                        className="btn btn--small btn--danger"
+                                        style={{ color: 'var(--brand)' }}
+                                        onClick={() => setDeleteOpen(true)}
+                                        title="Delete permanently (linked data is archived first)"
+                                    >
+                                        Delete permanently...
+                                    </button>
+                                )}
+                            </div>
+                        </ActiveStatus>
+                        {linkedData && (
+                            <p className="small" style={{ margin: 'var(--form-field-mb, 1rem) 0 0' }}>
+                                <LinkedDataSummary stats={linkedData} describeData="linked to this question." noDataText="No linked data on this question." />
+                            </p>
+                        )}
+                    </div>
+                </aside>
+            )}
+
+            {deactivateOpen && (
+                <DeactivateQuestionDialog
+                    questionId={id}
+                    onClose={() => setDeactivateOpen(false)}
+                    onDeactivated={() => { setDeactivateOpen(false); setIsActive(false); }}
+                />
+            )}
+
+            {deleteOpen && (
+                <DeleteQuestionDialog
+                    questionId={id}
+                    onClose={() => setDeleteOpen(false)}
+                    onDeleted={() => { clearDraft(); navigate('/admin/questions'); }}
+                />
+            )}
 
             {showCreator && (
                 <div style={modalOverlayStyle}>

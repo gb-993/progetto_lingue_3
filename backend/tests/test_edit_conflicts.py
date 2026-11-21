@@ -189,3 +189,20 @@ def test_saving_an_id_that_never_existed_is_still_not_found(db):
     with pytest.raises(HTTPException) as exc:
         update_admin_parameter("NOPE", item, BackgroundTasks(), db, admin(db))
     assert exc.value.status_code == 404
+
+
+def test_opened_question_tells_whether_it_is_active(db):
+    assert open_question(db)["is_active"] is True
+
+
+def test_deactivating_a_question_does_not_make_an_open_edit_stale(db):
+    opened = open_question(db)
+    db.get(models.Question, "P1_Q1").is_active = False
+    db.commit()
+
+    save_question(db, opened, text="new wording")
+
+    db.expire_all()
+    question = db.get(models.Question, "P1_Q1")
+    assert question.text == "new wording"
+    assert question.is_active is False

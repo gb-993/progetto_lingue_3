@@ -4,6 +4,7 @@ import api, { getApiErrorMessage } from '../../api';
 import useFormDraft from '../../utils/useFormDraft';
 import useUnsavedChangesGuard from '../../utils/useUnsavedChangesGuard';
 import Drawer from '../../components/Drawer';
+import ActiveStatus from '../../components/ActiveStatus';
 import DeactivateQuestionDialog from '../questions/DeactivateQuestionDialog';
 import DeleteQuestionDialog from '../questions/DeleteQuestionDialog';
 import usePresence from '../../utils/usePresence';
@@ -30,9 +31,9 @@ const PARAMETER_FIELD_LABELS = {
     level_of_comparison: 'Level',
     short_description: 'Short Description',
     long_description: 'Long Description',
-    admin_remarks: 'Admin remarks',
     implicational_condition: 'Implicational Condition(s)',
     description_of_the_implicational_condition: 'Explanation of the Implicational Condition(s)',
+    admin_remarks: 'Admin remarks',
     needs_work: 'Needs work',
 };
 
@@ -612,11 +613,6 @@ export default function ParameterForm() {
                         </div>
                         </div>
 
-                        <div>
-                            <label className="form-label">Admin remarks<PresenceDot presence={presence.at('admin_remarks')} /></label>
-                            <textarea name="admin_remarks" value={formData.admin_remarks || ''} onChange={handleChange} rows="3" style={{width: '100%'}} placeholder="Internal admin notes about this parameter (not shown to users, not exported)" />
-                        </div>
-
                         <div className="form-section">
                         <div data-needs-work-section="implicational_condition">
                             <div style={sectionHeaderStyle}>
@@ -641,6 +637,11 @@ export default function ParameterForm() {
                             </div>
                             <textarea name="description_of_the_implicational_condition" value={formData.description_of_the_implicational_condition || ''} onChange={handleChange} rows="3" style={{width: '100%'}} placeholder="Textual explanation (optional)" />
                         </div>
+                        </div>
+
+                        <div>
+                            <label className="form-label">Admin remarks<PresenceDot presence={presence.at('admin_remarks')} /></label>
+                            <textarea name="admin_remarks" value={formData.admin_remarks || ''} onChange={handleChange} rows="3" style={{width: '100%'}} placeholder="Internal admin notes about this parameter (not shown to users, not exported)" />
                         </div>
 
                         {isEditMode && (
@@ -825,10 +826,7 @@ export default function ParameterForm() {
 
             <aside>
                 <div className="card" style={{position: 'sticky', top: 'calc(var(--topbar-height) + 0.75rem)'}}>
-                    <div style={{display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: 'var(--form-section-gap, 2.5rem)'}}>
-                        <span className={`status ${formData.is_active ? 'ok' : 'bad'}`}>
-                            {formData.is_active ? 'Active' : 'Disabled'}
-                        </span>
+                    <ActiveStatus isActive={formData.is_active}>
                         {isEditMode && (
                             <button
                                 type="button"
@@ -843,9 +841,9 @@ export default function ParameterForm() {
                         {usedByActiveParams && formData.is_active && (
                             <span style={{ flexBasis: '100%', fontSize: '0.8rem', color: 'var(--text-muted)' }}>Locked by dependencies</span>
                         )}
-                    </div>
+                    </ActiveStatus>
 
-                    <h3>Where Used</h3>
+                    <h3 style={{ marginTop: 'var(--form-section-gap, 2.5rem)' }}>Where Used</h3>
                     <p className="small muted" style={{marginBottom: 'var(--form-field-mb, 1rem)'}}>
                         Other parameters that depend on this one.
                     </p>

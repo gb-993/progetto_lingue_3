@@ -59,7 +59,7 @@ def get_admin_question(id: str, db: Session = Depends(get_db), current_user: mod
         raise HTTPException(status_code=404, detail="Question not found")
 
     values = _question_form_values(question)
-    return {**values, "fingerprint": fingerprint(values)}
+    return {**values, "fingerprint": fingerprint(values), "is_active": bool(question.is_active)}
 
 
 def _question_form_values(question: models.Question) -> dict:

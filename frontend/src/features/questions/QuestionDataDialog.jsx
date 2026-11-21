@@ -3,6 +3,12 @@ import api from '../../api';
 
 const NO_DATA = { answers: 0, examples: 0, languages: 0 };
 
+export function LinkedDataSummary({ stats, describeData, noDataText }) {
+    return stats.answers > 0
+        ? <span><strong>{stats.answers}</strong> answer(s), <strong>{stats.examples}</strong> example(s) in <strong>{stats.languages}</strong> language(s) {describeData}</span>
+        : <span>{noDataText}</span>;
+}
+
 export default function QuestionDataDialog({ questionId, title, describeData, noDataText, note, actions }) {
     const [stats, setStats] = useState(null);
     const [statsLoading, setStatsLoading] = useState(true);
@@ -29,9 +35,7 @@ export default function QuestionDataDialog({ questionId, title, describeData, no
                 <div style={{ background: 'var(--surface-2)', border: '1px solid var(--border)', borderRadius: '6px', padding: '0.6rem 0.85rem', margin: '0.75rem 0', fontSize: '0.85rem' }}>
                     {statsLoading && <span>Loading linked data…</span>}
                     {!statsLoading && stats && (
-                        stats.answers > 0
-                            ? <span><strong>{stats.answers}</strong> answer(s), <strong>{stats.examples}</strong> example(s) in <strong>{stats.languages}</strong> language(s) {describeData}</span>
-                            : <span>{noDataText}</span>
+                        <LinkedDataSummary stats={stats} describeData={describeData} noDataText={noDataText} />
                     )}
                 </div>
                 {note && <p className="small muted" style={{ marginTop: 0 }}>{note}</p>}
