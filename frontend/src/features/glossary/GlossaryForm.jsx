@@ -53,26 +53,28 @@ export default function GlossaryForm() {
     };
 
     return (
-        <div className="container" style={{marginTop: 'var(--form-page-top, 2rem)'}}>
+        <div className="container" style={{maxWidth: '800px', marginTop: 'var(--form-page-top, 2rem)'}}>
             <div className="card">
                 <header style={{marginBottom: 'var(--form-card-header-mb, 1.5rem)'}}>
-                    <h2>{isEditMode ? 'Edit Term' : 'Add Term to Glossary'}</h2>
+                    <h2 style={{ margin: 0 }}>{isEditMode ? 'Edit Term' : 'Add Term to Glossary'}</h2>
                 </header>
 
-                {error && <div style={{color: 'var(--brand)', marginBottom: 'var(--form-field-mb, 1rem)', padding: 'var(--form-input-pad, 0.5rem)', border: '1px solid var(--brand)', borderRadius: '4px'}}>{error}</div>}
+                {error && <div className="alert alert-error" style={{marginBottom: 'var(--form-field-mb, 1rem)'}}>{error}</div>}
 
-                <form onSubmit={handleSubmit} style={{display: 'flex', flexDirection: 'column', gap: 'var(--form-grid-gap, 1rem)'}}>
-                    <div>
-                        <label style={{display: 'block', marginBottom: '0.5rem', fontWeight: 'bold'}}>Word / Term</label>
-                        <input type="text" name="word" value={formData.word} onChange={handleChange} required style={{width: '100%', padding: 'var(--form-input-pad, 0.5rem)'}} placeholder="E.g. Inflectional language" />
+                <form onSubmit={handleSubmit} className="form-stack">
+                    <div className="form-section">
+                        <div>
+                            <label className="form-label">Word / Term</label>
+                            <input type="text" name="word" value={formData.word} onChange={handleChange} required style={{width: '100%'}} placeholder="E.g. Inflectional language" />
+                        </div>
+
+                        <div>
+                            <label className="form-label">Description</label>
+                            <textarea name="description" value={formData.description} onChange={handleChange} required rows="6" style={{width: '100%'}} placeholder="Enter the detailed definition..." />
+                        </div>
                     </div>
 
-                    <div>
-                        <label style={{display: 'block', marginBottom: '0.5rem', fontWeight: 'bold'}}>Description</label>
-                        <textarea name="description" value={formData.description} onChange={handleChange} required rows="6" style={{width: '100%', padding: 'var(--form-input-pad, 0.5rem)'}} placeholder="Enter the detailed definition..." />
-                    </div>
-
-                    <div style={{display: 'flex', gap: '1rem', marginTop: 'var(--form-field-mb, 1rem)'}}>
+                    <div className="form-actions">
                         <button type="submit" className="btn btn--primary">Save Term</button>
                         <Link to="/glossary" className="btn">Cancel</Link>
                     </div>
