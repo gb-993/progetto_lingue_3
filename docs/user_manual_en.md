@@ -475,7 +475,7 @@ Remember: an admin can force the language status at any time and in any directio
 
 Beyond the purple "Admin override" banner and the **Change Status ▾** dropdown, an admin opening a language has:
 
-- **Apply implicational condition(s)** (link at the top): opens the language's **Debug** page. For each parameter it shows questions and answers, the **initial value** (from the answers only), the implicational condition with its outcome (TRUE/FALSE) and the **final value**. An orange **!** marks a conflict between a question and a stop question; a **?** with a red **!** marks an uncertain final value, which is also passed on to the parameters that depend on it. The **Legend** button, below "Show inactive questions", opens a compact legend of all the symbols. From the Debug page the admin can also re-run the implicational DAG just for this language.
+- **Apply implicational condition(s)** (link at the top): opens the language's **Debug** page. For each parameter it shows questions and answers, the **initial value** (from the answers only), the implicational condition with its outcome (TRUE/FALSE) and the **final value**. The table also marks conflicts between a question and a stop question, and uncertain final values, which are passed on to the parameters that depend on them: hover a mark to see what it means. From the Debug page the admin can also re-run the implicational DAG just for this language.
 - **Admin notes** inside each parameter block: free-text note for (language, parameter). It is not exported and not visible to Users.
 
 ---

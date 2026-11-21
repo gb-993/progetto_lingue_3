@@ -9,6 +9,14 @@ export function NoticeIcon({ kind, title, className = '', style, withSymbol = fa
     );
 }
 
+export function ConflictMark() {
+    return <NoticeIcon kind="conflict" title={NOTICE_KINDS.conflict.legend} withSymbol />;
+}
+
+export function UncertainMark() {
+    return <span className="uncertain-mark" title="Uncertain final value: passed on to the parameters that depend on it">?</span>;
+}
+
 export function NoticeToggle({ kind, on, onChange, title }) {
     const { className, toggleLabel } = NOTICE_KINDS[kind];
     if (!onChange) {

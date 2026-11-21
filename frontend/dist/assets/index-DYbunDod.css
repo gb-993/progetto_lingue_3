@@ -1491,9 +1491,8 @@ details > summary::-webkit-details-marker { display:none; }
 }
 .param-btn .param-badge {
   position: relative;
-  display: inline-flex; align-items: center; justify-content: center;
   width: 18px; height: 18px;
-  font-weight: 800; font-size: .8rem;
+  font-size: .8rem;
   border: 2px solid #fff;
 }
 :root[data-theme="dark"] .param-btn .param-badge {
@@ -1505,15 +1504,18 @@ details > summary::-webkit-details-marker { display:none; }
 .is-fake { --notice-bg: var(--warn); }
 .is-needs-work { --notice-bg: var(--warn); }
 .notice-icon {
-  display: inline-block; flex: none; vertical-align: middle;
+  display: inline-flex; align-items: center; justify-content: center; flex: none; vertical-align: middle;
+  font-size: .65rem; font-weight: 800; line-height: 1;
   box-sizing: border-box; width: var(--notice-size); height: var(--notice-size); border-radius: 50%;
   background: var(--notice-bg); color: var(--notice-fg);
   border: 1px solid color-mix(in oklab, var(--notice-bg) 65%, #000);
 }
 .notice-icon[title] { cursor: help; }
-.notice-link { display: inline-flex; border-radius: 50%; }
-.notice-link .notice-icon { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--notice-bg); transition: transform .12s, box-shadow .12s; }
-.notice-link:hover .notice-icon, .notice-link:focus-visible .notice-icon { transform: scale(1.25); box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--notice-bg); }
+.conflict-cell {
+  background: color-mix(in oklab, var(--brand) 18%, transparent);
+  border-left: 3px solid var(--brand);
+}
+.uncertain-mark { color: var(--brand); font-weight: bold; }
 .example-undo {
   display: flex; justify-content: flex-end; align-items: center; gap: .5rem;
   margin-bottom: var(--form-field-mb, 1rem);

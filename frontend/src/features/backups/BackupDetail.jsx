@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import api from '../../api';
 import { formatBackendDate } from '../../utils/dateFormat';
-import { NoticeIcon } from '../../components/Notice';
+import { NoticeIcon, ConflictMark, UncertainMark } from '../../components/Notice';
+import { NOTICE_KINDS } from '../../components/notices';
 import { saveResponse } from '../../utils/download';
 
 const AccordionItem = ({ title, defaultOpen = false, children }) => {
@@ -138,23 +139,20 @@ export default function BackupDetail() {
                                     <tr key={idx}>
                                         <td>{p.parameter_id}</td>
                                         <td
-                                            style={{
-                                                fontWeight: 'bold',
-                                                background: p.warning_orig ? 'color-mix(in oklab, var(--warn) 18%, transparent)' : undefined,
-                                                borderLeft: p.warning_orig ? '3px solid var(--warn)' : undefined,
-                                            }}
-                                            title={p.warning_orig ? 'Conflict between question/stop-question answers' : undefined}
+                                            className={p.warning_orig ? 'conflict-cell' : undefined}
+                                            style={{ fontWeight: 'bold' }}
+                                            title={p.warning_orig ? NOTICE_KINDS.conflict.legend : undefined}
                                         >
                                             {p.value_orig || ""}
                                         </td>
-                                        <td title={p.warning_orig ? 'Conflict on the input answers (informational)' : undefined}>
-                                            {p.warning_orig && <span style={{ color: 'var(--warn)', fontWeight: 'bold' }}>!</span>}
+                                        <td>
+                                            {p.warning_orig && <ConflictMark />}
                                         </td>
                                         <td style={{ fontWeight: 'bold' }}>
-                                            {p.value_eval === '?' ? <span style={{ color: 'var(--brand)' }}>?</span> : (p.value_eval || "")}
+                                            {p.value_eval === '?' ? <UncertainMark /> : (p.value_eval || "")}
                                         </td>
                                         <td title={p.warning_eval ? 'Eval is uncertain (warning propagated or unresolved condition)' : undefined}>
-                                            {p.warning_eval && <span style={{ color: 'var(--brand)', fontWeight: 'bold' }}>!</span>}
+                                            {p.warning_eval && <UncertainMark />}
                                         </td>
                                     </tr>
                                 ))

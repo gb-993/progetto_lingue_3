@@ -475,7 +475,7 @@ Ricorda: l'admin può forzare lo stato della lingua in qualsiasi momento e in qu
 
 Oltre al banner viola "Admin override" e al dropdown **Change Status ▾**, un admin che apre una lingua ha:
 
-- **Apply implicational condition(s)** (link in alto): apre la pagina **Debug** della lingua. Per ogni parametro mostra domande e risposte, il **valore iniziale** (ricavato dalle sole risposte), la condizione implicazionale con il suo esito (TRUE/FALSE) e il **valore finale**. Un **!** arancione segnala un conflitto tra domanda e stop question; un **?** con **!** rosso segnala un valore finale incerto, che passa anche ai parametri che dipendono da lui. Il pulsante **Legend**, sotto "Show inactive questions", apre una legenda compatta di tutti i simboli. Dalla pagina Debug l'admin può anche rilanciare il DAG implicazionale solo per questa lingua.
+- **Apply implicational condition(s)** (link in alto): apre la pagina **Debug** della lingua. Per ogni parametro mostra domande e risposte, il **valore iniziale** (ricavato dalle sole risposte), la condizione implicazionale con il suo esito (TRUE/FALSE) e il **valore finale**. La tabella segnala anche i conflitti tra domanda e stop question e i valori finali incerti, che passano ai parametri che dipendono da loro: passando sul simbolo col mouse se ne vede il significato. Dalla pagina Debug l'admin può anche rilanciare il DAG implicazionale solo per questa lingua.
 - **Admin notes** dentro a ogni blocco parametro: nota libera per (lingua, parametro). Non viene esportata e non è visibile agli User.
 
 ---

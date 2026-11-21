@@ -1,43 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import api from '../../api';
-import LegendPopover, { LegendGroup, LegendItem } from '../../components/LegendPopover';
+import { ConflictMark, UncertainMark } from '../../components/Notice';
+import { NOTICE_KINDS } from '../../components/notices';
 
 const SHOW_INACTIVE_KEY = 'language-debug.show-inactive-questions';
 
 // '0+' solo a schermo: nei calcoli resta 0
 const displayFinalValue = (initial, final) => (initial === '+' && final === '0' ? '0+' : final);
 
-const conflictCellStyle = {
-    background: 'color-mix(in oklab, var(--warn) 18%, transparent)',
-    borderLeft: '3px solid var(--warn)',
-};
 const badgeStyle = { padding: '0.2rem 0.5rem', borderRadius: '4px', fontSize: '0.8rem', fontWeight: 'bold' };
 
-const ConflictMark = () => <span style={{ color: 'var(--warn)', fontWeight: 'bold' }}>!</span>;
-const UncertainMark = () => <span style={{ color: 'var(--brand)', fontWeight: 'bold' }}>!</span>;
-const UncertainValue = () => <span style={{ color: 'var(--brand)', fontWeight: 'bold' }}>?</span>;
 const TrueBadge = () => <span style={{ ...badgeStyle, background: 'var(--pill-ok-bg)', color: 'var(--ok)' }}>TRUE</span>;
 const FalseBadge = () => <span style={{ ...badgeStyle, background: 'var(--pill-bad-bg)', color: 'var(--brand)' }}>FALSE</span>;
-const ConflictCellSample = () => <span style={{ display: 'inline-block', width: '0.9rem', height: '0.9rem', ...conflictCellStyle }} />;
-
-function SymbolLegend() {
-    return (
-        <LegendPopover>
-            <LegendGroup title="Initial value" />
-            <LegendItem symbol="+">A regular question is YES</LegendItem>
-            <LegendItem symbol="-">A stop question is YES, or all questions are NO</LegendItem>
-            <LegendItem symbol={<span className="muted" style={{ fontWeight: 'normal' }}>empty</span>}>Not decidable yet</LegendItem>
-            <LegendItem symbol={<><ConflictCellSample /><ConflictMark /></>}>Conflict: a question and a stop question are both YES</LegendItem>
-
-            <LegendGroup title="Final value" />
-            <LegendItem symbol="0+">0, but the answers alone give + </LegendItem>
-            <LegendItem symbol={<><UncertainValue /><UncertainMark /></>}>
-                Uncertain: answers missing or in conflict, or condition uncertain or broken. Passed on to dependent parameters
-            </LegendItem>
-        </LegendPopover>
-    );
-}
 
 export default function LanguageDebug() {
     const { id } = useParams();
@@ -109,17 +84,14 @@ export default function LanguageDebug() {
                     >
                         {isRunningDag ? 'Processing...' : 'Apply implicational condition(s)'}
                     </button>
-                    <div style={{ marginLeft: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '0.4rem' }}>
-                        <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.85rem', color: 'var(--text-muted)', cursor: 'pointer' }}>
-                            <input
-                                type="checkbox"
-                                checked={showInactive}
-                                onChange={(e) => toggleShowInactive(e.target.checked)}
-                            />
-                            Show inactive questions
-                        </label>
-                        <SymbolLegend />
-                    </div>
+                    <label style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.85rem', color: 'var(--text-muted)', cursor: 'pointer' }}>
+                        <input
+                            type="checkbox"
+                            checked={showInactive}
+                            onChange={(e) => toggleShowInactive(e.target.checked)}
+                        />
+                        Show inactive questions
+                    </label>
                 </div>
             </div>
 
@@ -183,16 +155,13 @@ export default function LanguageDebug() {
                                 </div>
                             ))}</td>
                             <td
-                                style={{
-                                    textAlign: 'center',
-                                    fontWeight: 'bold',
-                                    ...(row.warn_init ? conflictCellStyle : {}),
-                                }}
-                                title={row.warn_init ? 'Answer conflict: a question and a stop question are both YES' : undefined}
+                                className={row.warn_init ? 'conflict-cell' : undefined}
+                                style={{ textAlign: 'center', fontWeight: 'bold' }}
+                                title={row.warn_init ? NOTICE_KINDS.conflict.legend : undefined}
                             >
                                 {row.initial || <span className="muted"> </span>}
                             </td>
-                            <td style={{ textAlign: 'center' }} title={row.warn_init ? 'Answer conflict: a question and a stop question are both YES' : undefined}>
+                            <td style={{ textAlign: 'center' }}>
                                 {row.warn_init && <ConflictMark />}
                             </td>
                             <td>{row.cond ? <code>{row.cond}</code> : <span className="muted">—</span>}</td>
@@ -203,7 +172,7 @@ export default function LanguageDebug() {
                             </td>
                             <td style={{ textAlign: 'center', fontWeight: 'bold' }}>
                                 {row.final === '?'
-                                    ? <UncertainValue />
+                                    ? <UncertainMark />
                                     : displayFinalValue(row.initial, row.final) || <span className="muted"> </span>}
                             </td>
                             <td style={{ textAlign: 'center' }} title={row.warn_final ? 'Uncertain final value' : undefined}>

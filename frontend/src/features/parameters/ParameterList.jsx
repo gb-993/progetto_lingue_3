@@ -399,7 +399,7 @@ export default function ParameterList() {
                             {canReorder && <th style={{ width: '24px' }} aria-label="Drag handle" />}
                             <th>ID</th>
                             <th>Name</th>
-                            <th style={{ textAlign: 'center', whiteSpace: 'nowrap' }} title="Yellow dot = some sections still need work (hover the dot to see which)">To do</th>
+                            <th style={{ textAlign: 'center', whiteSpace: 'nowrap' }} title="Sections that still need work">To do</th>
                             <th className="hide-mobile">Schema</th>
                             <th className="hide-mobile">Type</th>
                             <th className="hide-mobile">Level</th>
@@ -470,10 +470,12 @@ export default function ParameterList() {
                                         {(param.needs_work || []).length > 0 && (
                                             <Link
                                                 to={`/admin/parameters/${param.id}/edit?focus=${firstNeedsWorkSection(param.needs_work)}`}
-                                                aria-label={`Needs work: ${needsWorkLabels(param.needs_work).join(', ')}`}
-                                                className="notice-link"
+                                                title={`Needs work: ${needsWorkLabels(param.needs_work).join(', ')}`}
+                                                className="btn"
+                                                style={{ padding: '0.25rem 0.6rem', fontSize: '0.8rem', gap: '0.35rem', whiteSpace: 'nowrap' }}
                                             >
                                                 <NoticeIcon kind="needs-work" />
+                                                Check
                                             </Link>
                                         )}
                                     </td>
