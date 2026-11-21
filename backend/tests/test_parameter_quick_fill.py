@@ -4,7 +4,7 @@ from fastapi import HTTPException, BackgroundTasks
 from sqlalchemy import text
 
 import models
-from routers.parameters import quick_fill_parameter_answers
+from routers.parameters import QuickFillPayload, quick_fill_parameter_answers
 
 
 @pytest.fixture
@@ -96,6 +96,67 @@ def test_quick_fill_ignores_inactive_questions(db_fk):
     # 2 question attive x 2 lingue
     assert res["created"] == 4
     assert db_fk.query(models.Answer).filter_by(question_id="Q_DEAD").count() == 0
+
+
+def test_quick_fill_only_selected_questions(db_fk):
+    user = _admin(db_fk)
+    _seed(db_fk, with_stop=True, n_langs=2)
+
+    res = quick_fill_parameter_answers(
+        "P1", BackgroundTasks(), db=db_fk, current_user=user,
+        payload=QuickFillPayload(question_ids=["Q_STOP", "Q_NORM_1"]),
+    )
+    db_fk.commit()
+
+    assert res["created"] == 4
+    assert db_fk.query(models.Answer).filter_by(question_id="Q_NORM_2").count() == 0
+    assert all(a.response_text == "yes" for a in db_fk.query(models.Answer).filter_by(question_id="Q_STOP"))
+    assert all(a.response_text == "no" for a in db_fk.query(models.Answer).filter_by(question_id="Q_NORM_1"))
+
+
+def test_quick_fill_selected_does_not_overwrite_existing(db_fk):
+    user = _admin(db_fk)
+    _seed(db_fk, with_stop=False, n_langs=2)
+    db_fk.add(models.Answer(language_id="L0", question_id="Q_NORM_1", response_text="yes", status="approved"))
+    db_fk.commit()
+
+    res = quick_fill_parameter_answers(
+        "P1", BackgroundTasks(), db=db_fk, current_user=user,
+        payload=QuickFillPayload(question_ids=["Q_NORM_1"]),
+    )
+    db_fk.commit()
+
+    assert res["created"] == 1
+    assert res["skipped_existing"] == 1
+    assert db_fk.query(models.Answer).filter_by(language_id="L0", question_id="Q_NORM_1").one().response_text == "yes"
+
+
+def test_quick_fill_selected_history_note_lists_questions(db_fk):
+    user = _admin(db_fk)
+    _seed(db_fk, with_stop=False, n_langs=1)
+
+    quick_fill_parameter_answers(
+        "P1", BackgroundTasks(), db=db_fk, current_user=user,
+        payload=QuickFillPayload(question_ids=["Q_NORM_2"]),
+    )
+    db_fk.commit()
+
+    v = db_fk.query(models.EntityVersion).filter_by(entity_type="parameter", entity_id="P1").one()
+    assert "1 selected question(s): Q_NORM_2" in v.note
+
+
+@pytest.mark.parametrize("ids", [["NOPE"], ["Q_DEAD"], []])
+def test_quick_fill_selected_rejects_invalid_ids(db_fk, ids):
+    user = _admin(db_fk)
+    _seed(db_fk, with_stop=False, q_inactive=True, n_langs=1)
+
+    with pytest.raises(HTTPException) as exc:
+        quick_fill_parameter_answers(
+            "P1", BackgroundTasks(), db=db_fk, current_user=user,
+            payload=QuickFillPayload(question_ids=ids),
+        )
+    assert exc.value.status_code == 400
+    assert db_fk.query(models.Answer).count() == 0
 
 
 def test_quick_fill_blocked_when_parameter_deactivated(db_fk):

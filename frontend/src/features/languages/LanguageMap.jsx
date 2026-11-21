@@ -177,7 +177,7 @@ function LanguageMap({ languages, filters, allTopFamilies, allFamilies, allGroup
                     });
 
                     const maxRow = mapW - 2 * PAD;
-                    let rows = entries.length === 0 ? 1 : 1;
+                    let rows = 1;
                     let rowW = 0;
                     entryWidths.forEach(width => {
                         const candidate = rowW === 0 ? width : rowW + ENTRY_GAP_X + width;

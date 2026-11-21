@@ -526,12 +526,17 @@ def reactivate_parameter(id: str, background_tasks: BackgroundTasks, db: Session
     return {"detail": "Parameter successfully reactivated."}
 
 
+class QuickFillPayload(BaseModel):
+    question_ids: Optional[List[str]] = None
+
+
 @router.post("/{id}/quick-fill-answers")
 def quick_fill_parameter_answers(
     id: str,
     background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
     current_user: models.User = Depends(require_admin),
+    payload: Optional[QuickFillPayload] = None,
 ):
     param = db.query(models.ParameterDef).filter(models.ParameterDef.id == id).first()
     if not param:
@@ -548,6 +553,19 @@ def quick_fill_parameter_answers(
             status_code=400,
             detail="Cannot quick-fill: parameter has no active questions.",
         )
+
+    selected_ids = payload.question_ids if payload else None
+    if selected_ids is not None:
+        if not selected_ids:
+            raise HTTPException(status_code=400, detail="Cannot quick-fill: no questions selected.")
+        active_by_id = {q.id: q for q in active_questions}
+        invalid = [qid for qid in selected_ids if qid not in active_by_id]
+        if invalid:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Cannot quick-fill: not active questions of this parameter: {', '.join(invalid)}.",
+            )
+        active_questions = [q for q in active_questions if q.id in set(selected_ids)]
 
     languages = db.query(models.Language).all()
     if not languages:
@@ -581,8 +599,12 @@ def quick_fill_parameter_answers(
             created += 1
             languages_touched.add(lang.id)
 
+    scope = (
+        f"{len(active_questions)} selected question(s): {', '.join(q.id for q in active_questions)}. "
+        if selected_ids is not None else ""
+    )
     note = (
-        f"Quick-fill: created {created} answers "
+        f"Quick-fill: {scope}created {created} answers "
         f"({len([q for q in active_questions if q.is_stop_question])} stop->yes, "
         f"{len([q for q in active_questions if not q.is_stop_question])} normal->no) "
         f"across {len(languages_touched)} language(s); "

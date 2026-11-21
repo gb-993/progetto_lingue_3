@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams, Link, useOutlet, useSearchParams } from 'react-router-dom';
-import api from '../../api';
+import api, { getApiErrorMessage } from '../../api';
 import useFormDraft from '../../utils/useFormDraft';
 import useUnsavedChangesGuard from '../../utils/useUnsavedChangesGuard';
 import Drawer from '../../components/Drawer';
@@ -357,43 +357,52 @@ export default function ParameterForm() {
         }
     };
 
-    const [quickFilling, setQuickFilling] = useState(false);
-    const handleQuickFill = async () => {
+    const [quickFillDialog, setQuickFillDialog] = useState(null);
+    const [quickFillResult, setQuickFillResult] = useState('');
+    const runQuickFill = async (questionId = null) => {
+        const res = await api.post(
+            `/api/admin/parameters/${id}/quick-fill-answers`,
+            questionId ? { question_ids: [questionId] } : undefined,
+        );
+        const result = res.data || {};
+        setQuickFillResult(
+            `Quick-fill complete: ${result.created} answer(s) created, ` +
+            `${result.skipped_existing} already answered, ` +
+            `${result.languages_touched} language(s) touched. Recompute started in background.`
+        );
+    };
+    const handleQuickFillQuestion = async (questionId) => {
+        setQuickFillResult('');
+        try {
+            await runQuickFill(questionId);
+        } catch (err) {
+            setQuickFillResult(getApiErrorMessage(err, 'Could not quick-fill answers.'));
+        }
+    };
+    const handleQuickFillAll = () => {
         if (!isEditMode || !id) return;
         const activeQuestions = questions.filter(question => question.is_active);
-        const activeStopCount = activeQuestions.filter(question => question.is_stop_question).length;
-        const activeNormalCount = activeQuestions.length - activeStopCount;
         if (activeQuestions.length === 0) {
-            alert('No active questions in this parameter. Nothing to fill.');
+            setQuickFillResult('No active questions in this parameter. Nothing to fill.');
             return;
         }
-        const confirmed = window.confirm(
-            `Quick-fill blank answers for parameter "${id}"?\n\n` +
-            `This will create answers ONLY where they are still missing:\n` +
-            `  • YES on ${activeStopCount} stop question(s)\n` +
-            `  • NO on ${activeNormalCount} normal question(s)\n` +
-            `for every language that does not already have an answer.\n\n` +
-            `Existing answers are NEVER overwritten.\n\n` +
-            `After the fill, parameter values will be recomputed in background ` +
-            `for every language.`
-        );
-        if (!confirmed) return;
-        setQuickFilling(true);
-        try {
-            const res = await api.post(`/api/admin/parameters/${id}/quick-fill-answers`);
-            const result = res.data || {};
-            alert(
-                `Quick-fill complete.\n\n` +
-                `Created: ${result.created} answer(s)\n` +
-                `Skipped (already answered): ${result.skipped_existing}\n` +
-                `Languages touched: ${result.languages_touched}\n\n` +
-                `Recompute started in background.`
-            );
-        } catch (err) {
-            alert(err.response?.data?.detail || 'Could not quick-fill answers.');
-        } finally {
-            setQuickFilling(false);
-        }
+        setQuickFillResult('');
+        setQuickFillDialog({
+            title: `Quick-fill all questions of ${id}?`,
+            message: (
+                <>
+                    Fills the missing answers in every language:
+                    <ul style={{ margin: '0.5rem 0' }}>
+                        <li>YES on stop questions</li>
+                        <li>NO on the others</li>
+                        <li>Existing answers are never overwritten</li>
+                    </ul>
+                    To fill a single question instead, use the ⚡ button next to it.
+                </>
+            ),
+            confirmLabel: 'Quick-fill all',
+            onConfirm: () => runQuickFill(),
+        });
     };
 
     const [deactivateCandidate, setDeactivateCandidate] = useState(null);
@@ -783,8 +792,23 @@ export default function ParameterForm() {
                                                     <span style={{ fontWeight: 600, marginRight: '0.5rem' }}>{question.id}</span>
                                                     <span>{question.text} {question.is_active ? '' : '(Inactive)'}</span>
                                                 </div>
-                                                <div style={{ flex: '0 0 auto', display: 'flex', gap: '0.5rem' }}>
+                                                <div style={{ flex: '0 0 auto', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '0.4rem' }}>
+                                                    <div style={{ display: 'flex', gap: '0.5rem' }}>
+                                                    {question.is_active && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleQuickFillQuestion(question.id)}
+                                                            disabled={!formData.is_active}
+                                                            className="btn btn--small"
+                                                            title={formData.is_active ? 'Quick-fill blank answers for this question' : 'Parameter is deactivated'}
+                                                            aria-label={`Quick-fill blank answers for question ${question.id}`}
+                                                        >
+                                                            ⚡
+                                                        </button>
+                                                    )}
                                                     <Link to={`/admin/parameters/${id}/edit/questions/${encodeURIComponent(question.id)}/edit`} className="btn btn--small">Edit</Link>
+                                                    </div>
+                                                    <div style={{ display: 'flex', gap: '0.5rem' }}>
                                                     <button
                                                         type="button"
                                                         onClick={() => handleToggleQuestionActive(question.id, question.is_active)}
@@ -805,6 +829,7 @@ export default function ParameterForm() {
                                                             🗑
                                                         </button>
                                                     )}
+                                                    </div>
                                                 </div>
                                             </div>
                                         ))}
@@ -824,8 +849,23 @@ export default function ParameterForm() {
                                                     <span style={{ fontWeight: 600, marginRight: '0.5rem' }}>{question.id}</span>
                                                     <span>{question.text} {question.is_active ? '' : '(Inactive)'}</span>
                                                 </div>
-                                                <div style={{ flex: '0 0 auto', display: 'flex', gap: '0.5rem' }}>
+                                                <div style={{ flex: '0 0 auto', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '0.4rem' }}>
+                                                    <div style={{ display: 'flex', gap: '0.5rem' }}>
+                                                    {question.is_active && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleQuickFillQuestion(question.id)}
+                                                            disabled={!formData.is_active}
+                                                            className="btn btn--small"
+                                                            title={formData.is_active ? 'Quick-fill blank answers for this question' : 'Parameter is deactivated'}
+                                                            aria-label={`Quick-fill blank answers for question ${question.id}`}
+                                                        >
+                                                            ⚡
+                                                        </button>
+                                                    )}
                                                     <Link to={`/admin/parameters/${id}/edit/questions/${encodeURIComponent(question.id)}/edit`} className="btn btn--small">Edit</Link>
+                                                    </div>
+                                                    <div style={{ display: 'flex', gap: '0.5rem' }}>
                                                     <button
                                                         type="button"
                                                         onClick={() => handleToggleQuestionActive(question.id, question.is_active)}
@@ -846,6 +886,7 @@ export default function ParameterForm() {
                                                             🗑
                                                         </button>
                                                     )}
+                                                    </div>
                                                 </div>
                                             </div>
                                         ))}
@@ -858,31 +899,23 @@ export default function ParameterForm() {
 
                         <div style={{
                             marginTop: 'var(--form-col-gap, 1.5rem)',
-                            paddingTop: 'var(--form-col-gap, 1.5rem)',
-                            borderTop: '1px solid var(--border)',
+                            display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '0.75rem', flexWrap: 'wrap',
                         }}>
-                            <div style={{ display: 'flex', alignItems: 'flex-start', gap: '1rem', flexWrap: 'wrap' }}>
-                                <div style={{ flex: '1 1 320px' }}>
-                                    <strong style={{ display: 'block', marginBottom: '0.25rem' }}>Quick-fill blank answers</strong>
-                                    <span className="small muted">
-                                        Set <code>YES</code> on every stop question and <code>NO</code> on every normal question,
-                                        for all languages that do not already have an answer.
-                                        Existing answers are never overwritten.
-                                    </span>
-                                </div>
-                                <button
-                                    type="button"
-                                    onClick={handleQuickFill}
-                                    disabled={quickFilling || !formData.is_active}
-                                    className="btn"
-                                    title={!formData.is_active ? "Parameter is deactivated" : "Pre-populate every missing answer for this parameter"}
-                                >
-                                    {quickFilling ? 'Filling…' : 'Quick-fill blank answers'}
-                                </button>
-                            </div>
+                            <button
+                                type="button"
+                                onClick={handleQuickFillAll}
+                                disabled={!formData.is_active}
+                                className="btn"
+                                title={formData.is_active ? 'Quick-fill blank answers for all questions' : 'Parameter is deactivated'}
+                            >
+                                ⚡ Quick fill all questions
+                            </button>
                         </div>
+                        {quickFillResult && (
+                            <p className="small muted" style={{ margin: '0.5rem 0 0', textAlign: 'right' }}>{quickFillResult}</p>
+                        )}
 
-                        <div style={{ marginTop: 'var(--form-col-gap, 1.5rem)', textAlign: 'right' }}>
+                        <div style={{ marginTop: 'var(--form-field-mb, 1rem)', textAlign: 'right' }}>
                             <Link to={`/admin/parameters/${id}/edit/questions/add`} className="btn btn--primary">
                                 Add a new question
                             </Link>
@@ -932,6 +965,7 @@ export default function ParameterForm() {
         </div>
 
         {staleDialog && <ConfirmDialog config={staleDialog} onClose={() => setStaleDialog(null)} />}
+        {quickFillDialog && <ConfirmDialog config={quickFillDialog} onClose={() => setQuickFillDialog(null)} />}
 
         {deactivateCandidate && (
             <DeactivateQuestionDialog

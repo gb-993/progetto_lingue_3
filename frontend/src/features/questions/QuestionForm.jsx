@@ -893,7 +893,7 @@ export default function QuestionForm({ mode = 'page' }) {
                                         borderColor: (isDirty && !changeNote.trim()) ? 'var(--brand)' : 'var(--border)',
                                         borderRadius: '4px',
                                         backgroundColor: !isDirty ? 'var(--surface-2)' : 'var(--surface)',
-                                        color: !isDirty ? 'var(--text)' : 'var(--text)',
+                                        color: 'var(--text)',
                                         cursor: !isDirty ? 'not-allowed' : 'text',
                                         opacity: !isDirty ? 0.7 : 1
                                     }}
