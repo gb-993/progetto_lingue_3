@@ -10,8 +10,8 @@ import { readExampleClipboard, clearExampleClipboard } from '../../utils/example
 import ParamBadges from '../../components/ParamBadges';
 import WizardLegend from '../../components/WizardLegend';
 import { noticesAriaText, COLOR_CLASS } from '../../components/notices';
-import ParamRadial from '../compilation/ParamRadial';
-import useParamRadial from '../compilation/useParamRadial';
+import SquarePopover from '../compilation/SquarePopover';
+import useSquarePopover from '../compilation/useSquarePopover';
 
 // un parametro, un quadratino per lingua
 
@@ -49,7 +49,7 @@ export default function ParameterByLanguage() {
     const [blockDirty, setBlockDirty] = useState(false);
     const anyDirty = adminNoteDirty || blockDirty;
     const [focusRequest, setFocusRequest] = useState(null);
-    const radial = useParamRadial();
+    const popover = useSquarePopover();
 
     useUnsavedChangesGuard(
         anyDirty,
@@ -194,7 +194,7 @@ export default function ParameterByLanguage() {
     };
 
     const goToIssue = (langId, questionId) => {
-        radial.hideNow();
+        popover.hideNow();
         if (langId !== selectedId) {
             if (!confirmDiscard()) return;
             skipNextTopScrollRef.current = !!questionId;
@@ -241,8 +241,8 @@ export default function ParameterByLanguage() {
         || null;
 
     const longestIdChars = languages.reduce((longest, lang) => Math.max(longest, lang.id.length), 3);
-    const hoveredLang = radial.target && languages.find((lang) => lang.id === radial.target.key);
-    const radialLanguage = hoveredLang && {
+    const hoveredLang = popover.target && languages.find((lang) => lang.id === popover.target.key);
+    const popoverLanguage = hoveredLang && {
         ...hoveredLang,
         stats: { answered: hoveredLang.answered, total },
     };
@@ -340,7 +340,7 @@ export default function ParameterByLanguage() {
                 </div>
             ) : (
                 <div
-                    className={`param-nav param-nav--wide${radial.target ? ' is-spotlight' : ''}`}
+                    className="param-nav param-nav--wide"
                     style={{ '--longest-id-chars': longestIdChars }}
                 >
                     {filteredLanguages.map((lang) => (
@@ -350,10 +350,7 @@ export default function ParameterByLanguage() {
                             onClick={() => selectLanguage(lang.id)}
                             className={`param-btn ${squareState(lang)}${lang.id === selectedId ? ' is-active' : ''}`}
                             aria-label={`${lang.id} (${lang.name_full}) · ${STATUS_LABELS[lang.status] || lang.status} · ${lang.answered}/${total} answered${noticesAriaText(lang.notices, ' · ')}`}
-                            onPointerEnter={(e) => { if (e.pointerType !== 'touch') radial.show(lang.id, e.currentTarget); }}
-                            onPointerLeave={(e) => { if (e.pointerType !== 'touch') radial.hide(); }}
-                            onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) radial.show(lang.id, e.currentTarget, true); }}
-                            onBlur={radial.hide}
+                            {...popover.triggerProps(lang.id)}
                         >
                             {lang.id}
                             <ParamBadges notices={lang.notices} />
@@ -361,14 +358,7 @@ export default function ParameterByLanguage() {
                     ))}
                 </div>
             )}
-            <ParamRadial
-                square={radial.target}
-                param={radialLanguage}
-                kind="language"
-                onPick={goToIssue}
-                onKeep={radial.keep}
-                onRelease={radial.hide}
-            />
+            <SquarePopover popover={popover} param={popoverLanguage} kind="language" onPick={goToIssue} />
 
             <div ref={blockTopRef} style={{ scrollMarginTop: '1rem' }}>
                 {!selectedId && filteredLanguages.length > 0 && (

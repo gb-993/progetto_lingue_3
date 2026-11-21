@@ -8,8 +8,8 @@ import { readExampleClipboard, clearExampleClipboard } from '../../utils/example
 import WizardLegend from '../../components/WizardLegend';
 import ParamBadges from '../../components/ParamBadges';
 import { noticesAriaText, COLOR_CLASS, COLOR_TITLE } from '../../components/notices';
-import ParamRadial from './ParamRadial';
-import useParamRadial from './useParamRadial';
+import SquarePopover from './SquarePopover';
+import useSquarePopover from './useSquarePopover';
 import { saveResponse } from '../../utils/download';
 
 // Asse B (review): senza colori
@@ -41,7 +41,7 @@ export default function LanguageData() {
     const anyDirty = adminNoteDirty || blockDirty;
     const [overrideMenuOpen, setOverrideMenuOpen] = useState(false);
     const overrideMenuRef = useRef(null);
-    const radial = useParamRadial();
+    const popover = useSquarePopover();
 
     const [searchTerm, setSearchTerm] = useState('');
     const [foundId, setFoundId] = useState(null);
@@ -192,10 +192,10 @@ export default function LanguageData() {
     const currentParam = parameters[activeIndex];
     const isAdmin = user?.role === 'admin';
 
-    const hoveredParam = radial.target && parameters.find((p) => p.id === radial.target.key);
+    const hoveredParam = popover.target && parameters.find((p) => p.id === popover.target.key);
 
     const goToIssue = (paramId, questionId) => {
-        radial.hideNow();
+        popover.hideNow();
         const targetIndex = parameters.findIndex((p) => p.id === paramId);
         if (targetIndex < 0) return;
         if (targetIndex !== activeIndex) {
@@ -378,7 +378,7 @@ export default function LanguageData() {
                 </div>
             </form>
 
-            <div ref={wizardTopRef} className={`param-nav${radial.target ? ' is-spotlight' : ''}`} style={{ scrollMarginTop: '1rem' }}>
+            <div ref={wizardTopRef} className="param-nav" style={{ scrollMarginTop: '1rem' }}>
                 {parameters.map((param, idx) => {
                     const { answered = 0, total = 0 } = param.stats || {};
                     const stateClass = COLOR_CLASS[param.color] || 'is-empty';
@@ -398,10 +398,7 @@ export default function LanguageData() {
                             }}
                             className={`param-btn ${stateClass}${isActive ? ' is-active' : ''}${param.id === foundId ? ' is-found' : ''}`}
                             aria-label={`${param.id}: ${COLOR_TITLE[param.color] || ''} — ${answered}/${total} answered${noticesAriaText(param.notices, ' — ')}`}
-                            onPointerEnter={(e) => { if (e.pointerType !== 'touch') radial.show(param.id, e.currentTarget); }}
-                            onPointerLeave={(e) => { if (e.pointerType !== 'touch') radial.hide(); }}
-                            onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) radial.show(param.id, e.currentTarget, true); }}
-                            onBlur={radial.hide}
+                            {...popover.triggerProps(param.id)}
                         >
                             {param.id}
                             <ParamBadges notices={param.notices} />
@@ -409,13 +406,7 @@ export default function LanguageData() {
                     );
                 })}
             </div>
-            <ParamRadial
-                square={radial.target}
-                param={hoveredParam}
-                onPick={goToIssue}
-                onKeep={radial.keep}
-                onRelease={radial.hide}
-            />
+            <SquarePopover popover={popover} param={hoveredParam} onPick={goToIssue} />
 
             {currentParam && (
                 <ParameterBlock

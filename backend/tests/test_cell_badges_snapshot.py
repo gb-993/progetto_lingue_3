@@ -126,7 +126,7 @@ def test_both_pages_show_the_same_badges(seeded, case):
 
 
 @pytest.mark.parametrize("case", CASES.values(), ids=CASES.keys())
-def test_notices_match_the_radial_and_follow_the_priority(seeded, case):
+def test_notices_match_the_popover_and_follow_the_priority(seeded, case):
     for answer in case["answers"]:
         add_answer(seeded, *answer)
     if case.get("needs_review"):

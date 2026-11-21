@@ -1,34 +1,22 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 
-const OPEN_DELAY_MS = 70;
+const OPEN_DELAY_MS = 300;
 const SWITCH_DELAY_MS = 120;
 const CLOSE_DELAY_MS = 180;
 
 function readSquare(key, el) {
-    const r = el.getBoundingClientRect();
-    const cs = getComputedStyle(el);
     return {
         key,
-        cx: r.left + r.width / 2,
-        cy: r.top + r.height / 2,
-        w: r.width,
-        h: r.height,
-        look: {
-            background: cs.backgroundColor,
-            color: cs.color,
-            borderStyle: 'solid',
-            borderWidth: cs.borderTopWidth,
-            borderColor: cs.borderTopColor,
-            borderBottomWidth: cs.borderBottomWidth,
-            borderBottomColor: cs.borderBottomColor,
-            fontSize: cs.fontSize,
-        },
+        el,
+        rect: el.getBoundingClientRect(),
+        dotColor: getComputedStyle(el).backgroundColor,
     };
 }
 
-export default function useParamRadial() {
+export default function useSquarePopover() {
     const [target, setTarget] = useState(null);
     const timer = useRef(null);
+    const panelRef = useRef(null);
 
     const clearTimer = useCallback(() => clearTimeout(timer.current), []);
     const hideNow = useCallback(() => { clearTimer(); setTarget(null); }, [clearTimer]);
@@ -45,6 +33,20 @@ export default function useParamRadial() {
         timer.current = setTimeout(() => setTarget(null), CLOSE_DELAY_MS);
     };
 
+    const triggerProps = (key) => ({
+        onPointerEnter: (e) => { if (e.pointerType !== 'touch') show(key, e.currentTarget); },
+        onPointerLeave: (e) => { if (e.pointerType !== 'touch') hide(); },
+        onFocus: (e) => { if (e.currentTarget.matches(':focus-visible')) show(key, e.currentTarget, true); },
+        onBlur: hide,
+        onKeyDown: (e) => {
+            if (e.key === 'Escape') hideNow();
+            if (e.key === 'ArrowDown' && panelRef.current) {
+                e.preventDefault();
+                panelRef.current.querySelector('button')?.focus();
+            }
+        },
+    });
+
     useEffect(() => clearTimer, [clearTimer]);
 
     useEffect(() => {
@@ -57,5 +59,5 @@ export default function useParamRadial() {
         };
     }, [target, hideNow]);
 
-    return { target, show, hide, keep: clearTimer, hideNow };
+    return { target, panelRef, triggerProps, hide, keep: clearTimer, hideNow };
 }
