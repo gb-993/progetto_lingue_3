@@ -795,11 +795,11 @@ Centro di **audit** del sito. La pagina ha **3 tab** in alto: ognuna risponde a 
 
 #### Tab "Changes"
 
-![Tab Changes: casella Search, pulsanti More filters e Reset filters, elenco delle modifiche raggruppate per giorno](img/manuale/history-versions.png)
+![Tab Changes: casella Search e date From / To, pulsanti More filters e Reset filters, elenco delle modifiche raggruppate per giorno](img/manuale/history-versions.png)
 
 Elenco di **tutte le modifiche** del sito, le più recenti in alto e raggruppate per giorno: parametri, domande, motivation, lingue e risposte. Ogni riga è una frase che dice chi ha fatto cosa e su quale elemento (per le modifiche, anche quali campi sono cambiati), con sotto la nota lasciata al salvataggio. Pensata per rispondere a "chi ha modificato il parametro FGM e perché", "chi ha cambiato la risposta della lingua francese per il parametro SPK il giorno tot?", "chi ha cancellato la lingua XYZ il mese scorso?".
 
-La casella **Search** cerca nell'ID dell'elemento, nella nota e nel nome dell'autore; i risultati si aggiornano mentre scrivi. **More filters** mostra gli altri filtri: **What** (tipo di elemento), **Author**, **Operation** (create / update / delete), **Source** (manual = modifica dal pannello, excel_import = arrivata da un import Excel, system = generata dall'app), **From / To** (intervallo di date). **Reset filters** li azzera tutti. In fondo all'elenco, **Show older changes** carica le modifiche precedenti.
+La casella **Search** cerca nell'ID dell'elemento, nella nota e nel nome dell'autore; accanto, **From / To** limitano l'intervallo di date. I risultati si aggiornano mentre scrivi. **More filters** mostra gli altri filtri: **What** (tipo di elemento), **Author**, **Operation** (create / update / delete), **Source** (manual = modifica dal pannello, excel_import = arrivata da un import Excel, system = generata dall'app). **Reset filters** li azzera tutti. In fondo all'elenco, **Show older changes** carica le modifiche precedenti.
 
 Click su una riga → si apre un **pannello laterale** con il **confronto prima/dopo** di ogni campo modificato, più uno snapshot completo richiudibile in fondo.
 

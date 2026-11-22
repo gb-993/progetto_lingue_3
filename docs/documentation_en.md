@@ -847,7 +847,7 @@ Q3 (`BlameTable`) is worth a note: it reconstructs **why** a parameter was force
 
 3 tabs:
 
-- **Changes** — `EntityVersion` feed grouped by day, one sentence per version with the changed fields (`changed_fields` from `GET /api/admin/versions`). Search (ID, note, author) runs automatically; the other filters (entity_type, user, operation, source, date) sit behind "More filters". Drawer with before/after diff for each version.
+- **Changes** — `EntityVersion` feed grouped by day, one sentence per version with the changed fields (`changed_fields` from `GET /api/admin/versions`). Search (ID, note, author) and the From/To dates are always visible and run automatically; the other filters (entity_type, user, operation, source) sit behind "More filters". Drawer with before/after diff for each version.
 - **Full backups** — Submission and ParameterSubmission listed per timestamp, drawer detail.
 - **Old questions archive** — archived questions with their historical answers.
 

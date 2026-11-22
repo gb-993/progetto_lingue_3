@@ -847,7 +847,7 @@ Q3 (`BlameTable`) merita una nota: ricostruisce il "perché" un parametro è sta
 
 3 tab:
 
-- **Changes** — feed di `EntityVersion` raggruppato per giorno, una frase per versione con i campi cambiati (`changed_fields` da `GET /api/admin/versions`). La ricerca (ID, nota, autore) parte da sola; gli altri filtri (entity_type, user, operation, source, date) stanno dietro "More filters". Drawer con diff prima/dopo per ogni versione.
+- **Changes** — feed di `EntityVersion` raggruppato per giorno, una frase per versione con i campi cambiati (`changed_fields` da `GET /api/admin/versions`). Ricerca (ID, nota, autore) e date From/To sono sempre visibili e partono da sole; gli altri filtri (entity_type, user, operation, source) stanno dietro "More filters". Drawer con diff prima/dopo per ogni versione.
 - **Full backups** — Submission e ParameterSubmission listate per timestamp, dettaglio drawer.
 - **Old questions archive** — domande archiviate con le risposte storicizzate.
 

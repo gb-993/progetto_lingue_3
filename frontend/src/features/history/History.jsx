@@ -66,7 +66,7 @@ export default function History() {
 }
 
 const EMPTY_FILTERS = { search: '', entity_type: '', user_id: '', operation: '', source: '', since: '', until: '' };
-const MORE_FILTER_KEYS = ['entity_type', 'user_id', 'operation', 'source', 'since', 'until'];
+const MORE_FILTER_KEYS = ['entity_type', 'user_id', 'operation', 'source'];
 
 function ChangesTab() {
     const [options, setOptions] = useState({ entity_types: [], sources: [], operations: [], users: [] });
@@ -94,16 +94,20 @@ function ChangesTab() {
         <div>
             <div className="card" style={{ padding: 'var(--filter-card-pad, 1rem 1.25rem)', marginBottom: '1rem', border: '1px solid var(--border)' }}>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 'var(--filter-card-gap, 0.75rem)', alignItems: 'end' }}>
-                    <div style={{ gridColumn: moreOpen ? undefined : '1 / -1' }}>
-                        <FilterField label="Search">
-                            <input
-                                type="search"
-                                name="search" value={filters.search} onChange={handleFilterChange}
-                                placeholder="ID, author or note..."
-                                style={inputStyle}
-                            />
-                        </FilterField>
-                    </div>
+                    <FilterField label="Search">
+                        <input
+                            type="search"
+                            name="search" value={filters.search} onChange={handleFilterChange}
+                            placeholder="ID, author or note..."
+                            style={inputStyle}
+                        />
+                    </FilterField>
+                    <FilterField label="From (day)">
+                        <input type="date" name="since" value={filters.since} onChange={handleFilterChange} style={inputStyle} />
+                    </FilterField>
+                    <FilterField label="To (inclusive)">
+                        <input type="date" name="until" value={filters.until} onChange={handleFilterChange} style={inputStyle} />
+                    </FilterField>
                     {moreOpen && (
                         <>
                             <FilterField label="What">
@@ -137,12 +141,6 @@ function ChangesTab() {
                                         <option key={s} value={s}>{SOURCE_LABELS[s]?.label || s}</option>
                                     ))}
                                 </select>
-                            </FilterField>
-                            <FilterField label="From (day)">
-                                <input type="date" name="since" value={filters.since} onChange={handleFilterChange} style={inputStyle} />
-                            </FilterField>
-                            <FilterField label="To (inclusive)">
-                                <input type="date" name="until" value={filters.until} onChange={handleFilterChange} style={inputStyle} />
                             </FilterField>
                         </>
                     )}
