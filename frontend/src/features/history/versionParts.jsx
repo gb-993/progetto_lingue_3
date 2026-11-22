@@ -32,7 +32,7 @@ const fmtValue = (v) => {
     return String(v);
 };
 
-export function VersionRow({ version, showTarget = true, active = false, onClick }) {
+export function VersionRow({ version, showTarget = true, showLabel = true, active = false, onClick }) {
     const target = targetOf(version);
     const entityName = (ENTITY_LABELS[version.entity_type]?.name || version.entity_type).toLowerCase();
     const fields = changedFieldsText(version.changed_fields);
@@ -53,7 +53,7 @@ export function VersionRow({ version, showTarget = true, active = false, onClick
                     <>
                         {fields && ` ${fields} in`}
                         {' '}{entityName} <strong>{target.id}</strong>
-                        {target.label && <span className="muted"> — {target.label}</span>}
+                        {showLabel && target.label && <span className="muted"> — {target.label}</span>}
                     </>
                 ) : ` ${fields || `this ${entityName}`}`}
                 {version.note && (
@@ -66,15 +66,21 @@ export function VersionRow({ version, showTarget = true, active = false, onClick
     );
 }
 
+const sameTargetAsPrevious = (previous, version) => !!previous
+    && previous.entity_type === version.entity_type
+    && previous.entity_id === version.entity_id
+    && targetOf(previous).label === targetOf(version).label;
+
 export function VersionFeed({ items, showTarget, activeId, onSelect, renderDetail }) {
     return groupByDay(items).map(group => (
         <section key={group.key} style={{ marginBottom: '1rem' }}>
             <h3 style={{ fontSize: '0.85rem', margin: '0 0 0.25rem', color: 'var(--text-muted)' }}>{group.title}</h3>
-            {group.items.map(v => (
+            {group.items.map((v, i) => (
                 <div key={v.id} className="version-item">
                     <VersionRow
                         version={v}
                         showTarget={showTarget}
+                        showLabel={!sameTargetAsPrevious(group.items[i - 1], v)}
                         active={activeId === v.id}
                         onClick={() => onSelect(activeId === v.id ? null : v.id)}
                     />

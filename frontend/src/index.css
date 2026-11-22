@@ -14,6 +14,8 @@
   --bg:#f1f3f5;
   --surface:#ffffff;
   --surface-2:#e6eaee;
+  --row-stripe:color-mix(in oklab, var(--surface) 50%, var(--surface-2));
+  --row-hover:var(--surface-2);
   --top-bar-bg:#fbfcfd;
 
   /* Bordi e focus */
@@ -68,6 +70,8 @@
   --bg:#14171c;
   --surface:#1d2027;
   --surface-2:#262a32;
+  --row-stripe:var(--surface-2);
+  --row-hover:color-mix(in oklab, var(--surface-2) 88%, var(--text));
   --top-bar-bg:#1a1d23;
 
   /* Bordi e focus */
@@ -134,8 +138,7 @@ a:not(.btn):hover { color: var(--link-hover); }
   border-color: var(--border);
   color: var(--text);
 }
-:root[data-theme="dark"] .muted,
-:root[data-theme="dark"] .site-title .site-subtitle,
+:root[data-theme="dark"] .muted { color: var(--text-muted); }
 /* Breadcrumb in dark: eredita il colore del parent */
 :root[data-theme="dark"] .breadcrumb a,
 :root[data-theme="dark"] .breadcrumb a:hover { color: inherit; }
@@ -705,16 +708,6 @@ a:hover{text-decoration:underline}
   margin:0 auto;
   padding:.75rem var(--sp-4) .75rem; }
 
-.site-title{ font-size:clamp(1.6rem,1.1rem + 2vw,2.4rem); margin:0; }
-.site-title .site-subtitle{
-  display: block;
-  font-size: 1rem;
-  color: var(--text-muted);
-  font-weight: 500;
-  margin-top: .25rem;
-  margin-bottom: 1rem;
-}
-
 .nav {
   margin-top: .5rem;
   margin-bottom: 1.5rem;
@@ -1064,7 +1057,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{ outline:2px sol
 .table tbody td{ padding:.65rem .8rem; border-bottom:1px solid var(--border); vertical-align:top }
 .table.table--vcenter tbody td{ vertical-align:middle }
 .table .col-lines{ border-inline:1px solid color-mix(in oklab, var(--border) 60%, transparent) }
-.table tbody tr:nth-child(odd){ background:color-mix(in oklab, var(--surface) 80%, var(--surface-2)) }
+.table tbody tr:nth-child(odd){ background:var(--row-stripe) }
 .table tbody tr:last-child td{ border-bottom:0 }
 
 /* Table A: scroll e intestazioni fisse */
@@ -1805,7 +1798,7 @@ details.help-info > div { padding: .35rem .5rem; border-left: 3px solid var(--bo
   font-weight: 700;
 }
 .instructions-view table tbody tr:nth-child(odd) {
-  background: color-mix(in oklab, var(--surface) 80%, var(--surface-2));
+  background: var(--row-stripe);
 }
 
 /* Editor */
@@ -2533,11 +2526,11 @@ label.notice-toggle { cursor: pointer; }
   font-size: 0.9rem;
 }
 .version-item:nth-of-type(odd) > .version-row {
-  background: color-mix(in oklab, var(--surface) 80%, var(--surface-2));
+  background: var(--row-stripe);
 }
 .version-item > .version-row:hover,
 .version-item > .version-row[aria-expanded="true"] {
-  background: var(--surface-2);
+  background: var(--row-hover);
 }
 
 /* Spinner */
