@@ -102,10 +102,10 @@ function ChangesTab() {
                             style={inputStyle}
                         />
                     </FilterField>
-                    <FilterField label="From (day)">
+                    <FilterField label="From">
                         <input type="date" name="since" value={filters.since} onChange={handleFilterChange} style={inputStyle} />
                     </FilterField>
-                    <FilterField label="To (inclusive)">
+                    <FilterField label="To">
                         <input type="date" name="until" value={filters.until} onChange={handleFilterChange} style={inputStyle} />
                     </FilterField>
                     {moreOpen && (
