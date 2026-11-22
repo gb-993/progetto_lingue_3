@@ -60,10 +60,10 @@ class TableAFilterRequest(BaseModel):
     f_lang_grp: Optional[str] = ""
     f_lang_hist: Optional[str] = "all"
     f_lang_specific: List[str] = []
-    f_p_schema: Optional[str] = ""
-    f_p_type: Optional[str] = ""
-    f_p_level: Optional[str] = ""
-    f_q_template: Optional[str] = ""
+    f_p_schema: List[str] = []
+    f_p_type: List[str] = []
+    f_p_level: List[str] = []
+    f_q_template: List[str] = []
     f_q_stop: Optional[str] = "all"
     selected_ids: List[str] = []
 
@@ -114,7 +114,7 @@ def _get_filtered_data(db: Session, filters: TableAFilterRequest):
             models.ParameterDef.is_active == True,
             models.Question.is_active == True,
         )
-        if filters.f_q_template: question_query = question_query.filter(models.Question.template_type == filters.f_q_template)
+        if filters.f_q_template: question_query = question_query.filter(models.Question.template_type.in_(filters.f_q_template))
         if filters.f_q_stop == "yes": question_query = question_query.filter(models.Question.is_stop_question == True)
         elif filters.f_q_stop == "no": question_query = question_query.filter(models.Question.is_stop_question == False)
         if filters.selected_ids: question_query = question_query.filter(models.Question.id.in_(filters.selected_ids))
@@ -138,9 +138,9 @@ def _get_filtered_data(db: Session, filters: TableAFilterRequest):
             })
     else:
         parameter_query = db.query(models.ParameterDef).filter(models.ParameterDef.is_active == True)
-        if filters.f_p_schema: parameter_query = parameter_query.filter(models.ParameterDef.schema == filters.f_p_schema)
-        if filters.f_p_type: parameter_query = parameter_query.filter(models.ParameterDef.param_type == filters.f_p_type)
-        if filters.f_p_level: parameter_query = parameter_query.filter(models.ParameterDef.level_of_comparison == filters.f_p_level)
+        if filters.f_p_schema: parameter_query = parameter_query.filter(models.ParameterDef.schema.in_(filters.f_p_schema))
+        if filters.f_p_type: parameter_query = parameter_query.filter(models.ParameterDef.param_type.in_(filters.f_p_type))
+        if filters.f_p_level: parameter_query = parameter_query.filter(models.ParameterDef.level_of_comparison.in_(filters.f_p_level))
         if filters.selected_ids: parameter_query = parameter_query.filter(models.ParameterDef.id.in_(filters.selected_ids))
 
         items = parameter_query.order_by(models.ParameterDef.position).all()
