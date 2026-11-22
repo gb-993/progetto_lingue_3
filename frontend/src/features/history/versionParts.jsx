@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { Fragment, useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../api';
 import { formatBackendDate } from '../../utils/dateFormat';
@@ -32,21 +32,24 @@ const fmtValue = (v) => {
     return String(v);
 };
 
-export function VersionRow({ version, showTarget = true, showLabel = true, active = false, onClick }) {
+function VersionRow({ version, showTarget, showLabel, active, onToggle }) {
     const target = targetOf(version);
     const entityName = (ENTITY_LABELS[version.entity_type]?.name || version.entity_type).toLowerCase();
     const fields = changedFieldsText(version.changed_fields);
     const time = formatBackendDate(version.created_at, { hour: '2-digit', minute: '2-digit' });
 
     return (
-        <button
-            type="button"
-            onClick={onClick}
+        <tr
+            className={`version-row${active ? ' is-open' : ''}`}
+            onClick={onToggle}
+            onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onToggle(); }
+            }}
+            tabIndex={0}
             aria-expanded={active}
-            className="version-row"
         >
-            <span className="small muted">{time}</span>
-            <span style={{ minWidth: 0 }}>
+            <td className="muted" style={{ whiteSpace: 'nowrap' }}>{time}</td>
+            <td>
                 <strong>{authorOf(version)}</strong>
                 {' '}{VERBS[version.operation] || version.operation}
                 {showTarget ? (
@@ -61,8 +64,8 @@ export function VersionRow({ version, showTarget = true, showLabel = true, activ
                         {version.note}
                     </span>
                 )}
-            </span>
-        </button>
+            </td>
+        </tr>
     );
 }
 
@@ -71,26 +74,41 @@ const sameTargetAsPrevious = (previous, version) => !!previous
     && previous.entity_id === version.entity_id
     && targetOf(previous).label === targetOf(version).label;
 
-export function VersionFeed({ items, showTarget, activeId, onSelect, renderDetail }) {
-    return groupByDay(items).map(group => (
-        <section key={group.key} style={{ marginBottom: '1rem' }}>
-            <h3 style={{ fontSize: '0.85rem', margin: '0 0 0.25rem', color: 'var(--text-muted)' }}>{group.title}</h3>
-            {group.items.map((v, i) => (
-                <div key={v.id} className="version-item">
-                    <VersionRow
-                        version={v}
-                        showTarget={showTarget}
-                        showLabel={!sameTargetAsPrevious(group.items[i - 1], v)}
-                        active={activeId === v.id}
-                        onClick={() => onSelect(activeId === v.id ? null : v.id)}
-                    />
-                    {renderDetail && activeId === v.id && (
-                        <div style={{ padding: '0.5rem 0.75rem 1rem' }}>{renderDetail(v.id)}</div>
-                    )}
-                </div>
+export function VersionFeed({ items, showTarget = true, activeId, onSelect, renderDetail }) {
+    if (items.length === 0) return null;
+    return (
+        <table className="table" style={{ marginBottom: 0 }}>
+            <thead>
+                <tr>
+                    <th style={{ width: '1%' }}>When</th>
+                    <th>Change</th>
+                </tr>
+            </thead>
+            {groupByDay(items).map(group => (
+                <tbody key={group.key}>
+                    <tr className="version-day">
+                        <td colSpan={2}>{group.title}</td>
+                    </tr>
+                    {group.items.map((v, i) => (
+                        <Fragment key={v.id}>
+                            <VersionRow
+                                version={v}
+                                showTarget={showTarget}
+                                showLabel={!sameTargetAsPrevious(group.items[i - 1], v)}
+                                active={activeId === v.id}
+                                onToggle={() => onSelect(activeId === v.id ? null : v.id)}
+                            />
+                            {renderDetail && activeId === v.id && (
+                                <tr className="version-detail">
+                                    <td colSpan={2}>{renderDetail(v.id)}</td>
+                                </tr>
+                            )}
+                        </Fragment>
+                    ))}
+                </tbody>
             ))}
-        </section>
-    ));
+        </table>
+    );
 }
 
 export function VersionDetail({ versionId, showEditLink = true, onNavigate }) {
@@ -242,7 +260,7 @@ function VersionDiffView({ data, showEditLink, onNavigate }) {
 export function LoadMore({ feed }) {
     if (!feed.hasMore) return null;
     return (
-        <div style={{ textAlign: 'center', marginTop: '0.5rem' }}>
+        <div style={{ textAlign: 'center', padding: '0.75rem' }}>
             <button type="button" className="btn btn--small" onClick={feed.loadMore} disabled={feed.loading}>
                 {feed.loading ? 'Loading...' : `Show older changes (${feed.total - feed.items.length})`}
             </button>

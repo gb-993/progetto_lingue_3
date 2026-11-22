@@ -171,7 +171,7 @@ function ChangesTab() {
 
             {feed.error && <div className="alert alert-error" style={{ marginBottom: '1rem' }}>{feed.error}</div>}
 
-            <div className="card" style={{ padding: '0.75rem' }}>
+            <div className="card" style={{ padding: 0, overflowX: 'auto' }}>
                 {feed.loading && feed.items.length === 0 && <p style={{ textAlign: 'center', padding: '1rem' }}>Loading...</p>}
                 {!feed.loading && feed.items.length === 0 && (
                     <p className="muted" style={{ textAlign: 'center', padding: '1rem' }}>

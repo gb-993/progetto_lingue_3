@@ -2512,26 +2512,17 @@ label.notice-toggle { cursor: pointer; }
   }
 }
 
-.version-row {
-  display: grid;
-  grid-template-columns: 3.5rem 1fr;
-  gap: 0.75rem;
-  width: 100%;
-  text-align: left;
-  cursor: pointer;
-  padding: 0.6rem 0.75rem;
-  border: none;
-  background: transparent;
-  color: var(--text);
-  font-size: 0.9rem;
+.table tr.version-row { cursor: pointer; }
+.table tr.version-row:hover,
+.table tr.version-row.is-open { background: var(--row-hover); }
+.table tr.version-day td {
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-weight: 700;
+  padding-block: 0.4rem;
 }
-.version-item:nth-of-type(odd) > .version-row {
-  background: var(--row-stripe);
-}
-.version-item > .version-row:hover,
-.version-item > .version-row[aria-expanded="true"] {
-  background: var(--row-hover);
-}
+.table tbody tr.version-detail { background: var(--surface); }
 
 /* Spinner */
 @keyframes spin {
