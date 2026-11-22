@@ -15,6 +15,7 @@ import ChangeNote from '../../components/ChangeNote';
 import { isStaleEditError, mergeDialogHeading, saveWithMerge, staleEditDialog } from '../../components/staleEditDialog';
 import { changedLabels } from '../../utils/changedFields';
 import { downloadBlob } from '../../utils/download';
+import EntityHistoryButton from '../history/EntityHistoryButton';
 
 const PARAMETER_DRAFT_FIELDS = [
     'name', 'short_description', 'long_description', 'admin_remarks',
@@ -512,6 +513,7 @@ export default function ParameterForm() {
                         <h2 style={{margin: 0}}>{isEditMode ? `Edit Parameter: ${id}` : 'Add New Parameter'}</h2>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
                             <PresencePill people={presence.people} title="Also editing this parameter right now. The yellow dot shows which field. If you both change the same field, one of you will be asked which version to keep." />
+                            {isEditMode && <EntityHistoryButton entityType="parameter" entityId={id} />}
                             {isEditMode && (
                                 <button
                                     type="button"

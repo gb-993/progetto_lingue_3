@@ -6,6 +6,7 @@ import { PresenceDot, PresencePill } from '../../components/Presence';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import { isStaleEditError, mergeDialogHeading, saveWithMerge, staleEditDialog } from '../../components/staleEditDialog';
 import { changedLabels } from '../../utils/changedFields';
+import EntityHistoryButton from '../history/EntityHistoryButton';
 
 function idByName(items, name) {
     if (!name) return '';
@@ -304,7 +305,10 @@ export default function LanguageForm() {
                     } : {}),
                 }}>
                     <h2 style={{ margin: 0 }}>{isEditMode ? `Edit Language: ${id}` : 'Add New Language'}</h2>
-                    <PresencePill people={presence.people} title="Also editing this language's details right now. The yellow dot shows which field. If you both change the same field, one of you will be asked which version to keep." />
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+                        <PresencePill people={presence.people} title="Also editing this language's details right now. The yellow dot shows which field. If you both change the same field, one of you will be asked which version to keep." />
+                        {isEditMode && <EntityHistoryButton entityType="language" entityId={id} />}
+                    </div>
                 </header>
 
                 {error && <div className="alert alert-error" style={{marginBottom: 'var(--form-field-mb, 1rem)'}}>{error}</div>}

@@ -17,6 +17,7 @@ import { LinkedDataSummary } from './QuestionDataDialog';
 import { isStaleEditError, mergeDialogHeading, saveWithMerge, staleEditDialog } from '../../components/staleEditDialog';
 import { changedLabels } from '../../utils/changedFields';
 import { compareQuestions } from '../../utils/questionOrder';
+import EntityHistoryButton from '../history/EntityHistoryButton';
 
 // is_stop_question escluso di proposito
 const QUESTION_FIELD_LABELS = {
@@ -642,6 +643,7 @@ export default function QuestionForm({ mode = 'page' }) {
                     <h2 style={{ margin: 0 }}>{isEditMode ? `Edit Question: ${id}` : 'Add New Question'}</h2>
                     <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
                         <PresencePill people={presence.people} title="Also editing this question right now. The yellow dot shows which field. If you both change the same field, one of you will be asked which version to keep." />
+                        {isEditMode && <EntityHistoryButton entityType="question" entityId={id} />}
                     </div>
                 </header>
 

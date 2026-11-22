@@ -1,20 +1,28 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 
+const openDrawers = [];
+
 export default function Drawer({ open, onClose, children, ariaLabel = 'Edit panel' }) {
+    const onCloseRef = useRef(onClose);
+    useEffect(() => { onCloseRef.current = onClose; }, [onClose]);
+
     useEffect(() => {
         if (!open) return;
+        const self = {};
+        openDrawers.push(self);
         const onKey = (e) => {
-            if (e.key === 'Escape') onClose();
+            if (e.key === 'Escape' && openDrawers[openDrawers.length - 1] === self) onCloseRef.current();
         };
         document.addEventListener('keydown', onKey);
         const prevOverflow = document.body.style.overflow;
         document.body.style.overflow = 'hidden';
         return () => {
+            openDrawers.splice(openDrawers.indexOf(self), 1);
             document.removeEventListener('keydown', onKey);
             document.body.style.overflow = prevOverflow;
         };
-    }, [open, onClose]);
+    }, [open]);
 
     if (!open) return null;
 

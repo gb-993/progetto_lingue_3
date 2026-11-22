@@ -791,25 +791,21 @@ Tutto quello che riguarda **audit, snapshot, import/export massivi**.
 
 ### History & Backups (`/admin/history`)
 
-Centro di **audit** del sito. La pagina ha **4 tab** in alto: ognuna risponde a una domanda diversa ("chi ha cambiato cosa", "chi ha risposto cosa", "ho uno snapshot completo da qualche parte", "che fine ha fatto la vecchia versione di una domanda?"). Le tab condividono lo stesso layout filtro-tabella ma popolano dati diversi.
+Centro di **audit** del sito. La pagina ha **3 tab** in alto: ognuna risponde a una domanda diversa ("chi ha cambiato cosa", "ho uno snapshot completo da qualche parte", "che fine ha fatto la vecchia versione di una domanda?").
 
-#### Tab "Change history"
+#### Tab "Changes"
 
-![Tab Change history: filtri per Entity Type, Entity ID, Operation, Source, User, From/To e Text search; pulsanti Reset filters / Apply filters; tabella delle modifiche con When/What/Op./Source/Author/Note e pulsante Open per ciascuna riga](img/manuale/history-versions.png)
+![Tab Changes: casella Search, pulsanti More filters e Reset filters, elenco delle modifiche raggruppate per giorno](img/manuale/history-versions.png)
 
-Tabella di **tutte le modifiche** alle entità *non-Answer* del sistema: `parameter`, `question`, `motivation`, `language`. Pensata per rispondere a "chi ha modificato il parametro FGM e perché", "quando è stata creata la motivation MOT042?", "chi ha cancellato la lingua XYZ il mese scorso?".
+Elenco di **tutte le modifiche** del sito, le più recenti in alto e raggruppate per giorno: parametri, domande, motivation, lingue e risposte. Ogni riga è una frase che dice chi ha fatto cosa e su quale elemento (per le modifiche, anche quali campi sono cambiati), con sotto la nota lasciata al salvataggio. Pensata per rispondere a "chi ha modificato il parametro FGM e perché", "chi ha cambiato la risposta della lingua francese per il parametro SPK il giorno tot?", "chi ha cancellato la lingua XYZ il mese scorso?".
 
-Filtri disponibili: **Entity type** (tendina), **Entity ID** (es. `FGM`, `FGM_01`), **Operation** (create / update / delete), **Source** (manual = modifica dal pannello, excel_import = arrivata da un import Excel, system = generata dall'app), **User** (chi l'ha fatta), **From / To** (intervallo di date), **Text search** (cerca nell'ID o nella note). Il pulsante **Reset filters** azzera tutti i filtri, **Apply filters** rilancia la query.
+La casella **Search** cerca nell'ID dell'elemento, nella nota e nel nome dell'autore; i risultati si aggiornano mentre scrivi. **More filters** mostra gli altri filtri: **What** (tipo di elemento), **Author**, **Operation** (create / update / delete), **Source** (manual = modifica dal pannello, excel_import = arrivata da un import Excel, system = generata dall'app), **From / To** (intervallo di date). **Reset filters** li azzera tutti. In fondo all'elenco, **Show older changes** carica le modifiche precedenti.
 
-Click sul pulsante **Open** di una riga (o sulla riga stessa) → si apre un **pannello laterale** con il **confronto prima/dopo**: per ogni campo modificato, il valore vecchio in rosso a sinistra e quello nuovo in verde a destra, più uno snapshot completo collassabile in fondo.
+Click su una riga → si apre un **pannello laterale** con il **confronto prima/dopo** di ogni campo modificato, più uno snapshot completo richiudibile in fondo.
 
-#### Tab "Answer changes"
+#### Pulsante "History" nelle pagine di modifica
 
-![Tab Answer changes: stessi filtri della tab precedente (senza Entity Type, perché qui sono solo Answer) e tabella con tutte le modifiche alle risposte](img/manuale/history-answers.png)
-
-Versione "focalizzata sulle Answer" della stessa tabella. Ogni volta che un linguista (o un admin) clicca **Save → Next** in un blocco parametro, qui compare una riga per ogni risposta toccata. Pensata per rispondere a "quando l'utente X ha messo YES alla domanda FGM_Qb per la lingua Italian?" o "chi ha cambiato la risposta della lingua francese per il parametro SPK il giorno tot?".
-
-Stessa esperienza dell'altra tab: filtri, tabella, click su una riga → pannello laterale con il confronto. La separazione esiste solo perché le Answer cambiano molto più spesso delle altre entità (ogni save di un blocco) e mescolarle con i parametri/domande renderebbe la tab "Change history" illeggibile.
+Nelle pagine di modifica di un **parametro**, di una **domanda** e di una **lingua** c'è il pulsante **History**: apre un pannello laterale con la storia di quell'elemento soltanto, senza filtri. Click su una modifica per vedere il confronto prima/dopo direttamente lì.
 
 #### Tab "Full backups (languages & parameters)"
 

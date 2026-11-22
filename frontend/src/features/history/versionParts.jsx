@@ -1,0 +1,246 @@
+import { useState, useEffect, useMemo } from 'react';
+import { Link } from 'react-router-dom';
+import api from '../../api';
+import { formatBackendDate } from '../../utils/dateFormat';
+import {
+    ENTITY_LABELS, OPERATION_LABELS, SOURCE_LABELS, VERBS,
+    authorOf, targetOf, changedFieldsText, groupByDay,
+} from './versionLabels';
+
+const fmtValue = (v) => {
+    if (v === null || v === undefined) return <span className="muted">—</span>;
+    if (v === '') return <span className="muted">(empty)</span>;
+    if (typeof v === 'boolean') return v ? 'true' : 'false';
+    if (Array.isArray(v)) {
+        if (v.length === 0) return <span className="muted">(none)</span>;
+        if (typeof v[0] === 'object' && v[0] !== null) {
+            return (
+                <ol style={{ margin: 0, paddingLeft: '1.2em' }}>
+                    {v.map((item, i) => (
+                        <li key={i} style={{ marginBottom: '0.35rem' }}>
+                            {Object.entries(item).filter(([, val]) => val !== '' && val !== null && val !== undefined).map(([k, val]) => (
+                                <div key={k}><strong>{k}:</strong> {String(val)}</div>
+                            ))}
+                        </li>
+                    ))}
+                </ol>
+            );
+        }
+        return v.join(', ');
+    }
+    if (typeof v === 'object') return <pre style={{ margin: 0, fontSize: '0.78rem' }}>{JSON.stringify(v, null, 2)}</pre>;
+    return String(v);
+};
+
+export function VersionRow({ version, showTarget = true, active = false, onClick }) {
+    const target = targetOf(version);
+    const entityName = (ENTITY_LABELS[version.entity_type]?.name || version.entity_type).toLowerCase();
+    const fields = changedFieldsText(version.changed_fields);
+    const time = formatBackendDate(version.created_at, { hour: '2-digit', minute: '2-digit' });
+
+    return (
+        <button
+            type="button"
+            onClick={onClick}
+            aria-expanded={active}
+            className="version-row"
+        >
+            <span className="small muted">{time}</span>
+            <span style={{ minWidth: 0 }}>
+                <strong>{authorOf(version)}</strong>
+                {' '}{VERBS[version.operation] || version.operation}
+                {showTarget && (
+                    <>
+                        {' '}{entityName} <strong>{target.id}</strong>
+                        {target.label && <span className="muted"> — {target.label}</span>}
+                    </>
+                )}
+                {!showTarget && (version.operation !== 'update' || !fields) && ` this ${entityName}`}
+                {fields && <span>{showTarget ? ': ' : ' '}{fields}</span>}
+                {version.note && (
+                    <span className="small muted" style={{ display: 'block', marginTop: '0.15rem', wordBreak: 'break-word' }}>
+                        {version.note}
+                    </span>
+                )}
+            </span>
+        </button>
+    );
+}
+
+export function VersionFeed({ items, showTarget, activeId, onSelect, renderDetail }) {
+    return groupByDay(items).map(group => (
+        <section key={group.key} style={{ marginBottom: '1rem' }}>
+            <h3 style={{ fontSize: '0.85rem', margin: '0 0 0.25rem', color: 'var(--text-muted)' }}>{group.title}</h3>
+            {group.items.map(v => (
+                <div key={v.id}>
+                    <VersionRow
+                        version={v}
+                        showTarget={showTarget}
+                        active={activeId === v.id}
+                        onClick={() => onSelect(activeId === v.id ? null : v.id)}
+                    />
+                    {renderDetail && activeId === v.id && (
+                        <div style={{ padding: '0.5rem 0.75rem 1rem' }}>{renderDetail(v.id)}</div>
+                    )}
+                </div>
+            ))}
+        </section>
+    ));
+}
+
+export function VersionDetail({ versionId, showEditLink = true, onNavigate }) {
+    const [loaded, setLoaded] = useState({ id: null, data: null, error: '' });
+
+    useEffect(() => {
+        let cancelled = false;
+        api.get(`/api/admin/versions/${versionId}`)
+            .then(res => { if (!cancelled) setLoaded({ id: versionId, data: res.data, error: '' }); })
+            .catch(err => { if (!cancelled) setLoaded({ id: versionId, data: null, error: err.response?.data?.detail || 'Loading error.' }); });
+        return () => { cancelled = true; };
+    }, [versionId]);
+
+    if (loaded.id !== versionId) return <p>Loading...</p>;
+    if (loaded.error) return <div className="alert alert-error">{loaded.error}</div>;
+    return <VersionDiffView data={loaded.data} showEditLink={showEditLink} onNavigate={onNavigate} />;
+}
+
+function VersionDiffView({ data, showEditLink, onNavigate }) {
+    const ent = ENTITY_LABELS[data.entity_type] || { name: data.entity_type, color: 'var(--text-muted)' };
+    const op = OPERATION_LABELS[data.operation] || { label: data.operation, color: 'var(--text-muted)' };
+    const src = SOURCE_LABELS[data.source] || { label: data.source };
+
+    const [snapshotOpen, setSnapshotOpen] = useState(false);
+
+    const changedFields = Object.keys(data.diff || {}).sort();
+    const allFields = useMemo(() => {
+        const keys = new Set([
+            ...Object.keys(data.snapshot || {}),
+            ...Object.keys(data.previous_snapshot || {}),
+        ]);
+        return Array.from(keys).sort();
+    }, [data]);
+
+    const editLink = useMemo(() => {
+        switch (data.entity_type) {
+            case 'parameter': return `/admin/parameters/${data.entity_id}/edit`;
+            case 'question': return `/admin/questions/${data.entity_id}/edit`;
+            case 'language': return `/languages/${data.entity_id}/edit`;
+            case 'motivation': return `/admin/motivations`;
+            case 'answer': {
+                const langId = data.snapshot?.language_id;
+                return langId ? `/languages/${langId}/data` : null;
+            }
+            default: return null;
+        }
+    }, [data]);
+
+    return (
+        <>
+            <div style={{
+                background: 'var(--surface-2)', border: '1px solid var(--border)', color: 'var(--text)',
+                padding: '0.85rem', borderRadius: '6px', marginBottom: '1rem',
+            }}>
+                <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap', marginBottom: '0.4rem' }}>
+                    <span style={{ fontSize: '0.75rem', color: ent.color, fontWeight: 700 }}>{ent.name.toUpperCase()}</span>
+                    <strong style={{ fontSize: '1.05rem' }}>{data.entity_id}</strong>
+                    <span style={{ background: op.color, color: '#fff', padding: '0.1rem 0.5rem', borderRadius: '999px', fontSize: '0.72rem', fontWeight: 700 }}>
+                        {op.label}
+                    </span>
+                </div>
+                <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+                    {formatBackendDate(data.created_at)} · {src.label}
+                    {data.user && ` · ${data.user.name}`}
+                </div>
+                {data.note && (
+                    <div className="alert alert-warning" style={{ marginTop: '0.5rem', padding: '0.4rem 0.6rem', borderLeft: '3px solid var(--warn)', fontSize: '0.85rem' }}>
+                        <strong>Note:</strong> {data.note}
+                    </div>
+                )}
+                {showEditLink && editLink && (
+                    <div style={{ marginTop: '0.6rem' }}>
+                        <Link to={editLink} onClick={onNavigate} className="small" style={{ textDecoration: 'underline' }}>Go to the edit page</Link>
+                    </div>
+                )}
+            </div>
+
+            {changedFields.length > 0 && (
+                <>
+                    <h3 style={{ marginBottom: '0.5rem' }}>Modified fields ({changedFields.length})</h3>
+                    <div style={{ marginBottom: '1.5rem', border: '1px solid var(--border)', borderRadius: '6px', overflowX: 'auto' }}>
+                        <table className="table" style={{ marginBottom: 0 }}>
+                            <thead>
+                                <tr>
+                                    <th style={{ width: '180px' }}>Field</th>
+                                    <th>Before</th>
+                                    <th>Now</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {changedFields.map(f => (
+                                    <tr key={f}>
+                                        <td style={{ fontWeight: 700 }}>{f}</td>
+                                        <td style={{ background: 'var(--pill-bad-bg)', whiteSpace: 'pre-wrap', fontSize: '0.85rem' }}>
+                                            {fmtValue(data.diff[f].old)}
+                                        </td>
+                                        <td style={{ background: 'var(--pill-ok-bg)', whiteSpace: 'pre-wrap', fontSize: '0.85rem' }}>
+                                            {fmtValue(data.diff[f].new)}
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </>
+            )}
+
+            <button
+                type="button"
+                onClick={() => setSnapshotOpen(o => !o)}
+                aria-expanded={snapshotOpen}
+                style={{
+                    display: 'flex', alignItems: 'center', gap: '0.5rem', width: '100%',
+                    background: 'transparent', border: 'none', padding: '0.25rem 0',
+                    cursor: 'pointer', color: 'var(--text)', textAlign: 'left',
+                    marginBottom: '0.5rem',
+                }}
+            >
+                <span style={{
+                    display: 'inline-block', transform: snapshotOpen ? 'rotate(90deg)' : 'rotate(0deg)',
+                    transition: 'transform 0.15s ease', fontSize: '0.85rem',
+                }}>▶</span>
+                <h3 style={{ margin: 0 }}>Full snapshot ({allFields.length} fields)</h3>
+            </button>
+            {snapshotOpen && (
+                <div style={{ border: '1px solid var(--border)', borderRadius: '6px', overflowX: 'auto' }}>
+                    <table className="table" style={{ marginBottom: 0, fontSize: '0.85rem' }}>
+                        <thead>
+                            <tr>
+                                <th>Field</th>
+                                <th>Value</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {allFields.map(f => (
+                                <tr key={f}>
+                                    <td style={{ fontWeight: 600 }}>{f}</td>
+                                    <td style={{ whiteSpace: 'pre-wrap' }}>{fmtValue(data.snapshot[f])}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            )}
+        </>
+    );
+}
+
+export function LoadMore({ feed }) {
+    if (!feed.hasMore) return null;
+    return (
+        <div style={{ textAlign: 'center', marginTop: '0.5rem' }}>
+            <button type="button" className="btn btn--small" onClick={feed.loadMore} disabled={feed.loading}>
+                {feed.loading ? 'Loading...' : `Show older changes (${feed.total - feed.items.length})`}
+            </button>
+        </div>
+    );
+}

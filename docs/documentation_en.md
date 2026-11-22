@@ -845,10 +845,9 @@ Q3 (`BlameTable`) is worth a note: it reconstructs **why** a parameter was force
 
 ### History & Backups ([features/history/](frontend/src/features/history/))
 
-4 tabs:
+3 tabs:
 
-- **Change history** — `EntityVersion` filterable (entity_type, operation, source, user, date, search). Drawer with before/after diff for each version.
-- **Answer changes** — same, focused on `entity_type=answer` changes.
+- **Changes** — `EntityVersion` feed grouped by day, one sentence per version with the changed fields (`changed_fields` from `GET /api/admin/versions`). Search (ID, note, author) runs automatically; the other filters (entity_type, user, operation, source, date) sit behind "More filters". Drawer with before/after diff for each version.
 - **Full backups** — Submission and ParameterSubmission listed per timestamp, drawer detail.
 - **Old questions archive** — archived questions with their historical answers.
 

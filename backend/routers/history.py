@@ -4,7 +4,6 @@ from typing import Optional, List
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel
 from sqlalchemy.orm import Session, joinedload
 from sqlalchemy import or_
 
@@ -19,21 +18,6 @@ from services.versioning import (
 
 router = APIRouter(prefix="/api/admin/versions", tags=["History"])
 
-
-
-class VersionSummary(BaseModel):
-    id: int
-    entity_type: str
-    entity_id: str
-    operation: str
-    source: str
-    note: Optional[str] = None
-    created_at: str
-    user: Optional[dict] = None
-    summary_label: str = ""
-
-    class Config:
-        from_attributes = True
 
 
 def _user_dict(u: Optional[models.User]) -> Optional[dict]:
@@ -58,6 +42,17 @@ def _summary_label(v: models.EntityVersion) -> str:
         resp = snap.get("response_text") or "—"
         return f"{snap.get('language_id', '')} / {snap.get('question_id', '')} ({resp})"
     return v.entity_id
+
+
+FIELDS_ALWAYS_CHANGING = {"updated_at"}
+
+
+def _changed_fields(db: Session, v: models.EntityVersion) -> List[str]:
+    if v.operation != "update":
+        return []
+    prev = get_previous_version(db, v.entity_type, v.entity_id, v.id)
+    diff = compute_diff(prev.snapshot if prev else None, v.snapshot or {})
+    return sorted(k for k in diff if k not in FIELDS_ALWAYS_CHANGING)
 
 
 def _to_summary(v: models.EntityVersion) -> dict:
@@ -87,7 +82,7 @@ def list_versions(
     operation: Optional[str] = Query(None),
     since: Optional[str] = Query(None, description="ISO date 'YYYY-MM-DD' inclusivo"),
     until: Optional[str] = Query(None, description="ISO date 'YYYY-MM-DD' inclusivo"),
-    search: Optional[str] = Query(None, description="Search on entity_id, note, snapshot.name"),
+    search: Optional[str] = Query(None, description="Search on entity_id, note, author"),
     page: int = Query(1, ge=1),
     per_page: int = Query(50, ge=1, le=500),
 ):
@@ -120,9 +115,15 @@ def list_versions(
             raise HTTPException(400, f"Invalid 'until' format: {until}")
     if search:
         like = f"%{search.lower()}%"
+        matching_authors = db.query(models.User.id).filter(or_(
+            models.User.name.ilike(like),
+            models.User.surname.ilike(like),
+            models.User.email.ilike(like),
+        ))
         q = q.filter(or_(
             models.EntityVersion.entity_id.ilike(like),
             models.EntityVersion.note.ilike(like),
+            models.EntityVersion.user_id.in_(matching_authors),
         ))
 
     total = q.count()
@@ -135,7 +136,10 @@ def list_versions(
         "total": total,
         "page": page,
         "per_page": per_page,
-        "items": [_to_summary(v) for v in rows],
+        "items": [
+            {**_to_summary(v), "changed_fields": _changed_fields(db, v)}
+            for v in rows
+        ],
     }
 
 
