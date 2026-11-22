@@ -65,12 +65,24 @@ export default function History() {
     );
 }
 
-const EMPTY_FILTERS = { search: '', entity_type: '', user_id: '', operation: '', source: '', since: '', until: '' };
 const MORE_FILTER_KEYS = ['entity_type', 'user_id', 'operation', 'source'];
+
+const todayIso = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+const defaultFilters = () => ({ search: '', entity_type: '', user_id: '', operation: '', source: '', from: todayIso(), to: '' });
+
+const toQueryParams = ({ from, to, ...rest }) => {
+    const [oldest, newest] = from && to && to > from ? [from, to] : [to, from];
+    const params = { ...rest, since: oldest, until: newest };
+    return Object.fromEntries(Object.entries(params).filter(([, v]) => v));
+};
 
 function ChangesTab() {
     const [options, setOptions] = useState({ entity_types: [], sources: [], operations: [], users: [] });
-    const [filters, setFilters] = usePersistentState('history:changes:filters', EMPTY_FILTERS);
+    const [filters, setFilters] = usePersistentState('history:changes:dates-backwards', defaultFilters());
     const [moreOpen, setMoreOpen] = useState(() => MORE_FILTER_KEYS.some(k => filters[k]));
     const [openVersion, setOpenVersion] = useState(null);
 
@@ -80,15 +92,15 @@ function ChangesTab() {
             .catch(() => {});
     }, []);
 
-    const queryParams = Object.fromEntries(Object.entries(filters).filter(([, v]) => v !== ''));
-    const feed = useVersionFeed(queryParams, { debounceMs: 300 });
+    const feed = useVersionFeed(toQueryParams(filters), { debounceMs: 300 });
 
     const handleFilterChange = (e) => {
         const { name, value } = e.target;
         setFilters(prev => ({ ...prev, [name]: value }));
     };
 
-    const activeFilters = Object.values(filters).filter(v => v !== '').length;
+    const activeFilters = Object.entries(filters)
+        .filter(([key, value]) => value && !(key === 'from' && value === todayIso())).length;
 
     return (
         <div>
@@ -103,10 +115,10 @@ function ChangesTab() {
                         />
                     </FilterField>
                     <FilterField label="From">
-                        <input type="date" name="since" value={filters.since} onChange={handleFilterChange} style={inputStyle} />
+                        <input type="date" name="from" value={filters.from} onChange={handleFilterChange} style={inputStyle} />
                     </FilterField>
                     <FilterField label="To">
-                        <input type="date" name="until" value={filters.until} onChange={handleFilterChange} style={inputStyle} />
+                        <input type="date" name="to" value={filters.to} onChange={handleFilterChange} style={inputStyle} />
                     </FilterField>
                     {moreOpen && (
                         <>
@@ -150,7 +162,7 @@ function ChangesTab() {
                     <button type="button" onClick={() => setMoreOpen(o => !o)} className="btn btn--small" aria-expanded={moreOpen}>
                         {moreOpen ? 'Fewer filters' : 'More filters'}
                     </button>
-                    <button type="button" onClick={() => setFilters(EMPTY_FILTERS)} className="btn btn--small">Reset filters</button>
+                    <button type="button" onClick={() => setFilters(defaultFilters())} className="btn btn--small">Reset filters</button>
                     <div className="small muted">
                         {feed.total} changes{activeFilters > 0 && ` · ${activeFilters} active filters`}
                     </div>
