@@ -127,6 +127,7 @@ export default function QueriesDashboard() {
 
     const goToQ3 = (langIdToUse, paramIdToUse) => {
         setActiveTab('q3');
+        setResults(null);
         setLangId(langIdToUse);
         setParamId(paramIdToUse);
         setLangIdB('');
@@ -253,7 +254,7 @@ export default function QueriesDashboard() {
     return (
         <div className="container">
             <header className="dashboard-hero" style={{ marginBottom: 'var(--form-col-gap, 2rem)' }}>
-                <h1>Filters & Queries</h1>
+                <h1>Filters</h1>
             </header>
 
             <div style={{
@@ -277,7 +278,7 @@ export default function QueriesDashboard() {
                             <span style={{
                                 flex: '0 1 auto', minWidth: 0,
                                 whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
-                            }}>Queries Configuration</span>
+                            }}>Filters</span>
                         )}
                         <button
                             type="button"
