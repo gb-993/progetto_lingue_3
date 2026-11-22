@@ -2528,13 +2528,15 @@ label.notice-toggle { cursor: pointer; }
   cursor: pointer;
   padding: 0.6rem 0.75rem;
   border: none;
-  border-radius: 6px;
   background: transparent;
   color: var(--text);
   font-size: 0.9rem;
 }
-.version-row:hover,
-.version-row[aria-expanded="true"] {
+.version-item:nth-of-type(odd) > .version-row {
+  background: color-mix(in oklab, var(--surface) 80%, var(--surface-2));
+}
+.version-item > .version-row:hover,
+.version-item > .version-row[aria-expanded="true"] {
   background: var(--surface-2);
 }
 

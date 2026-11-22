@@ -71,7 +71,7 @@ export function VersionFeed({ items, showTarget, activeId, onSelect, renderDetai
         <section key={group.key} style={{ marginBottom: '1rem' }}>
             <h3 style={{ fontSize: '0.85rem', margin: '0 0 0.25rem', color: 'var(--text-muted)' }}>{group.title}</h3>
             {group.items.map(v => (
-                <div key={v.id}>
+                <div key={v.id} className="version-item">
                     <VersionRow
                         version={v}
                         showTarget={showTarget}
