@@ -27,12 +27,17 @@ def _user_dict(u: Optional[models.User]) -> Optional[dict]:
     return {"id": u.id, "name": full, "email": u.email}
 
 
+SUMMARY_TEXT_MAX = 80
+
+
 def _summary_label(v: models.EntityVersion) -> str:
     snap = v.snapshot or {}
     if v.entity_type == "parameter":
         return f"{v.entity_id} — {snap.get('name', '')}"
     if v.entity_type == "question":
-        text = (snap.get("text", "") or "")[:80]
+        text = snap.get("text", "") or ""
+        if len(text) > SUMMARY_TEXT_MAX:
+            text = text[:SUMMARY_TEXT_MAX].rstrip() + "…"
         return f"{v.entity_id} — {text}"
     if v.entity_type == "motivation":
         return f"{snap.get('code', v.entity_id)} — {snap.get('label', '')[:60]}"

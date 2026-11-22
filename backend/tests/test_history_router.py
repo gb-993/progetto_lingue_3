@@ -122,3 +122,19 @@ def test_detail_missing_version_is_404(seeded):
     with pytest.raises(HTTPException) as exc:
         get_version_detail(9999, db=seeded, current_user=None)
     assert exc.value.status_code == 404
+
+
+def test_question_summary_label_marks_truncated_text(db_session):
+    p = models.ParameterDef(id="FGM", position=1, name="p", is_active=True)
+    short = models.Question(id="FGM_01", parameter_id="FGM", text="Short text?")
+    long = models.Question(id="FGM_02", parameter_id="FGM", text="word " * 40)
+    db_session.add_all([p, short, long])
+    db_session.commit()
+    record_version(db_session, short, operation="create")
+    record_version(db_session, long, operation="create")
+    db_session.commit()
+
+    labels = {i["entity_id"]: i["summary_label"] for i in _list(db_session)["items"]}
+    assert labels["FGM_01"] == "FGM_01 — Short text?"
+    assert labels["FGM_02"].endswith("…")
+    assert len(labels["FGM_02"]) <= len("FGM_02 — ") + 81

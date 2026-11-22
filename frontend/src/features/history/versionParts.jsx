@@ -49,14 +49,13 @@ export function VersionRow({ version, showTarget = true, active = false, onClick
             <span style={{ minWidth: 0 }}>
                 <strong>{authorOf(version)}</strong>
                 {' '}{VERBS[version.operation] || version.operation}
-                {showTarget && (
+                {showTarget ? (
                     <>
+                        {fields && ` ${fields} in`}
                         {' '}{entityName} <strong>{target.id}</strong>
                         {target.label && <span className="muted"> — {target.label}</span>}
                     </>
-                )}
-                {!showTarget && (version.operation !== 'update' || !fields) && ` this ${entityName}`}
-                {fields && <span>{showTarget ? ': ' : ' '}{fields}</span>}
+                ) : ` ${fields || `this ${entityName}`}`}
                 {version.note && (
                     <span className="small muted" style={{ display: 'block', marginTop: '0.15rem', wordBreak: 'break-word' }}>
                         {version.note}

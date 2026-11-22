@@ -57,7 +57,7 @@ const dayTitle = (iso) => {
     yesterday.setDate(today.getDate() - 1);
     if (dayKey(iso) === dayKey(today.toISOString())) return 'Today';
     if (dayKey(iso) === dayKey(yesterday.toISOString())) return 'Yesterday';
-    return d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    return d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 };
 
 export function groupByDay(items) {
