@@ -3,7 +3,6 @@ import { sanitizeHtml, hasRealText } from '../utils/sanitizeHtml';
 
 export default function WhatsNewCarousel({ slides, onClose }) {
     const [index, setIndex] = useState(0);
-    const [zoomedUrl, setZoomedUrl] = useState(null);
     const primaryButtonRef = useRef(null);
     const count = slides.length;
     const isLast = index >= count - 1;
@@ -14,16 +13,12 @@ export default function WhatsNewCarousel({ slides, onClose }) {
 
     useEffect(() => {
         const onKeyDown = (event) => {
-            if (zoomedUrl) {
-                if (event.key === 'Escape') setZoomedUrl(null);
-                return;
-            }
             if (event.key === 'ArrowRight') setIndex(i => Math.min(count - 1, i + 1));
             if (event.key === 'ArrowLeft') setIndex(i => Math.max(0, i - 1));
         };
         window.addEventListener('keydown', onKeyDown);
         return () => window.removeEventListener('keydown', onKeyDown);
-    }, [count, zoomedUrl]);
+    }, [count]);
 
     const goNext = () => (isLast ? onClose() : setIndex(index + 1));
 
@@ -52,16 +47,9 @@ export default function WhatsNewCarousel({ slides, onClose }) {
                                 inert={k !== index}
                             >
                                 {slide.hasImage && (
-                                    <button
-                                        type="button"
-                                        className="wn-shot"
-                                        aria-label="Enlarge screenshot"
-                                        disabled={!slide.imageUrl}
-                                        onClick={() => setZoomedUrl(slide.imageUrl)}
-                                    >
+                                    <div className="wn-shot">
                                         {slide.imageUrl && <img src={slide.imageUrl} alt="" />}
-                                        <span className="wn-zoom-hint">Click to enlarge</span>
-                                    </button>
+                                    </div>
                                 )}
                                 {slide.title && <h2 className="wn-title">{slide.title}</h2>}
                                 {hasRealText(slide.html) && (
@@ -106,17 +94,6 @@ export default function WhatsNewCarousel({ slides, onClose }) {
                     </div>
                 </div>
             </div>
-
-            {zoomedUrl && (
-                <div
-                    className="wn-lightbox"
-                    role="presentation"
-                    onClick={(event) => { event.stopPropagation(); setZoomedUrl(null); }}
-                >
-                    <img src={zoomedUrl} alt="" />
-                    <span className="wn-lightbox-hint">Click anywhere or press Esc to close</span>
-                </div>
-            )}
         </div>
     );
 }
