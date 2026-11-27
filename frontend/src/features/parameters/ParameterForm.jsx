@@ -15,6 +15,7 @@ import ChangeNote from '../../components/ChangeNote';
 import { isStaleEditError, mergeDialogHeading, saveWithMerge, staleEditDialog } from '../../components/staleEditDialog';
 import { changedLabels } from '../../utils/changedFields';
 import { downloadBlob } from '../../utils/download';
+import EntityHistoryButton from '../history/EntityHistoryButton';
 
 const PARAMETER_DRAFT_FIELDS = [
     'name', 'short_description', 'long_description', 'admin_remarks',
@@ -811,6 +812,7 @@ export default function ParameterForm() {
                                 onMinorChange={setIsTestEdit}
                                 logsTitle="Latest changes"
                                 logs={changeLogs}
+                                historyLink={<EntityHistoryButton entityType="parameter" entityId={id} />}
                             />
                         )}
 

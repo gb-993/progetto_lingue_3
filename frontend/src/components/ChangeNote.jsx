@@ -3,7 +3,7 @@ const HIDDEN_PREFIXES = ['Test edit', 'Test new question', 'DEACTIVATED'];
 const headerStyle = { display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', minHeight: '1.6rem', marginBottom: '.2rem' };
 const bodyHeight = '6.5rem';
 
-export default function ChangeNote({ enabled, noteLabel, notePlaceholder, value, onChange, isMinor, onMinorChange, logsTitle, logs }) {
+export default function ChangeNote({ enabled, noteLabel, notePlaceholder, value, onChange, isMinor, onMinorChange, logsTitle, logs, historyLink }) {
     return (
         <div className="form-pair">
             <div>
@@ -35,12 +35,12 @@ export default function ChangeNote({ enabled, noteLabel, notePlaceholder, value,
                     }}
                 />
             </div>
-            {logs && <LatestChanges title={logsTitle} logs={logs} />}
+            {logs && <LatestChanges title={logsTitle} logs={logs} historyLink={historyLink} />}
         </div>
     );
 }
 
-function LatestChanges({ title, logs }) {
+function LatestChanges({ title, logs, historyLink }) {
     const visibleLogs = logs
         .filter(log => !HIDDEN_PREFIXES.some(prefix => log.change_note.startsWith(prefix)))
         .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
@@ -48,6 +48,7 @@ function LatestChanges({ title, logs }) {
         <div>
             <div style={headerStyle}>
                 <span className="form-label" style={{ margin: 0 }}>{title}</span>
+                {historyLink && <span style={{ marginLeft: 'auto', fontSize: '0.82rem' }}>{historyLink}</span>}
             </div>
             <div style={{
                 height: bodyHeight, overflowY: 'auto',

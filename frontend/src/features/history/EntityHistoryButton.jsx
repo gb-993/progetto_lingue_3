@@ -12,11 +12,11 @@ export default function EntityHistoryButton({ entityType, entityId }) {
         <>
             <button
                 type="button"
-                className="btn"
+                className="link-btn"
                 onClick={() => setOpen(true)}
                 title={`Who changed this ${entityName} and when`}
             >
-                History
+                View full history
             </button>
             <Drawer open={open} onClose={() => setOpen(false)} ariaLabel={`History of ${entityName} ${entityId}`}>
                 {open && <EntityHistory entityType={entityType} entityId={entityId} entityName={entityName} />}

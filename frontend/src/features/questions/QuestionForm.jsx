@@ -17,6 +17,7 @@ import { LinkedDataSummary } from './QuestionDataDialog';
 import { isStaleEditError, mergeDialogHeading, saveWithMerge, staleEditDialog } from '../../components/staleEditDialog';
 import { changedLabels } from '../../utils/changedFields';
 import { compareQuestions } from '../../utils/questionOrder';
+import EntityHistoryButton from '../history/EntityHistoryButton';
 
 // is_stop_question escluso di proposito
 const QUESTION_FIELD_LABELS = {
@@ -830,6 +831,7 @@ export default function QuestionForm({ mode = 'page' }) {
                         onMinorChange={setIsTestEdit}
                         logsTitle={`Latest changes (parameter ${formData.parameter_id})`}
                         logs={formData.parameter_id ? changeLogs : null}
+                        historyLink={isEditMode ? <EntityHistoryButton entityType="question" entityId={id} /> : null}
                     />
 
                     <div className="form-actions" style={{ marginTop: '2rem' }}>
