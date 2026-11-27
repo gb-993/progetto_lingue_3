@@ -8,24 +8,28 @@ import useJobPolling from '../../utils/useJobPolling';
 const PHASE_ORDER = [
     'queued',
     'wipe',
+    'taxonomy',
     'schema',
     'metadata',
     'glossary',
     'compilation',
     'extras',
     'recompute',
+    'state',
     'done',
 ];
 // compilation è la fase più lunga
 const PHASE_WEIGHTS = {
     queued: 0,
     wipe: 1,
+    taxonomy: 1,
     schema: 2,
     metadata: 1,
     glossary: 1,
     compilation: 80,
     extras: 4,
     recompute: 10,
+    state: 2,
     done: 0,
 };
 const TOTAL_WEIGHT = Object.values(PHASE_WEIGHTS).reduce((a, b) => a + b, 0);
@@ -302,7 +306,7 @@ export default function BackupRestore() {
                     <ul className="small" style={{ lineHeight: 1.7, marginBottom: 0 }}>
                         <li>With <code>wipe</code> enabled, <strong>all data tables are deleted</strong> before the restore (schema, languages, answers, examples, motivations, glossary, snapshots, change logs, taxonomy, site content, archived questions, parameter submissions).</li>
                         <li>Users are NOT affected.</li>
-                        <li>Without wipe, the restore is an <strong>upsert</strong>: it updates or adds the rows present in the bundle, but does not remove those not mentioned.</li>
+                        <li>Without wipe, the restore is an <strong>upsert</strong>: it updates or adds the rows present in the bundle and does not remove those not mentioned, except that for each language in the bundle the answers it contains replace the current ones.</li>
                     </ul>
                 </div>
             )}

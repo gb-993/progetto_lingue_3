@@ -1,5 +1,6 @@
 """Export Excel: workbook per lingua, lista lingue, schema, glossario e backup."""
 from __future__ import annotations
+from dataclasses import dataclass
 from typing import Iterable, List, Optional
 from datetime import datetime
 import io
@@ -14,7 +15,7 @@ from openpyxl.styles import Font, Alignment, PatternFill
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.table import Table, TableStyleInfo
 from sqlalchemy import func
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session, joinedload, selectinload
 
 import models
 from config import LEGAL_DOCUMENTS_DIR
@@ -213,32 +214,49 @@ def _pretty_qc_from_status(status: Optional[str]) -> str:
 
 # workbook di una lingua
 
+@dataclass
+class _LanguageWorkbookSchema:
+    params: List[models.ParameterDef]
+    questions_by_param: dict
+    motivations_by_id: dict
+
+
+def _load_language_workbook_schema(db: Session, include_inactive: bool) -> _LanguageWorkbookSchema:
+    params_query = db.query(models.ParameterDef)
+    questions_query = db.query(models.Question)
+    if not include_inactive:
+        params_query = params_query.filter(models.ParameterDef.is_active == True)
+        questions_query = questions_query.filter(models.Question.is_active == True)
+
+    questions_by_param: dict[str, list[models.Question]] = {}
+    for q in questions_query.order_by(
+        models.Question.parameter_id, models.Question.is_stop_question, models.Question.id,
+    ).all():
+        questions_by_param.setdefault(q.parameter_id, []).append(q)
+
+    return _LanguageWorkbookSchema(
+        params=params_query.order_by(models.ParameterDef.position, models.ParameterDef.id).all(),
+        questions_by_param=questions_by_param,
+        motivations_by_id={m.id: m for m in db.query(models.Motivation).all()},
+    )
+
+
 def build_language_workbook(
     db: Session,
     lang: models.Language,
     is_admin: bool = True,
+    include_inactive: bool = False,
+    schema: Optional[_LanguageWorkbookSchema] = None,
 ) -> Workbook:
     """Workbook di una lingua: 7 sheet per admin, solo Examples per gli altri."""
-    params = (
-        db.query(models.ParameterDef)
-        .filter(models.ParameterDef.is_active == True)
-        .order_by(models.ParameterDef.position, models.ParameterDef.id)
-        .all()
-    )
-
-    # solo question attive (lo sheet Questions le include tutte)
-    questions_by_param: dict[str, list[models.Question]] = {}
-    all_questions = (
-        db.query(models.Question)
-        .filter(models.Question.is_active == True)
-        .order_by(models.Question.parameter_id, models.Question.is_stop_question, models.Question.id)
-        .all()
-    )
-    for q in all_questions:
-        questions_by_param.setdefault(q.parameter_id, []).append(q)
+    schema = schema or _load_language_workbook_schema(db, include_inactive)
+    params = schema.params
+    questions_by_param = schema.questions_by_param
+    mot_by_id = schema.motivations_by_id
 
     answers = (
         db.query(models.Answer)
+        .options(selectinload(models.Answer.examples), selectinload(models.Answer.answer_motivations))
         .filter(models.Answer.language_id == lang.id)
         .all()
     )
@@ -251,8 +269,6 @@ def build_language_workbook(
                 list(a.examples),
                 key=lambda e: _example_sort_key(e),
             )
-
-    mot_by_id = {m.id: m for m in db.query(models.Motivation).all()}
 
     notes_by_pid = {
         s.parameter_id: (s.admin_note or "")
@@ -372,6 +388,7 @@ def build_language_workbook(
 
     lp_qs = (
         db.query(models.LanguageParameter)
+        .options(selectinload(models.LanguageParameter.eval))
         .filter(models.LanguageParameter.language_id == lang.id)
         .all()
     )
@@ -555,11 +572,17 @@ def build_language_list_workbook(
     ws.append(LANGUAGE_LIST_HEADERS)
     _bold_header_row(ws, len(LANGUAGE_LIST_HEADERS))
 
+    languages = list(languages)
+    assigned_user_ids = {L.assigned_user_id for L in languages if L.assigned_user_id}
+    users_by_id = {
+        u.id: u for u in db.query(models.User).filter(models.User.id.in_(assigned_user_ids)).all()
+    } if assigned_user_ids else {}
+
     for L in languages:
         assigned_name = ""
         assigned_email = ""
         if L.assigned_user_id:
-            user = db.query(models.User).filter(models.User.id == L.assigned_user_id).first()
+            user = users_by_id.get(L.assigned_user_id)
             if user:
                 full = f"{user.name or ''} {user.surname or ''}".strip()
                 assigned_name = full or (user.email or "")
@@ -608,7 +631,9 @@ def _append_schema_sheets(db: Session, wb: Workbook) -> None:
     ws_mot = wb.create_sheet("Motivations")
     ws_mot.append(MOTIVATIONS_HEADERS)
     _bold_header_row(ws_mot, len(MOTIVATIONS_HEADERS))
-    for m in db.query(models.Motivation).order_by(models.Motivation.code).all():
+    motivations = db.query(models.Motivation).order_by(models.Motivation.code).all()
+    motivation_codes = {m.id: m.code for m in motivations}
+    for m in motivations:
         ws_mot.append([
             m.id,
             m.code or "",
@@ -667,10 +692,9 @@ def _append_schema_sheets(db: Session, wb: Workbook) -> None:
         .order_by(models.QuestionAllowedMotivation.question_id)
         .all()
     ):
-        m = db.query(models.Motivation).filter(models.Motivation.id == qam.motivation_id).first()
         ws_qam.append([
             qam.question_id,
-            m.code if m else "",
+            motivation_codes.get(qam.motivation_id) or "",
         ])
     _style_table(ws_qam, "QuestionAllowedMotivations", len(QUESTION_ALLOWED_MOTIVATIONS_HEADERS), [16, 14])
 
@@ -791,6 +815,24 @@ CONSENTS_HEADERS = [
     "Accepted At", "IP Address", "User Agent", "Method",
     "Vexatious Clauses Approved", "Revoked At", "Revocation Reason",
 ]
+
+TOP_FAMILIES_HEADERS = ["Name", "Position"]
+FAMILIES_HEADERS = ["Name", "Position", "Top Family"]
+GROUPS_HEADERS = ["Name", "Position", "Family"]
+PARAMETER_LIST_HEADERS = ["Label"]
+PARAMETER_LIST_SHEETS = [
+    ("ParameterSchemas", models.ParamSchema),
+    ("ParameterTypes", models.ParamType),
+    ("ParameterLevels", models.ParamLevelOfComparison),
+]
+
+LANGUAGE_STATE_HEADERS = [
+    "Language ID", "Position", "Top Family", "Family", "Group",
+    "Completion Override", "Rejection Note", "Submitted At", "Reviewed At", "Updated At",
+]
+PARAMETER_STATE_HEADERS = ["Parameter ID", "Admin Remarks", "Needs Work"]
+MODIFIED_QUESTION_MARKS_HEADERS = ["Language ID", "Question ID", "Created At"]
+ANSWER_STATE_HEADERS = ["Language ID", "Question ID", "Status", "Updated At"]
 
 
 def _user_email_map(db: Session) -> dict:
@@ -1186,6 +1228,79 @@ def build_legal_documents_workbook(db: Session) -> Workbook:
     return wb
 
 
+def build_taxonomy_workbook(db: Session) -> Workbook:
+    wb = Workbook(write_only=True)
+    top_family_names = {t.id: t.name for t in db.query(models.TopFamily).all()}
+    family_names = {f.id: f.name for f in db.query(models.Family).all()}
+
+    with _StreamedTable(wb, "TopFamilies", "TopFamilies", TOP_FAMILIES_HEADERS, [30, 10]) as ws:
+        for t in db.query(models.TopFamily).order_by(models.TopFamily.position, models.TopFamily.name):
+            ws.append([t.name, t.position])
+
+    with _StreamedTable(wb, "Families", "Families", FAMILIES_HEADERS, [30, 10, 30]) as ws:
+        for f in db.query(models.Family).order_by(models.Family.position, models.Family.name):
+            ws.append([f.name, f.position, top_family_names.get(f.top_family_id, "")])
+
+    with _StreamedTable(wb, "Groups", "Groups", GROUPS_HEADERS, [30, 10, 30]) as ws:
+        for g in db.query(models.Group).order_by(models.Group.position, models.Group.name):
+            ws.append([g.name, g.position, family_names.get(g.family_id, "")])
+
+    for sheet_name, list_model in PARAMETER_LIST_SHEETS:
+        with _StreamedTable(wb, sheet_name, sheet_name, PARAMETER_LIST_HEADERS, [40]) as ws:
+            for item in db.query(list_model).order_by(list_model.label):
+                ws.append([item.label])
+
+    apply_excel_citation(wb)
+    return wb
+
+
+def build_state_workbook(db: Session) -> Workbook:
+    wb = Workbook(write_only=True)
+    top_family_names = {t.id: t.name for t in db.query(models.TopFamily).all()}
+    family_names = {f.id: f.name for f in db.query(models.Family).all()}
+    group_names = {g.id: g.name for g in db.query(models.Group).all()}
+
+    with _StreamedTable(wb, "LanguageState", "LanguageState", LANGUAGE_STATE_HEADERS,
+                        [14, 10, 24, 24, 24, 18, 30, 18, 18, 18]) as ws:
+        for lang in db.query(models.Language).order_by(models.Language.position, models.Language.id):
+            ws.append([
+                lang.id, lang.position,
+                top_family_names.get(lang.top_family_id, ""),
+                family_names.get(lang.family_id, ""),
+                group_names.get(lang.group_id, ""),
+                lang.completion_override or "",
+                lang.rejection_note or "",
+                _xlsx_sanitize(lang.submitted_at),
+                _xlsx_sanitize(lang.reviewed_at),
+                _xlsx_sanitize(lang.updated_at),
+            ])
+
+    with _StreamedTable(wb, "ParameterState", "ParameterState", PARAMETER_STATE_HEADERS, [14, 50, 40]) as ws:
+        for p in db.query(models.ParameterDef).order_by(models.ParameterDef.position, models.ParameterDef.id):
+            ws.append([p.id, p.admin_remarks or "", json.dumps(p.needs_work or [])])
+
+    with _StreamedTable(wb, "ModifiedQuestionMarks", "ModifiedQuestionMarks",
+                        MODIFIED_QUESTION_MARKS_HEADERS, [14, 18, 18]) as ws:
+        for mark in (
+            db.query(models.ModifiedQuestionMark)
+            .order_by(models.ModifiedQuestionMark.language_id, models.ModifiedQuestionMark.question_id)
+            .yield_per(_DB_BATCH_SIZE)
+        ):
+            ws.append([mark.language_id, mark.question_id, _xlsx_sanitize(mark.created_at)])
+
+    with _StreamedTable(wb, "AnswerState", "AnswerState", ANSWER_STATE_HEADERS, [14, 18, 20, 18]) as ws:
+        for language_id, question_id, status, updated_at in (
+            db.query(models.Answer.language_id, models.Answer.question_id,
+                     models.Answer.status, models.Answer.updated_at)
+            .order_by(models.Answer.language_id, models.Answer.question_id)
+            .yield_per(_DB_BATCH_SIZE)
+        ):
+            ws.append([language_id, question_id, status or "", _xlsx_sanitize(updated_at)])
+
+    apply_excel_citation(wb)
+    return wb
+
+
 def _write_entity_versions_jsonl(db: Session, out) -> None:
     """History in JSON Lines: gli snapshot superano il limite di Excel."""
     user_email = _user_email_map(db)
@@ -1215,6 +1330,10 @@ def _wb_to_bytes(wb: Workbook) -> bytes:
     return buf.getvalue()
 
 
+def _write_workbook_entry(zf: zipfile.ZipFile, entry_name: str, wb: Workbook) -> None:
+    zf.writestr(entry_name, _wb_to_bytes(wb), compress_type=zipfile.ZIP_STORED)
+
+
 def _report_progress(callback, *args) -> None:
     if callback is None:
         return
@@ -1230,20 +1349,19 @@ def _write_base_bundle(
     db: Session,
     languages: list,
     on_language=None,
+    include_inactive: bool = False,
 ) -> None:
     """Scrive nello zip i file del bundle base."""
-    zf.writestr("schema.xlsx", _wb_to_bytes(build_schema_workbook(db)))
-    zf.writestr(
-        "languages_metadata.xlsx",
-        _wb_to_bytes(build_language_list_workbook(db, languages)),
-    )
-    zf.writestr("glossary.xlsx", _wb_to_bytes(build_glossary_workbook(db)))
+    _write_workbook_entry(zf, "schema.xlsx", build_schema_workbook(db))
+    _write_workbook_entry(zf, "languages_metadata.xlsx", build_language_list_workbook(db, languages))
+    _write_workbook_entry(zf, "glossary.xlsx", build_glossary_workbook(db))
 
+    schema = _load_language_workbook_schema(db, include_inactive)
     total = len(languages)
     for idx, lang in enumerate(languages, start=1):
         _report_progress(on_language, idx, total, lang)
-        wb = build_language_workbook(db, lang, is_admin=True)
-        zf.writestr(f"languages/{lang.id}.xlsx", _wb_to_bytes(wb))
+        wb = build_language_workbook(db, lang, is_admin=True, schema=schema)
+        _write_workbook_entry(zf, f"languages/{lang.id}.xlsx", wb)
 
 
 def build_backup_zip_bytes(
@@ -1272,6 +1390,8 @@ _FULL_BACKUP_EXTRA_WORKBOOKS = [
     ("extras/parameter_change_logs.xlsx", build_parameter_change_logs_workbook),
     ("extras/parameter_flags.xlsx", build_parameter_flags_workbook),
     ("extras/legal_documents.xlsx", build_legal_documents_workbook),
+    ("extras/taxonomy.xlsx", build_taxonomy_workbook),
+    ("extras/state.xlsx", build_state_workbook),
 ]
 ENTITY_VERSIONS_ENTRY = "extras/entity_versions.jsonl"
 FULL_BACKUP_EXTRA_STEPS = len(_FULL_BACKUP_EXTRA_WORKBOOKS) + 1
@@ -1288,10 +1408,10 @@ def write_full_backup_zip(
     """Bundle full: base + extras/ (vedi DEV-NOTES.md)."""
     languages = list(languages)
     with zipfile.ZipFile(destination, "w", compression=zipfile.ZIP_DEFLATED) as zf:
-        _write_base_bundle(zf, db, languages, on_language=on_language)
+        _write_base_bundle(zf, db, languages, on_language=on_language, include_inactive=True)
         for idx, (entry_name, build_workbook) in enumerate(_FULL_BACKUP_EXTRA_WORKBOOKS, start=1):
             _report_progress(on_extra, idx, FULL_BACKUP_EXTRA_STEPS, entry_name)
-            zf.writestr(entry_name, _wb_to_bytes(build_workbook(db)))
+            _write_workbook_entry(zf, entry_name, build_workbook(db))
         # solo il nome del file, per sicurezza
         for doc in db.query(models.LegalDocument).all():
             fname = os.path.basename(doc.file_path or "")

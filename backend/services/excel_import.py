@@ -161,6 +161,7 @@ def import_excel(
     current_user_id: int,
     *,
     create_missing: bool = False,
+    examples_from_sheet: bool = False,
 ) -> ImportReport:
     """Legge il file, processa gli sheet in ordine e ritorna il report."""
     try:
@@ -212,8 +213,9 @@ def import_excel(
     _run("Languages", lambda ws: _import_languages_metadata(db, ws, report))
     _run("Glossary", lambda ws: _import_glossary(db, ws, report))
 
+    examples_ws = wb["Examples"] if examples_from_sheet and "Examples" in wb.sheetnames else None
     _run(COMPILATION_SHEET, lambda ws: _import_compilation(
-        db, ws, report, failed_question_ids))
+        db, ws, report, failed_question_ids, examples_ws))
 
     return report
 
@@ -822,8 +824,70 @@ def _split_lines(v: Any) -> List[str]:
     return [line.strip() for line in s.replace("\r\n", "\n").replace("\r", "\n").split("\n")]
 
 
+TEST_MARKS = ("TEST", "YES", "Y", "TRUE", "1", "X")
+
+
+def _text_or_none(v: Any) -> Optional[str]:
+    if v is None:
+        return None
+    text = str(v)
+    return text if text != "" else None
+
+
+def _examples_from_columns(row: Tuple, hmap: Dict[str, int]) -> List[Dict[str, Any]]:
+    texts = _split_lines(_get(row, hmap, "Language_Examples"))
+    transliterations = _split_lines(_get(row, hmap, "Language_Example_Transliteration"))
+    glosses = _split_lines(_get(row, hmap, "Language_Example_Gloss"))
+    translations = _split_lines(_get(row, hmap, "Language_Example_Translation"))
+    references = _split_lines(_get(row, hmap, "Language_References"))
+    # colonna opzionale (manca nei file vecchi)
+    test_marks = _split_lines(_get(row, hmap, "Language_Example_Is_Test"))
+
+    def line_at(lines: List[str], index: int) -> str:
+        return lines[index] if index < len(lines) else ""
+
+    examples = []
+    for index, text in enumerate(texts):
+        if not text and not (
+            line_at(transliterations, index) or line_at(glosses, index)
+            or line_at(translations, index) or line_at(references, index)
+        ):
+            continue
+        examples.append({
+            "number": str(index + 1),
+            "textarea": text or None,
+            "transliteration": line_at(transliterations, index) or None,
+            "gloss": line_at(glosses, index) or None,
+            "translation": line_at(translations, index) or None,
+            "reference": line_at(references, index) or None,
+            "is_test": line_at(test_marks, index).strip().upper() in TEST_MARKS,
+        })
+    return examples
+
+
+def _examples_from_sheet(ws: Worksheet, resolve_question_id) -> Dict[str, List[Dict[str, Any]]]:
+    hmap = _build_header_map(ws)
+    examples_by_question: Dict[str, List[Dict[str, Any]]] = {}
+    for row in ws.iter_rows(min_row=2, values_only=True):
+        question_id = resolve_question_id(_str(_get(row, hmap, "Question ID")))
+        if question_id is None:
+            continue
+        number = _get(row, hmap, "Example #")
+        examples_by_question.setdefault(question_id, []).append({
+            "number": "" if number is None else str(number),
+            "textarea": _text_or_none(_get(row, hmap, "Example text")),
+            "transliteration": _text_or_none(_get(row, hmap, "Transliteration")),
+            "gloss": _text_or_none(_get(row, hmap, "Gloss")),
+            "translation": _text_or_none(_get(row, hmap, "English translation")),
+            "reference": _text_or_none(_get(row, hmap, "Reference")),
+            "is_test": _str(_get(row, hmap, "Is Test")).upper() in TEST_MARKS,
+        })
+    return examples_by_question
+
+
 def _import_compilation(db: Session, ws: Worksheet, report: ImportReport,
-                        failed_question_ids: Set[str]) -> None:
+                        failed_question_ids: Set[str],
+                        examples_ws: Optional[Worksheet] = None) -> None:
     summary = SheetSummary()
     report.sheets_processed.append(COMPILATION_SHEET)
     report.by_sheet[COMPILATION_SHEET] = summary
@@ -872,12 +936,52 @@ def _import_compilation(db: Session, ws: Worksheet, report: ImportReport,
     report.target_language_id = lang.id
     report.target_language_name = lang.name_full
 
+    # question e motivation, confronto case-insensitive
+    q_id_by_upper: Dict[str, Optional[str]] = {q.id.upper(): q.id for q in db.query(models.Question.id).all()}
+    param_id_by_upper: Dict[str, Optional[str]] = {p.id.upper(): p.id for p in db.query(models.ParameterDef.id).all()}
+    mot_by_code = {m.code.upper(): m for m in db.query(models.Motivation).all()}
+
+    def resolve_question_id(raw_id: str) -> Optional[str]:
+        if not raw_id:
+            return None
+        key = raw_id.upper()
+        if key not in q_id_by_upper:
+            resolved = resolve_question(db, raw_id)
+            q_id_by_upper[key] = resolved.question.id if resolved.question is not None else None
+        return q_id_by_upper[key]
+
+    def resolve_parameter_id(raw_id: str) -> Optional[str]:
+        if not raw_id:
+            return None
+        key = raw_id.upper()
+        if key not in param_id_by_upper:
+            resolved = resolve_parameter(db, raw_id)
+            param_id_by_upper[key] = resolved.parameter.id if resolved.parameter is not None else None
+        return param_id_by_upper[key]
+
+    question_ids_in_file: Set[str] = set()
+    parameter_ids_in_file: Set[str] = set()
+    for _, row in rows:
+        raw_qid = _str(_get(row, hmap, "Question_ID"))
+        if raw_qid and raw_qid.upper() not in failed_question_ids:
+            canonical_qid = resolve_question_id(raw_qid)
+            if canonical_qid is not None:
+                question_ids_in_file.add(canonical_qid)
+        canonical_pid = resolve_parameter_id(_str(_get(row, hmap, "Parameter_Label")))
+        if canonical_pid is not None:
+            parameter_ids_in_file.add(canonical_pid)
+
+    examples_by_question = (
+        _examples_from_sheet(examples_ws, resolve_question_id) if examples_ws is not None else None
+    )
+
     # cancellazione una per una: il bulk delete salta il cascade (vedi DEV-NOTES.md)
     old_answer_ids = [
         a_id for (a_id,) in db.query(models.Answer.id).filter(
-            models.Answer.language_id == lang.id
+            models.Answer.language_id == lang.id,
+            models.Answer.question_id.in_(question_ids_in_file),
         ).all()
-    ]
+    ] if question_ids_in_file else []
     if old_answer_ids:
         db.query(models.Example).filter(
             models.Example.answer_id.in_(old_answer_ids)
@@ -889,20 +993,23 @@ def _import_compilation(db: Session, ws: Worksheet, report: ImportReport,
             models.Answer.id.in_(old_answer_ids)
         ).delete(synchronize_session=False)
     # azzera solo le note, per non perdere needs_review
-    db.query(models.LanguageParameterStatus).filter(
-        models.LanguageParameterStatus.language_id == lang.id
-    ).update({"admin_note": None}, synchronize_session=False)
+    if parameter_ids_in_file:
+        db.query(models.LanguageParameterStatus).filter(
+            models.LanguageParameterStatus.language_id == lang.id,
+            models.LanguageParameterStatus.parameter_id.in_(parameter_ids_in_file),
+        ).update({"admin_note": None}, synchronize_session=False)
     db.flush()
-
-    # question e motivation, confronto case-insensitive
-    q_id_by_upper = {q.id.upper(): q.id for q in db.query(models.Question.id).all()}
-    mot_by_code = {m.code.upper(): m for m in db.query(models.Motivation).all()}
-    param_id_by_upper = {p.id.upper(): p.id for p in db.query(models.ParameterDef.id).all()}
 
     admin_notes_by_pid: dict[str, str] = {}
 
     for ridx, row in rows:
         summary.rows_total += 1
+
+        # la admin note è del parametro: si applica una volta sola
+        note_cell = _str(_get(row, hmap, "Admin_Note"))
+        canonical_pid = resolve_parameter_id(_str(_get(row, hmap, "Parameter_Label")))
+        if note_cell and canonical_pid is not None:
+            admin_notes_by_pid[canonical_pid] = note_cell
 
         qid = _str(_get(row, hmap, "Question_ID"))
         if not qid:
@@ -913,21 +1020,14 @@ def _import_compilation(db: Session, ws: Worksheet, report: ImportReport,
             ))
             continue
 
-        qid_key = qid.upper()
-        if qid_key in failed_question_ids:
+        if qid.upper() in failed_question_ids:
             summary.errors += 1
             report.errors.append(ImportError(
                 sheet=COMPILATION_SHEET, row=ridx, column="Question_ID", value=qid,
                 reason=f"Question '{qid}' failed during import (upstream error)"
             ))
             continue
-        canonical_qid = q_id_by_upper.get(qid_key)
-        if canonical_qid is None:
-            # question rinominata: cerca negli alias
-            resolved = resolve_question(db, qid)
-            if resolved.question is not None:
-                canonical_qid = resolved.question.id
-                q_id_by_upper[qid_key] = canonical_qid
+        canonical_qid = resolve_question_id(qid)
         if canonical_qid is None:
             summary.errors += 1
             report.errors.append(ImportError(
@@ -948,9 +1048,7 @@ def _import_compilation(db: Session, ws: Worksheet, report: ImportReport,
             # missing = dato non disponibile, esempi non obbligatori
             response = "missing"
         elif raw_ans == "":
-            # risposta vuota: non è un errore
-            summary.skipped += 1
-            continue
+            response = None
         else:
             summary.errors += 1
             report.errors.append(ImportError(
@@ -964,13 +1062,15 @@ def _import_compilation(db: Session, ws: Worksheet, report: ImportReport,
             _get(row, hmap, "Language_Internal_Variation")
         ).upper() in ("YES", "Y", "TRUE", "1", "X")
 
-        ex_texts = _split_lines(_get(row, hmap, "Language_Examples"))
-        translit_lines = _split_lines(_get(row, hmap, "Language_Example_Transliteration"))
-        gloss_lines = _split_lines(_get(row, hmap, "Language_Example_Gloss"))
-        transl_lines = _split_lines(_get(row, hmap, "Language_Example_Translation"))
-        ref_lines = _split_lines(_get(row, hmap, "Language_References"))
-        # colonna opzionale (manca nei file vecchi)
-        is_test_lines = _split_lines(_get(row, hmap, "Language_Example_Is_Test"))
+        if examples_by_question is not None:
+            examples = examples_by_question.get(qid, [])
+        else:
+            examples = _examples_from_columns(row, hmap)
+
+        if response is None and not comments and not examples:
+            # risposta vuota: non è un errore
+            summary.skipped += 1
+            continue
 
         # codice sconosciuto: saltato, il resto entra comunque
         mot_codes_raw = _str(_get(row, hmap, "Motivations"))
@@ -989,14 +1089,7 @@ def _import_compilation(db: Session, ws: Worksheet, report: ImportReport,
                     continue
                 mot_codes_to_apply.append(m.id)
 
-        # la admin note è del parametro: si applica una volta sola
-        note_cell = _str(_get(row, hmap, "Admin_Note"))
-        param_label = _str(_get(row, hmap, "Parameter_Label"))
-        canonical_pid = param_id_by_upper.get(param_label.upper()) if param_label else None
-        if note_cell and canonical_pid is not None:
-            admin_notes_by_pid[canonical_pid] = note_cell
-
-        def apply(mot_ids=mot_codes_to_apply):
+        def apply(mot_ids=mot_codes_to_apply, examples=examples):
             answer = models.Answer(
                 language_id=lang.id, question_id=qid,
                 response_text=response, comments=comments or None,
@@ -1006,26 +1099,8 @@ def _import_compilation(db: Session, ws: Worksheet, report: ImportReport,
             db.add(answer)
             db.flush()  # per ottenere answer.id
 
-            for i, txt in enumerate(ex_texts):
-                if not txt and not (
-                    (translit_lines[i] if i < len(translit_lines) else "") or
-                    (gloss_lines[i] if i < len(gloss_lines) else "") or
-                    (transl_lines[i] if i < len(transl_lines) else "") or
-                    (ref_lines[i] if i < len(ref_lines) else "")
-                ):
-                    continue
-                ex = models.Example(
-                    answer_id=answer.id,
-                    number=str(i + 1),
-                    textarea=txt or None,
-                    transliteration=(translit_lines[i] if i < len(translit_lines) else None) or None,
-                    gloss=(gloss_lines[i] if i < len(gloss_lines) else None) or None,
-                    translation=(transl_lines[i] if i < len(transl_lines) else None) or None,
-                    reference=(ref_lines[i] if i < len(ref_lines) else None) or None,
-                    is_test=(is_test_lines[i] if i < len(is_test_lines) else "").strip().upper()
-                            in ("TEST", "YES", "Y", "TRUE", "1", "X"),
-                )
-                db.add(ex)
+            for example in examples:
+                db.add(models.Example(answer_id=answer.id, **example))
 
             # evita codici ripetuti nella cella
             for mid in set(mot_ids):

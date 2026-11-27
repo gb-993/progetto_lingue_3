@@ -362,7 +362,7 @@ class Answer(Base):
 class Example(Base):
     __tablename__ = "examples"
     id = Column(Integer, primary_key=True)
-    answer_id = Column(Integer, ForeignKey("answers.id", ondelete="CASCADE"), nullable=False)
+    answer_id = Column(Integer, ForeignKey("answers.id", ondelete="CASCADE"), nullable=False, index=True)
     number = Column(String(10), default="")
     textarea = Column(Text, nullable=True)
     transliteration = Column(Text, nullable=True)
@@ -390,7 +390,7 @@ class QuestionAllowedMotivation(Base):
 class AnswerMotivation(Base):
     __tablename__ = "answer_motivations"
     id = Column(Integer, primary_key=True, index=True)
-    answer_id = Column(Integer, ForeignKey("answers.id", ondelete="CASCADE"), nullable=False)
+    answer_id = Column(Integer, ForeignKey("answers.id", ondelete="CASCADE"), nullable=False, index=True)
     motivation_id = Column(Integer, ForeignKey("motivations.id", ondelete="CASCADE"), nullable=False)
     answer = relationship("Answer", back_populates="answer_motivations")
     motivation = relationship("Motivation")

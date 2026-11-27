@@ -17,6 +17,11 @@ def clean_text(value: str) -> str:
 
 def install() -> None:
     """Fa pulire a openpyxl ogni testo prima di scriverlo, invece di interrompere l'export."""
+    _install_text_cleaning()
+    _install_text_never_formula()
+
+
+def _install_text_cleaning() -> None:
     original = getattr(Cell, "check_string", None)
     if original is None:
         logger.warning("openpyxl senza Cell.check_string: pulizia dei testi Excel disattivata.")
@@ -31,3 +36,20 @@ def install() -> None:
 
     check_string._pcm_cleaning = True
     Cell.check_string = check_string
+
+
+def _install_text_never_formula() -> None:
+    original = getattr(Cell, "_bind_value", None)
+    if original is None:
+        logger.warning("openpyxl senza Cell._bind_value: i testi che iniziano con '=' diventano formule.")
+        return
+    if getattr(original, "_pcm_text_only", False):
+        return
+
+    def bind_value(self, value):
+        original(self, value)
+        if self.data_type == "f" and isinstance(value, str):
+            self.data_type = "s"
+
+    bind_value._pcm_text_only = True
+    Cell._bind_value = bind_value

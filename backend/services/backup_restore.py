@@ -8,16 +8,20 @@ import os
 import zipfile
 
 from openpyxl import load_workbook
+from sqlalchemy import DateTime, bindparam, func, update
 from sqlalchemy.orm import Session
+from sqlalchemy.orm.attributes import flag_modified
 
 import models
 from config import LEGAL_DOCUMENTS_DIR
 from services.language_alias import resolve_language
 from services.parameter_alias import resolve_parameter
 from services.question_alias import resolve_question
-from services.excel_import import import_excel, ImportReport
+from services.excel_export import PARAMETER_LIST_SHEETS
+from services.excel_import import import_excel, ImportReport, TEST_MARKS
 from services.migration_progress import ProgressReporter, NULL_PROGRESS
 from services.recompute import recompute_language
+from services.versioning import record_version
 from services.whats_new_slides import delete_images_not_in_current_message
 
 
@@ -73,6 +77,7 @@ _WIPE_TABLES_FK_SAFE = [
     "archived_answers",
     "archived_question_motivations",
     "archived_questions",
+    "modified_question_marks",
     "parameter_submission_allowed_motivations",
     "parameter_submission_questions",
     "parameter_submissions",
@@ -108,6 +113,8 @@ METADATA_FILE = "languages_metadata.xlsx"
 GLOSSARY_FILE = "glossary.xlsx"
 LANG_DIR = "languages/"
 EXTRAS_DIR = "extras/"
+TAXONOMY_FILE = EXTRAS_DIR + "taxonomy.xlsx"
+STATE_FILE = EXTRAS_DIR + "state.xlsx"
 
 
 def restore_backup_bundle(
@@ -136,6 +143,12 @@ def restore_backup_bundle(
         except Exception as exception:
             report.errors.append({"_file": "(wipe)", "reason": f"Wipe failed: {exception}"})
             return report
+
+    if TAXONOMY_FILE in namelist:
+        progress.phase("taxonomy", "Restoring taxonomy…", total=1)
+        _restore_extras_file(db, zip_file, TAXONOMY_FILE, _restore_taxonomy, report,
+                             wipe=wipe, current_user_id=current_user_id)
+        progress.tick(1)
 
     if SCHEMA_FILE in namelist:
         progress.phase("schema", "Importing schema…", total=1)
@@ -175,7 +188,10 @@ def restore_backup_bundle(
         progress.tick(current=index, label=f"Restoring {lang_id} ({index}/{language_count})")
         try:
             with zip_file.open(name) as file_handle:
-                import_report = import_excel(db, file_handle.read(), current_user_id, create_missing=True)
+                import_report = import_excel(
+                    db, file_handle.read(), current_user_id,
+                    create_missing=True, examples_from_sheet=True,
+                )
         except Exception as exception:
             report.errors.append({"_file": name, "reason": f"Cannot read entry: {exception}"})
             report.languages_failed.append(lang_id)
@@ -189,23 +205,19 @@ def restore_backup_bundle(
     extras_files = [
         entry_name for entry_name in namelist
         if entry_name.startswith(EXTRAS_DIR) and (entry_name.endswith(".xlsx") or entry_name.endswith(".jsonl"))
+        and entry_name not in (TAXONOMY_FILE, STATE_FILE)
     ]
     if extras_files:
         progress.phase("extras", f"Restoring {len(extras_files)} extra file(s)…", total=len(extras_files))
         for index, name in enumerate(extras_files, start=1):
             base_name = os.path.basename(name)
             progress.tick(current=index, label=f"Restoring {base_name} ({index}/{len(extras_files)})")
-            try:
-                with zip_file.open(name) as file_handle:
-                    data = file_handle.read()
-                handler = _EXTRAS_HANDLERS.get(base_name)
-                if handler is None:
-                    report.files_skipped.append(name)
-                    continue
-                handler(db, data, name, report, wipe=wipe, current_user_id=current_user_id)
-            except Exception as exception:
-                report.errors.append({"_file": name, "reason": f"Cannot restore extras: {exception}"})
-                db.rollback()
+            handler = _EXTRAS_HANDLERS.get(base_name)
+            if handler is None:
+                report.files_skipped.append(name)
+                continue
+            _restore_extras_file(db, zip_file, name, handler, report,
+                                 wipe=wipe, current_user_id=current_user_id)
 
     # PDF legali: mai sovrascritti se già presenti
     pdf_entries = [
@@ -265,7 +277,23 @@ def restore_backup_bundle(
                 db.rollback()
                 report.errors.append({"_file": f"recompute/{lang_id}", "reason": f"Recompute failed: {exception}"})
 
+    if STATE_FILE in namelist:
+        progress.phase("state", "Restoring languages, parameters and answers state…", total=1)
+        _restore_extras_file(db, zip_file, STATE_FILE, _restore_state, report,
+                             wipe=wipe, current_user_id=current_user_id)
+        progress.tick(1)
+
     return report
+
+
+def _restore_extras_file(db, zip_file, name, handler, report, *, wipe, current_user_id) -> None:
+    try:
+        with zip_file.open(name) as file_handle:
+            data = file_handle.read()
+        handler(db, data, name, report, wipe=wipe, current_user_id=current_user_id)
+    except Exception as exception:
+        report.errors.append({"_file": name, "reason": f"Cannot restore extras: {exception}"})
+        db.rollback()
 
 
 def _read_sheet_rows(data: bytes, sheet_name: str):
@@ -408,7 +436,7 @@ def _restore_submissions(
                 gloss=row.get("Gloss"),
                 translation=row.get("Translation"),
                 reference=row.get("Reference"),
-                is_test=str(row.get("Is Test") or "").strip().upper() in ("TEST", "YES", "Y", "TRUE", "1", "X"),
+                is_test=str(row.get("Is Test") or "").strip().upper() in TEST_MARKS,
             ))
             examples_count += 1
 
@@ -1095,6 +1123,234 @@ def _restore_entity_versions(
     report.by_file[name] = {
         "inserted": inserted, "already_present": already_present, "bad_lines": bad_lines,
     }
+
+
+def _cell_text(value) -> str:
+    return (str(value) if value is not None else "").strip()
+
+
+def _restore_taxonomy(
+    db: Session, data: bytes, name: str, report: "BackupRestoreReport",
+    *, wipe: bool, current_user_id: int,
+) -> None:
+    levels = [
+        ("TopFamilies", models.TopFamily, None, None, None),
+        ("Families", models.Family, "Top Family", "top_family_id", models.TopFamily),
+        ("Groups", models.Group, "Family", "family_id", models.Family),
+    ]
+    summary: Dict[str, Any] = {}
+    any_sheet = False
+    for sheet, level_model, parent_header, parent_attr, parent_model in levels:
+        _, rows = _read_sheet_rows(data, sheet)
+        if rows is None:
+            continue
+        any_sheet = True
+        parent_ids = {entity.name: entity.id for entity in db.query(parent_model).all()} if parent_model else {}
+        inserted = updated = 0
+        for row in rows:
+            entity_name = _cell_text(row.get("Name"))
+            if not entity_name:
+                continue
+            fields = {"position": int(row.get("Position") or 0)}
+            if parent_attr:
+                fields[parent_attr] = parent_ids.get(_cell_text(row.get(parent_header)))
+            existing = db.query(level_model).filter(level_model.name == entity_name).first()
+            if existing:
+                for field_name, field_value in fields.items():
+                    setattr(existing, field_name, field_value)
+                updated += 1
+            else:
+                db.add(level_model(name=entity_name, **fields))
+                inserted += 1
+        db.flush()
+        summary[sheet] = {"inserted": inserted, "updated": updated}
+
+    for sheet, list_model in PARAMETER_LIST_SHEETS:
+        _, rows = _read_sheet_rows(data, sheet)
+        if rows is None:
+            continue
+        any_sheet = True
+        labels = {item.label for item in db.query(list_model).all()}
+        inserted = 0
+        for row in rows:
+            label = _cell_text(row.get("Label"))
+            if label and label not in labels:
+                db.add(list_model(label=label))
+                labels.add(label)
+                inserted += 1
+        summary[sheet] = {"inserted": inserted}
+
+    if not any_sheet:
+        report.files_skipped.append(name)
+        return
+    db.commit()
+    report.files_processed.append(name)
+    report.by_file[name] = summary
+
+
+_ANSWER_STATE_BATCH_SIZE = 1000
+
+
+def _restore_state(
+    db: Session, data: bytes, name: str, report: "BackupRestoreReport",
+    *, wipe: bool, current_user_id: int,
+) -> None:
+    summary: Dict[str, Any] = {}
+    any_sheet = False
+
+    _, rows = _read_sheet_rows(data, "LanguageState")
+    if rows is not None:
+        any_sheet = True
+        ids_by_name = {
+            level_model: {entity.name: entity.id for entity in db.query(level_model).all()}
+            for level_model in (models.TopFamily, models.Family, models.Group)
+        }
+        completion_overrides = set(models.Language.__table__.c.completion_override.type.enums)
+        updated = skipped = 0
+        for row in rows:
+            language_id = _cell_text(row.get("Language ID"))
+            language = resolve_language(db, language_id).language
+            if language is None:
+                report.errors.append({"_file": name, "reason": f"LanguageState: language '{language_id}' not found."})
+                skipped += 1
+                continue
+            if row.get("Position") not in (None, ""):
+                language.position = int(row["Position"])
+            for header, level_model, fk_attr in (
+                ("Top Family", models.TopFamily, "top_family_id"),
+                ("Family", models.Family, "family_id"),
+                ("Group", models.Group, "group_id"),
+            ):
+                level_name = _cell_text(row.get(header))
+                if not level_name:
+                    setattr(language, fk_attr, None)
+                elif level_name in ids_by_name[level_model]:
+                    setattr(language, fk_attr, ids_by_name[level_model][level_name])
+            override = _cell_text(row.get("Completion Override"))
+            language.completion_override = override if override in completion_overrides else None
+            language.rejection_note = row.get("Rejection Note") or None
+            language.submitted_at = row.get("Submitted At") or None
+            language.reviewed_at = row.get("Reviewed At") or None
+            if row.get("Updated At"):
+                language.updated_at = row.get("Updated At")
+                flag_modified(language, "updated_at")
+            updated += 1
+        db.flush()
+        summary["LanguageState"] = {"updated": updated, "skipped_rows": skipped}
+
+    _, rows = _read_sheet_rows(data, "ParameterState")
+    if rows is not None:
+        any_sheet = True
+        updated = skipped = 0
+        for row in rows:
+            parameter_id = _cell_text(row.get("Parameter ID"))
+            parameter = resolve_parameter(db, parameter_id).parameter
+            if parameter is None:
+                report.errors.append({"_file": name, "reason": f"ParameterState: parameter '{parameter_id}' not found."})
+                skipped += 1
+                continue
+            try:
+                needs_work = json.loads(row.get("Needs Work") or "[]")
+            except (ValueError, TypeError):
+                needs_work = []
+            if not isinstance(needs_work, list):
+                needs_work = []
+            admin_remarks = row.get("Admin Remarks") or ""
+            if (parameter.admin_remarks or "") == admin_remarks and (parameter.needs_work or []) == needs_work:
+                continue
+            parameter.admin_remarks = admin_remarks
+            parameter.needs_work = needs_work
+            record_version(db, parameter, operation="update", source="backup_restore",
+                           user_id=current_user_id, note="Backup restore")
+            updated += 1
+        db.flush()
+        summary["ParameterState"] = {"updated": updated, "skipped_rows": skipped}
+
+    _, rows = _read_sheet_rows(data, "ModifiedQuestionMarks")
+    if rows is not None:
+        any_sheet = True
+        existing_marks = {
+            (language_id, question_id)
+            for language_id, question_id in db.query(
+                models.ModifiedQuestionMark.language_id, models.ModifiedQuestionMark.question_id,
+            ).all()
+        }
+        inserted = already_present = skipped = 0
+        for row in rows:
+            language = resolve_language(db, _cell_text(row.get("Language ID"))).language
+            question = resolve_question(db, _cell_text(row.get("Question ID"))).question
+            if language is None or question is None:
+                skipped += 1
+                continue
+            if (language.id, question.id) in existing_marks:
+                already_present += 1
+                continue
+            mark_fields = {"language_id": language.id, "question_id": question.id}
+            if row.get("Created At"):
+                mark_fields["created_at"] = row.get("Created At")
+            db.add(models.ModifiedQuestionMark(**mark_fields))
+            existing_marks.add((language.id, question.id))
+            inserted += 1
+        db.flush()
+        summary["ModifiedQuestionMarks"] = {
+            "inserted": inserted, "already_present": already_present, "skipped_rows": skipped,
+        }
+
+    _, rows = _read_sheet_rows(data, "AnswerState")
+    if rows is not None:
+        any_sheet = True
+        answers_table = models.Answer.__table__
+        statuses = set(answers_table.c.status.type.enums)
+        statement = (
+            update(answers_table)
+            .where(
+                answers_table.c.language_id == bindparam("target_language"),
+                answers_table.c.question_id == bindparam("target_question"),
+            )
+            .values(
+                status=bindparam("new_status"),
+                updated_at=func.coalesce(bindparam("new_updated_at", type_=DateTime), answers_table.c.updated_at),
+            )
+        )
+        language_ids: Dict[str, Optional[str]] = {}
+        question_ids: Dict[str, Optional[str]] = {}
+        batch: List[Dict[str, Any]] = []
+        applied = skipped = 0
+        for row in rows:
+            raw_language = _cell_text(row.get("Language ID"))
+            raw_question = _cell_text(row.get("Question ID"))
+            if raw_language not in language_ids:
+                language = resolve_language(db, raw_language).language
+                language_ids[raw_language] = language.id if language else None
+            if raw_question not in question_ids:
+                question = resolve_question(db, raw_question).question
+                question_ids[raw_question] = question.id if question else None
+            if language_ids[raw_language] is None or question_ids[raw_question] is None:
+                skipped += 1
+                continue
+            status = _cell_text(row.get("Status"))
+            batch.append({
+                "target_language": language_ids[raw_language],
+                "target_question": question_ids[raw_question],
+                "new_status": status if status in statuses else "pending",
+                "new_updated_at": row.get("Updated At") or None,
+            })
+            if len(batch) >= _ANSWER_STATE_BATCH_SIZE:
+                db.execute(statement, batch)
+                applied += len(batch)
+                batch = []
+        if batch:
+            db.execute(statement, batch)
+            applied += len(batch)
+        summary["AnswerState"] = {"applied": applied, "skipped_rows": skipped}
+
+    if not any_sheet:
+        report.files_skipped.append(name)
+        return
+    db.commit()
+    report.files_processed.append(name)
+    report.by_file[name] = summary
+
 
 
 _EXTRAS_HANDLERS = {
