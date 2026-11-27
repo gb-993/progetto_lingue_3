@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import api, { getApiErrorMessage } from '../../api';
 import { useAuth } from '../../context/AuthContext';
-import { searchMatches, compareText } from '../../utils/search';
+import { searchMatchesOrIdList, compareText, ID_LIST_SEARCH_TITLE } from '../../utils/search';
 import { familyOptionsFor, groupOptionsFor, withFamilyFilter } from '../../utils/languageFamilyFilters';
 import usePersistentState from '../../utils/usePersistentState';
 import ConfirmDialog from '../../components/ConfirmDialog';
@@ -204,7 +204,7 @@ export default function LanguageList() {
             if (filters.historical === 'no' && lang.historical_language) return false;
             if (filters.status !== 'all' && lang.status !== filters.status) return false;
             if (filters.completion !== 'all' && lang.completion !== filters.completion) return false;
-            return searchMatches(lang, search, [
+            return searchMatchesOrIdList(lang, search, [
                 'id', 'name_full', 'family', 'top_level_family', 'grp',
                 'status', 'completion', 'rejection_note',
             ]);
@@ -499,6 +499,7 @@ export default function LanguageList() {
                             <input
                                 type="search"
                                 placeholder="Search every field..."
+                                title={ID_LIST_SEARCH_TITLE}
                                 value={search}
                                 onChange={(e) => setSearch(e.target.value)}
                                 style={inputStyle}

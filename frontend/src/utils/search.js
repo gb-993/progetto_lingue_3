@@ -28,3 +28,11 @@ export function searchMatches(item, query, fields = null) {
 
     return haystack.includes(normalizedQuery);
 }
+
+export const ID_LIST_SEARCH_TITLE = 'Separate IDs with commas to show exactly those rows';
+
+export function searchMatchesOrIdList(item, query, fields = null) {
+    if (!(query || '').includes(',')) return searchMatches(item, query, fields);
+    const wantedIds = query.split(',').map(piece => piece.trim().toLowerCase()).filter(Boolean);
+    return wantedIds.length === 0 || wantedIds.includes(String(item?.id ?? '').toLowerCase());
+}

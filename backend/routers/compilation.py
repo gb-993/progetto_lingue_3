@@ -474,7 +474,7 @@ def save_parameter_block(lang_id: str, param_id: str, payload: ParameterBlockSav
                 raise HTTPException(status_code=400, detail={
                     "code": "internal_variation_not_allowed",
                     "question_id": ans_payload.question_id,
-                    "message": f"Question {ans_payload.question_id}: Internal variation can only be set on a YES or NO answer.",
+                    "message": f"Question {ans_payload.question_id}: Subject internal variation can only be set on a YES or NO answer.",
                 })
 
         answer = db.query(models.Answer).filter(

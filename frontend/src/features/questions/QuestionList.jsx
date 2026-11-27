@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../api';
-import { searchMatches } from '../../utils/search';
+import { searchMatchesOrIdList, ID_LIST_SEARCH_TITLE } from '../../utils/search';
 import usePersistentState from '../../utils/usePersistentState';
 import DeactivateQuestionDialog from './DeactivateQuestionDialog';
 import DeleteQuestionDialog from './DeleteQuestionDialog';
@@ -31,7 +31,7 @@ export default function QuestionList() {
 
     const filteredQuestions = questions
         .filter(question => !hideInactive || question.is_active !== false)
-        .filter(question => searchMatches(question, search));
+        .filter(question => searchMatchesOrIdList(question, search));
 
     const [deactivateCandidate, setDeactivateCandidate] = useState(null);
     const [deleteCandidate, setDeleteCandidate] = useState(null);
@@ -81,6 +81,7 @@ export default function QuestionList() {
                     <input
                         type="search"
                         placeholder="Search every field (ID, parameter, text, instructions, template)..."
+                        title={ID_LIST_SEARCH_TITLE}
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
                     />

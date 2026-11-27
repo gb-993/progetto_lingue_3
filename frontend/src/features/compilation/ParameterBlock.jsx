@@ -29,7 +29,7 @@ const BLOCKING_ANSWER_ERRORS = ['missing_examples', 'internal_variation_not_allo
 const ANSWER_PART_LABELS = {
     response_text: 'answer',
     comments: 'comment',
-    internal_variation: 'internal variation',
+    internal_variation: 'subject internal variation',
     motivation_ids: 'motivations',
     examples: 'examples',
 };

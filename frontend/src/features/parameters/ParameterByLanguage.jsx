@@ -5,7 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import ParameterBlock from '../compilation/ParameterBlock';
 import useUnsavedChangesGuard from '../../utils/useUnsavedChangesGuard';
 import usePersistentState from '../../utils/usePersistentState';
-import { searchMatches, compareText } from '../../utils/search';
+import { searchMatchesOrIdList, compareText, ID_LIST_SEARCH_TITLE } from '../../utils/search';
 import { readExampleClipboard, clearExampleClipboard } from '../../utils/exampleClipboard';
 import ParamBadges from '../../components/ParamBadges';
 import WizardLegend from '../../components/WizardLegend';
@@ -129,7 +129,7 @@ export default function ParameterByLanguage() {
             // un vecchio filtro "unsure" rimasto salvato nella sessione viene ignorato
             if (['empty', 'partial', 'complete'].includes(filters.completion)
                 && completionOf(lang) !== filters.completion) return false;
-            return searchMatches(lang, search, ['id', 'name_full', 'top_level_family', 'family', 'grp']);
+            return searchMatchesOrIdList(lang, search, ['id', 'name_full', 'top_level_family', 'family', 'grp']);
         });
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [languages, filters, search, total]);
@@ -289,6 +289,7 @@ export default function ParameterByLanguage() {
                         <input
                             type="search"
                             placeholder="Language id or name..."
+                            title={ID_LIST_SEARCH_TITLE}
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
                             style={inputStyle}

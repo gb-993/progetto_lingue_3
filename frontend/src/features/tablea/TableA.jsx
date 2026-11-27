@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import Select from 'react-select';
 import api from '../../api';
-import { searchMatches } from '../../utils/search';
+import { searchMatchesOrIdList, ID_LIST_SEARCH_TITLE } from '../../utils/search';
 import { familyOptionsFor, groupOptionsFor, withFamilyFilter } from '../../utils/languageFamilyFilters';
 import reactSelectStyles from '../../utils/reactSelectStyles';
 import usePersistentState from '../../utils/usePersistentState';
@@ -53,12 +53,6 @@ const cellColor = (value) => {
     if (value === '+' || value === 'YES') return 'var(--ok)';
     if (value === '-' || value === 'NO') return 'var(--brand)';
     return 'inherit';
-};
-
-const rowMatchesSearch = (item, query) => {
-    if (!query.includes(',')) return searchMatches(item, query);
-    const wantedIds = query.split(',').map(piece => piece.trim().toLowerCase()).filter(Boolean);
-    return wantedIds.length === 0 || wantedIds.includes((item.id || '').toLowerCase());
 };
 
 export default function TableA() {
@@ -229,7 +223,7 @@ export default function TableA() {
     };
 
     const filteredRows = useMemo(
-        () => matrixData.rows.filter(row => rowMatchesSearch(row.item, search)),
+        () => matrixData.rows.filter(row => searchMatchesOrIdList(row.item, search)),
         [matrixData.rows, search]
     );
 
@@ -635,7 +629,7 @@ export default function TableA() {
                     <input
                         type="search"
                         placeholder={view === 'params' ? 'Search ID, name, conditions...' : 'Search Q.ID, text, parameter...'}
-                        title="Separate IDs with commas to show exactly those rows (e.g. FGP, POA)"
+                        title={ID_LIST_SEARCH_TITLE}
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
                         style={{ flex: '0 1 300px', minWidth: '160px', padding: '0.4rem 0.6rem', fontSize: '0.8rem', border: '1px solid var(--border)', borderRadius: '4px', background: 'var(--surface)', color: 'var(--text)' }}

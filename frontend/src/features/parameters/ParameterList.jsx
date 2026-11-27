@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import api, { getApiErrorMessage } from '../../api';
-import { searchMatches } from '../../utils/search';
+import { searchMatchesOrIdList, ID_LIST_SEARCH_TITLE } from '../../utils/search';
 import usePersistentState from '../../utils/usePersistentState';
 import { needsWorkLabels, firstNeedsWorkSection } from './needsWork';
 import { NoticeIcon } from '../../components/Notice';
@@ -82,7 +82,7 @@ export default function ParameterList() {
             if (filters.active === 'yes' && !param.is_active) return false;
             if (filters.active === 'no' && param.is_active) return false;
             if (filters.todo === 'yes' && !(param.needs_work || []).length) return false;
-            return searchMatches(param, search, [
+            return searchMatchesOrIdList(param, search, [
                 'id', 'name', 'short_description', 'long_description',
                 'implicational_condition', 'description_of_the_implicational_condition',
                 'schema', 'param_type', 'level_of_comparison',
@@ -316,6 +316,7 @@ export default function ParameterList() {
                         <input
                             type="search"
                             placeholder="Search every field..."
+                            title={ID_LIST_SEARCH_TITLE}
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
                             style={inputStyle}

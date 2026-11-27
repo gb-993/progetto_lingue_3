@@ -328,7 +328,6 @@ export default function QuestionRow({ question, value, onChange, currentLangId, 
                             kind="variation"
                             on={value.internal_variation}
                             onChange={(on) => onChange({ internal_variation: on })}
-                            title="This answer differs from the answer to another question of this language (different speakers)"
                         />
                     )}
                 >
@@ -595,7 +594,7 @@ export default function QuestionRow({ question, value, onChange, currentLangId, 
                     value={value.comments || ''}
                     onChange={(e) => onChange({ comments: e.target.value })}
                    
-                    placeholder={value.internal_variation ? 'Describe the internal variation (speakers, contexts...)' : undefined}
+                    placeholder={value.internal_variation ? 'Describe the subject internal variation (speakers, contexts...)' : undefined}
                     style={{ width: '100%', padding: 'var(--form-input-pad, 0.5rem)', resize: 'vertical' }}
                 />
             </section>
