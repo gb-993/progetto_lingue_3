@@ -193,6 +193,9 @@ def get_version_detail(
             for k, val in (v.snapshot or {}).items()
             if val not in (None, "")
         }
+    elif v.operation == "invert" and not prev:
+        new = (v.snapshot or {}).get("response_text")
+        diff = {"response_text": {"old": {"yes": "no", "no": "yes"}.get(new), "new": new}}
     else:
         diff = compute_diff(prev.snapshot if prev else None, v.snapshot or {})
 

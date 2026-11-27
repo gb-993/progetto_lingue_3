@@ -12,6 +12,7 @@ export const OPERATION_LABELS = {
     create: { label: 'Created', color: 'var(--ok-solid)' },
     update: { label: 'Updated', color: '#3b82f6' },
     delete: { label: 'Deleted', color: 'var(--brand)' },
+    invert: { label: 'Inverted', color: '#3b82f6' },
 };
 
 export const SOURCE_LABELS = {
@@ -20,7 +21,7 @@ export const SOURCE_LABELS = {
     system: { label: 'System' },
 };
 
-export const VERBS = { create: 'created', update: 'changed', delete: 'deleted' };
+export const VERBS = { create: 'created', update: 'changed', delete: 'deleted', invert: 'inverted YES/NO in' };
 const MAX_FIELDS_SHOWN = 4;
 
 export const authorOf = (v) => {

@@ -124,9 +124,10 @@ def test_history_entry_per_changed_answer_only(db_fk):
 
     versions = db_fk.query(models.EntityVersion).filter_by(entity_type="answer").all()
     assert [v.entity_id for v in versions] == ["L0:P1_Q1"]
+    assert versions[0].operation == "invert"
     assert versions[0].source == "manual"
     assert versions[0].user_id == user.id
-    assert "inverted" in (versions[0].note or "")
+    assert versions[0].note is None
 
 
 def test_validated_language_goes_back_to_draft_only_if_changed(db_fk):
@@ -223,3 +224,42 @@ def test_question_of_another_parameter_is_rejected(db_fk):
     with pytest.raises(HTTPException) as exc:
         _run(db_fk, user, pid="P1", qid="P2_Q1")
     assert exc.value.status_code == 404
+
+
+def test_history_shows_inversion_without_field_list(db_fk):
+    from routers.history import list_versions, get_version_detail
+
+    user = _admin(db_fk)
+    _seed(db_fk)
+    _answer(db_fk, "L0", "P1_Q1", "no")
+
+    _run(db_fk, user)
+
+    items = list_versions(
+        entity_type="answer", exclude_entity_type=None, entity_id=None, user_id=None,
+        source=None, operation="invert", since=None, until=None, search=None,
+        page=1, per_page=50, db=db_fk, current_user=None,
+    )["items"]
+    assert len(items) == 1
+    assert items[0]["changed_fields"] == []
+
+    detail = get_version_detail(items[0]["id"], db=db_fk, current_user=None)
+    assert detail["diff"] == {"response_text": {"old": "no", "new": "yes"}}
+
+
+def test_history_detail_of_inversion_uses_previous_version_when_present(db_fk):
+    from routers.history import get_version_detail
+    from services.versioning import record_version
+
+    user = _admin(db_fk)
+    _seed(db_fk)
+    a = _answer(db_fk, "L0", "P1_Q1", "yes", examples=2)
+    record_version(db_fk, a, operation="create", user_id=user.id)
+    db_fk.commit()
+
+    _run(db_fk, user)
+
+    v = db_fk.query(models.EntityVersion).filter_by(operation="invert").one()
+    detail = get_version_detail(v.id, db=db_fk, current_user=None)
+    assert detail["diff"]["response_text"] == {"old": "yes", "new": "no"}
+    assert "examples" not in detail["diff"]

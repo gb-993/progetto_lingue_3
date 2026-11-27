@@ -652,10 +652,7 @@ def invert_question_answers(
         answer.updated_at = utc_now()
         db.flush()
         db.expire(answer)
-        record_version(
-            db, answer, operation="update", source="manual",
-            user_id=current_user.id, note=f"Answers of {question_id} inverted (YES/NO)",
-        )
+        record_version(db, answer, operation="invert", source="manual", user_id=current_user.id)
         languages_touched.add(answer.language_id)
 
     if languages_touched:
