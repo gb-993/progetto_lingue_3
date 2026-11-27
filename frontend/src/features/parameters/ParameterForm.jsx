@@ -15,7 +15,6 @@ import ChangeNote from '../../components/ChangeNote';
 import { isStaleEditError, mergeDialogHeading, saveWithMerge, staleEditDialog } from '../../components/staleEditDialog';
 import { changedLabels } from '../../utils/changedFields';
 import { downloadBlob } from '../../utils/download';
-import EntityHistoryButton from '../history/EntityHistoryButton';
 
 const PARAMETER_DRAFT_FIELDS = [
     'name', 'short_description', 'long_description', 'admin_remarks',
@@ -456,7 +455,11 @@ export default function ParameterForm() {
     });
 
     // spento durante il submit
-    useUnsavedChangesGuard((isDirty || isCreatingDirty) && !isSaving);
+    useUnsavedChangesGuard(
+        (isDirty || isCreatingDirty) && !isSaving,
+        undefined,
+        isEditMode ? `/admin/parameters/${id}/edit` : null
+    );
 
     const normalQuestions = questions.filter(question => !question.is_stop_question);
     const stopQuestions = questions.filter(question => question.is_stop_question);
@@ -513,7 +516,6 @@ export default function ParameterForm() {
                         <h2 style={{margin: 0}}>{isEditMode ? `Edit Parameter: ${id}` : 'Add New Parameter'}</h2>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
                             <PresencePill people={presence.people} title="Also editing this parameter right now. The yellow dot shows which field. If you both change the same field, one of you will be asked which version to keep." />
-                            {isEditMode && <EntityHistoryButton entityType="parameter" entityId={id} />}
                             {isEditMode && (
                                 <button
                                     type="button"
@@ -646,41 +648,14 @@ export default function ParameterForm() {
                             <textarea name="admin_remarks" value={formData.admin_remarks || ''} onChange={handleChange} rows="3" style={{width: '100%'}} placeholder="Internal admin notes about this parameter (not shown to users, not exported)" />
                         </div>
 
-                        {isEditMode && (
-                            <ChangeNote
-                                enabled={isDirty}
-                                noteLabel="Reason for the change (required)"
-                                notePlaceholder="Describe the reason for the change..."
-                                value={changeNote}
-                                onChange={setChangeNote}
-                                isMinor={isTestEdit}
-                                onMinorChange={setIsTestEdit}
-                                logsTitle="Latest changes"
-                                logs={changeLogs}
-                            />
-                        )}
-
-                        <div className="form-actions">
-                            <button
-                                type="submit"
-                                className="btn btn--primary"
-                                disabled={isEditMode && (!isDirty || !changeNote.trim())}
-                            >
-                                Save Parameter
-                            </button>
-                            <Link to="/admin/parameters" className="btn">Cancel</Link>
-                        </div>
-                    </form>
-                </div>
-
                 {isEditMode && (
-                    <div className="card" data-presence-section="questions" data-needs-work-section="questions">
+                    <div data-presence-section="questions" data-needs-work-section="questions">
                         <div style={sectionHeaderStyle}>
                             <h3>Questions<PresenceDot presence={presence.at('questions')} /></h3>
                             <NeedsWorkToggle
                                 checked={isFlagged('questions')}
                                 onChange={() => toggleNeedsWork('questions')}
-                                title="Mark the questions as still to be completed. Saved with the parameter: use Save Parameter above"
+                                title="Mark the questions as still to be completed. Saved with the parameter: use Save Parameter below"
                             />
                         </div>
                         <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 'var(--form-grid-gap, 1.5rem)', marginTop: 'var(--form-field-mb, 1rem)' }}>
@@ -824,6 +799,34 @@ export default function ParameterForm() {
                         </div>
                     </div>
                 )}
+
+                        {isEditMode && (
+                            <ChangeNote
+                                enabled={isDirty}
+                                noteLabel="Reason for the change (required)"
+                                notePlaceholder="Describe the reason for the change..."
+                                value={changeNote}
+                                onChange={setChangeNote}
+                                isMinor={isTestEdit}
+                                onMinorChange={setIsTestEdit}
+                                logsTitle="Latest changes"
+                                logs={changeLogs}
+                            />
+                        )}
+
+                        <div className="form-actions">
+                            <button
+                                type="submit"
+                                className="btn btn--primary"
+                                disabled={isEditMode && (!isDirty || !changeNote.trim())}
+                            >
+                                Save Parameter
+                            </button>
+                            <Link to="/admin/parameters" className="btn">Cancel</Link>
+                        </div>
+                    </form>
+                </div>
+
             </div>
 
             <aside>

@@ -4,7 +4,8 @@ import { useBlocker } from 'react-router-dom';
 /** Avvisa prima di uscire con modifiche non salvate. */
 export default function useUnsavedChangesGuard(
     isDirty,
-    message = 'You have unsaved changes. If you leave now the draft stays in your browser but is not sent to the server. Continue?'
+    message = 'You have unsaved changes. If you leave now the draft stays in your browser but is not sent to the server. Continue?',
+    stayUnderPath = null
 ) {
     useEffect(() => {
         if (!isDirty) return;
@@ -17,9 +18,14 @@ export default function useUnsavedChangesGuard(
         return () => window.removeEventListener('beforeunload', warnBeforeUnload);
     }, [isDirty]);
 
-    const blocker = useBlocker(({ currentLocation, nextLocation }) =>
-        isDirty && currentLocation.pathname !== nextLocation.pathname
-    );
+    const isUnder = (pathname) =>
+        pathname === stayUnderPath || pathname.startsWith(`${stayUnderPath}/`);
+
+    const blocker = useBlocker(({ currentLocation, nextLocation }) => {
+        if (!isDirty || currentLocation.pathname === nextLocation.pathname) return false;
+        if (stayUnderPath && isUnder(currentLocation.pathname) && isUnder(nextLocation.pathname)) return false;
+        return true;
+    });
 
     useEffect(() => {
         if (blocker.state !== 'blocked') return;

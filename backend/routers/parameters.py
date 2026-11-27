@@ -19,7 +19,7 @@ from services.versioning import record_version
 from services.edit_conflicts import ensure_not_stale, fingerprint, form_values, load_for_edit
 from services.pdf_export import build_parameter_pdf, build_all_parameters_pdf
 from services.excel_export import build_parameter_data_matrix_workbook
-from services.param_state import compute_colors, example_has_text_sql, modified_question_ids
+from services.param_state import compute_colors, example_has_text_sql, flag_parameter_needs_review, modified_question_ids
 from services.cell_notices import cell_notices, jump_targets
 
 import re as _re
@@ -606,6 +606,81 @@ def quick_fill_parameter_answers(
         "skipped_existing": skipped_existing,
         "languages_touched": len(languages_touched),
         "recompute_started": True,
+    }
+
+
+@router.post("/{id}/questions/{question_id}/invert-answers")
+def invert_question_answers(
+    id: str,
+    question_id: str,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(require_admin),
+):
+    param = db.query(models.ParameterDef).filter(models.ParameterDef.id == id).first()
+    if not param:
+        raise HTTPException(status_code=404, detail="Parameter not found")
+    if not param.is_active:
+        raise HTTPException(
+            status_code=409,
+            detail="Cannot invert answers: parameter is deactivated. Reactivate it first.",
+        )
+    question = db.query(models.Question).filter(
+        models.Question.id == question_id, models.Question.parameter_id == id
+    ).first()
+    if not question:
+        raise HTTPException(status_code=404, detail="Question not found in this parameter")
+    if not question.is_active:
+        raise HTTPException(
+            status_code=409,
+            detail="Cannot invert answers: question is deactivated. Reactivate it first.",
+        )
+
+    flipped = {"yes": "no", "no": "yes"}
+    answers = db.query(models.Answer).filter(
+        models.Answer.question_id == question_id,
+        models.Answer.response_text.in_(list(flipped)),
+    ).all()
+
+    languages_touched: set[str] = set()
+    for answer in answers:
+        answer.response_text = flipped[answer.response_text]
+        if answer.response_text == "yes":
+            db.query(models.AnswerMotivation).filter(
+                models.AnswerMotivation.answer_id == answer.id
+            ).delete()
+        answer.updated_at = utc_now()
+        db.flush()
+        db.expire(answer)
+        record_version(
+            db, answer, operation="update", source="manual",
+            user_id=current_user.id, note=f"Answers of {question_id} inverted (YES/NO)",
+        )
+        languages_touched.add(answer.language_id)
+
+    if languages_touched:
+        db.query(models.Language).filter(
+            models.Language.id.in_(languages_touched),
+            models.Language.status == "validated",
+        ).update({models.Language.status: "draft"}, synchronize_session=False)
+        flag_parameter_needs_review(db, id, question_id)
+
+    try:
+        db.commit()
+    except IntegrityError as e:
+        db.rollback()
+        raise HTTPException(
+            status_code=400,
+            detail=f"Could not invert answers: {getattr(e, 'orig', e)}",
+        )
+
+    if languages_touched:
+        background_tasks.add_task(recompute_parameter_for_all_languages, id)
+
+    return {
+        "inverted": len(answers),
+        "languages_touched": len(languages_touched),
+        "recompute_started": bool(languages_touched),
     }
 
 

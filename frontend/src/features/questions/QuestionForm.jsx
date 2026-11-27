@@ -17,7 +17,6 @@ import { LinkedDataSummary } from './QuestionDataDialog';
 import { isStaleEditError, mergeDialogHeading, saveWithMerge, staleEditDialog } from '../../components/staleEditDialog';
 import { changedLabels } from '../../utils/changedFields';
 import { compareQuestions } from '../../utils/questionOrder';
-import EntityHistoryButton from '../history/EntityHistoryButton';
 
 // is_stop_question escluso di proposito
 const QUESTION_FIELD_LABELS = {
@@ -132,6 +131,8 @@ export default function QuestionForm({ mode = 'page' }) {
     const [deactivateOpen, setDeactivateOpen] = useState(false);
     const [deleteOpen, setDeleteOpen] = useState(false);
     const [linkedData, setLinkedData] = useState(null);
+    const [invertDialog, setInvertDialog] = useState(null);
+    const [invertResult, setInvertResult] = useState('');
 
     const [showCreator, setShowCreator] = useState(false);
     const [newMotData, setNewMotData] = useState({ code: '', label: '' });
@@ -569,6 +570,34 @@ export default function QuestionForm({ mode = 'page' }) {
         return sortedA.every((val, index) => val === sortedB[index]);
     };
 
+    const handleInvertAnswers = () => {
+        setInvertResult('');
+        setInvertDialog({
+            title: `Invert answers of ${id}?`,
+            message: (
+                <>
+                    In every language, YES becomes NO and NO becomes YES.
+                    <ul style={{ margin: '0.5rem 0' }}>
+                        <li>UNSURE, MISSING and empty answers stay as they are</li>
+                        <li>Examples are kept; new YES answers need 2 examples before the block can be saved</li>
+                        <li>Validated languages go back to draft</li>
+                    </ul>
+                </>
+            ),
+            confirmLabel: 'Invert answers',
+            onConfirm: async () => {
+                const res = await api.post(
+                    `/api/admin/parameters/${formData.parameter_id}/questions/${encodeURIComponent(id)}/invert-answers`,
+                );
+                const result = res.data || {};
+                setInvertResult(
+                    `Inversion complete: ${result.inverted} answer(s) inverted, ` +
+                    `${result.languages_touched} language(s) touched.`
+                );
+            },
+        });
+    };
+
     const isDirty = !isEditMode || (initialData && (
         safeString(formData.id) !== safeString(initialData.id) ||
         safeString(formData.text) !== safeString(initialData.text) ||
@@ -643,7 +672,6 @@ export default function QuestionForm({ mode = 'page' }) {
                     <h2 style={{ margin: 0 }}>{isEditMode ? `Edit Question: ${id}` : 'Add New Question'}</h2>
                     <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
                         <PresencePill people={presence.people} title="Also editing this question right now. The yellow dot shows which field. If you both change the same field, one of you will be asked which version to keep." />
-                        {isEditMode && <EntityHistoryButton entityType="question" entityId={id} />}
                     </div>
                 </header>
 
@@ -804,7 +832,7 @@ export default function QuestionForm({ mode = 'page' }) {
                         logs={formData.parameter_id ? changeLogs : null}
                     />
 
-                    <div className="form-actions">
+                    <div className="form-actions" style={{ marginTop: '2rem' }}>
                         <button
                             type="submit"
                             className="btn btn--primary"
@@ -813,7 +841,19 @@ export default function QuestionForm({ mode = 'page' }) {
                             {isLoading ? 'Saving...' : (isEditMode ? 'Save the changes' : 'Save Question')}
                         </button>
                         <Link to={cancelLink} className="btn">Cancel</Link>
+                        {isEditMode && isActive && (
+                            <button
+                                type="button"
+                                className="btn"
+                                style={{ marginLeft: 'auto' }}
+                                onClick={handleInvertAnswers}
+                                disabled={isLoading}
+                            >
+                                Invert YES ↔ NO across all languages for this question
+                            </button>
+                        )}
                     </div>
+                    {invertResult && <p className="small muted">{invertResult}</p>}
                 </form>
             </div>
 
@@ -888,6 +928,7 @@ export default function QuestionForm({ mode = 'page' }) {
             )}
 
             {staleDialog && <ConfirmDialog config={staleDialog} onClose={() => setStaleDialog(null)} />}
+            {invertDialog && <ConfirmDialog config={invertDialog} onClose={() => setInvertDialog(null)} />}
 
             {editingMotivationId && (() => {
                 const motivation = allMotivations.find(candidate => candidate.id === editingMotivationId);
