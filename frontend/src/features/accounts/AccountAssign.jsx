@@ -69,12 +69,6 @@ export default function AccountAssign() {
 
                 {error && <div className="alert alert-error mb-1">{error}</div>}
 
-                <div className="alert alert-warning" style={{ marginBottom: 'var(--form-col-gap, 1.5rem)' }}>
-                    <span>
-                        <strong>Warning:</strong> If you select a language labelled "Assigned to others", it will be <strong>immediately revoked</strong> from the previous owner and transferred to this user.
-                    </span>
-                </div>
-
                 <form onSubmit={handleSubmit}>
                     <h3>Languages</h3>
                     <div style={{ maxHeight: '400px', overflowY: 'auto', border: '1px solid var(--border)', borderRadius: '8px', padding: 'var(--form-box-pad, 1rem)', marginBottom: 'var(--form-col-gap, 1.5rem)' }}>
