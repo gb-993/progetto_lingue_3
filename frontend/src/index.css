@@ -27,7 +27,7 @@
   --link-hover:var(--brand);
 
   /* Stato */
-  --ok:#117a3c;
+  --ok:#16a34a;
   --ok-solid:#16a34a;
   --bad:var(--brand);
   --warn:#fbbf24;
@@ -83,10 +83,9 @@
   --link-hover:var(--brand);
 
   /* Stato */
-  --ok:#4ade80;
   --bad:var(--brand);
   --warn-text:#fbbf24;
-  --pill-ok-bg: rgba(74,222,128,.14);
+  --pill-ok-bg: rgba(22,163,74,.16);
   --info:#9ec5fe;
   --pill-info-bg:#12283b;
   --square-ok:#1f9b62;
