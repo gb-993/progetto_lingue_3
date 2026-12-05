@@ -87,44 +87,154 @@ def _seed_admin(db):
     return admin
 
 
-def _red_params(db, admin):
-    groups = get_admin_dashboard(db=db, current_user=admin)["red_by_language"]
-    return groups[0]["params"] if groups else []
+def _to_fix(db, admin):
+    return get_admin_dashboard(db=db, current_user=admin)["to_fix"]
 
 
-def test_parametro_mai_iniziato_non_e_rosso(db_session):
-    # nessuna risposta = grigio (da fare), non rosso
+def test_niente_da_sistemare(db_session):
     admin = _seed_admin(db_session)
-    assert _red_params(db_session, admin) == []
+    assert _to_fix(db_session, admin) == {
+        "conflicts": [], "unusable_conditions": [], "to_recheck": [], "fake_examples": [], "needs_work": [],
+    }
 
 
-def test_parametro_risolto_non_e_rosso(db_session):
+def test_conflitti_e_domande_da_ricontrollare_per_lingua(db_session):
     admin = _seed_admin(db_session)
+    db_session.add(models.LanguageParameter(language_id="ITA", parameter_id="P1", warning_orig=True))
+    db_session.add(models.LanguageParameterStatus(language_id="ITA", parameter_id="P1", needs_review=True))
+    db_session.commit()
+
+    result = _to_fix(db_session, admin)
+    expected = [{"language_id": "ITA", "language_name": "Italiano", "params": [{"id": "P1", "count": 1}]}]
+    assert result["conflicts"] == expected
+    assert result["to_recheck"] == expected
+
+
+def test_esempi_fake_contati_per_parametro(db_session):
+    admin = _seed_admin(db_session)
+    answer = models.Answer(language_id="ITA", question_id="P1_01", response_text="yes", status="pending")
+    db_session.add(answer)
+    db_session.flush()
+    db_session.add_all([
+        models.Example(answer_id=answer.id, textarea="a", is_test=True),
+        models.Example(answer_id=answer.id, textarea="b", is_test=True),
+        models.Example(answer_id=answer.id, textarea="c", is_test=False),
+    ])
+    db_session.commit()
+
+    assert _to_fix(db_session, admin)["fake_examples"] == [
+        {"language_id": "ITA", "language_name": "Italiano", "params": [{"id": "P1", "count": 2}]},
+    ]
+
+
+def test_parametri_spenti_esclusi(db_session):
+    admin = _seed_admin(db_session)
+    db_session.add(models.ParameterDef(id="OFF", position=2, name="OFF", is_active=False, needs_work=["questions"]))
+    db_session.add(models.LanguageParameter(language_id="ITA", parameter_id="OFF", warning_orig=True))
+    db_session.commit()
+
+    result = _to_fix(db_session, admin)
+    assert result["conflicts"] == []
+    assert result["needs_work"] == []
+
+
+def test_parametri_needs_work(db_session):
+    admin = _seed_admin(db_session)
+    db_session.get(models.ParameterDef, "P1").needs_work = ["questions"]
+    db_session.commit()
+    assert _to_fix(db_session, admin)["needs_work"] == [{"id": "P1", "sections": ["questions"]}]
+
+
+def test_avanzamento_per_lingua_e_per_parametro(db_session):
+    admin = _seed_admin(db_session)
+    db_session.add(models.Language(id="BUL", name_full="Bulgarian", position=2))
+    db_session.commit()
     _answer(db_session, "P1_01", "no")
     _answer(db_session, "P1_02", "no")
-    assert _red_params(db_session, admin) == []
+
+    data = get_admin_dashboard(db=db_session, current_user=admin)
+    languages = [(row["id"], row["complete_params"], row["total_params"]) for row in data["languages_progress"]]
+    assert languages == [("BUL", 0, 1), ("ITA", 1, 1)]
+    assert [(row["id"], row["complete_languages"], row["total_languages"]) for row in data["parameters_progress"]] == [
+        ("P1", 1, 2),
+    ]
 
 
-def test_parametro_a_meta_e_rosso(db_session):
+def test_parametri_spenti_fuori_dall_avanzamento(db_session):
     admin = _seed_admin(db_session)
+    db_session.add(models.ParameterDef(id="OFF", position=2, name="OFF", is_active=False))
+    db_session.add(models.Question(id="OFF_01", parameter_id="OFF", text="q", is_active=True))
+    db_session.commit()
+
+    data = get_admin_dashboard(db=db_session, current_user=admin)
+    assert [row["id"] for row in data["parameters_progress"]] == ["P1"]
+    assert data["languages_progress"][0]["total_params"] == 1
+
+
+def test_last_worked_on_una_riga_per_blocco_dalla_piu_recente(db_session):
+    from datetime import timedelta
+    from time_utils import utc_now
+
+    admin = _seed_admin(db_session)
+    now = utc_now()
+    for minutes_ago, entity_type, entity_id in (
+        (30, "answer", "ITA:P1_01"),
+        (20, "parameter", "P1"),
+        (10, "answer", "ITA:P1_02"),
+        (5, "answer", "ITA:P1_01"),
+    ):
+        db_session.add(models.EntityVersion(
+            entity_type=entity_type, entity_id=entity_id, snapshot={}, source="manual",
+            user_id=admin.id, created_at=now - timedelta(minutes=minutes_ago),
+        ))
+    db_session.add(models.EntityVersion(
+        entity_type="parameter", entity_id="P9", snapshot={}, source="excel_import",
+        user_id=admin.id, created_at=now,
+    ))
+    db_session.commit()
+
+    items = get_admin_dashboard(db=db_session, current_user=admin)["last_worked_on"]
+    assert [(i["kind"], i.get("language_id"), i.get("parameter_id"), i.get("id")) for i in items] == [
+        ("block", "ITA", "P1", None),
+        ("parameter", None, None, "P1"),
+    ]
+
+
+def test_assegnatari_e_ultima_modifica(db_session):
+    admin = _seed_admin(db_session)
+    linguist = models.User(email="ross@example.com", hashed_password="x", role="user", name="Anna", surname="Rossi")
+    db_session.add(linguist)
+    db_session.flush()
+    db_session.get(models.Language, "ITA").assigned_user_id = linguist.id
+    db_session.add(models.UserParameterAssignment(user_id=linguist.id, parameter_id="P1"))
+    db_session.commit()
     _answer(db_session, "P1_01", "no")
-    params = _red_params(db_session, admin)
-    assert len(params) == 1
-    assert params[0]["reasons"] == ["incomplete (1/2)"]
+
+    data = get_admin_dashboard(db=db_session, current_user=admin)
+    language = data["languages_progress"][0]
+    parameter = data["parameters_progress"][0]
+    assert language["assigned"] == ["Anna Rossi"]
+    assert parameter["assigned"] == ["Anna Rossi"]
+    assert language["last_change"] is not None
+    assert parameter["last_change"] == language["last_change"]
 
 
-def test_tutte_unsure_e_rosso(db_session):
+def test_team_activity_per_persona(db_session):
+    from datetime import timedelta
+    from time_utils import utc_now
+
     admin = _seed_admin(db_session)
-    _answer(db_session, "P1_01", "unsure")
-    _answer(db_session, "P1_02", "unsure")
-    params = _red_params(db_session, admin)
-    assert len(params) == 1
-    assert params[0]["reasons"] == ["incomplete (0/2)"]
+    now = utc_now()
+    rows = [
+        ("answer", "ITA:P1_01", 1), ("answer", "ITA:P1_02", 2), ("answer", "BUL:P1_01", 3),
+        ("parameter", "P1", 4), ("answer", "ITA:P1_01", 60 * 24 * 8),
+    ]
+    for entity_type, entity_id, minutes_ago in rows:
+        db_session.add(models.EntityVersion(
+            entity_type=entity_type, entity_id=entity_id, snapshot={}, source="manual",
+            user_id=admin.id, created_at=now - timedelta(minutes=minutes_ago),
+        ))
+    db_session.commit()
 
-
-def test_le_respinte_non_contano_nel_totale_risposto(db_session):
-    admin = _seed_admin(db_session)
-    _answer(db_session, "P1_01", "yes", status="rejected")
-    params = _red_params(db_session, admin)
-    assert len(params) == 1
-    assert params[0]["answered"] == 0
+    [person] = get_admin_dashboard(db=db_session, current_user=admin)["team_activity"]
+    assert (person["answers"], person["languages"], person["other_edits"]) == (3, ["ITA", "BUL"], 1)
