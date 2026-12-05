@@ -103,3 +103,20 @@ export default function usePresence(entityType, entityId, enabled = true) {
         rootProps: { ref: rootRef, 'data-presence-root': '' },
     };
 }
+
+const SITE_ONLINE_MS = 30000;
+
+export function useSiteOnline(enabled) {
+    useEffect(() => {
+        if (!enabled) return undefined;
+        const send = () => { api.post('/api/presence/online').catch(() => {}); };
+        const sendWhenVisible = () => { if (document.visibilityState === 'visible') send(); };
+        send();
+        const timer = setInterval(send, SITE_ONLINE_MS);
+        document.addEventListener('visibilitychange', sendWhenVisible);
+        return () => {
+            clearInterval(timer);
+            document.removeEventListener('visibilitychange', sendWhenVisible);
+        };
+    }, [enabled]);
+}

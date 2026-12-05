@@ -53,17 +53,16 @@ class PresencePayload(BaseModel):
         return v or None
 
 
-@router.post("/heartbeat")
-def heartbeat(
-    payload: PresencePayload,
-    db: Session = Depends(get_db),
-    current_user: models.User = Depends(get_current_user),
-):
+SITE_ENTITY_TYPE = "site"
+SITE_ENTITY_ID = "app"
+
+
+def _touch(db: Session, user_id: int, entity_type: str, entity_id: str, section: str | None, typing: bool):
     now = utc_now()
     cutoff = now - timedelta(seconds=PRESENCE_TTL_SECONDS)
     same_entity = (
-        models.EditingSession.entity_type == payload.entity_type,
-        models.EditingSession.entity_id == payload.entity_id,
+        models.EditingSession.entity_type == entity_type,
+        models.EditingSession.entity_id == entity_id,
     )
 
     # prima si tolgono le righe scadute, così non si cancella quella che si sta per aggiornare
@@ -71,28 +70,28 @@ def heartbeat(
         *same_entity, models.EditingSession.last_heartbeat < cutoff,
     ).delete(synchronize_session=False)
 
-    if payload.typing:
+    if typing:
         typing_at = now
     else:
         typing_at = case(
-            (models.EditingSession.section == payload.section, models.EditingSession.typing_at),
+            (models.EditingSession.section == section, models.EditingSession.typing_at),
             else_=None,
         )
     updated = db.query(models.EditingSession).filter(
-        *same_entity, models.EditingSession.user_id == current_user.id,
+        *same_entity, models.EditingSession.user_id == user_id,
     ).update({
         models.EditingSession.last_heartbeat: now,
-        models.EditingSession.section: payload.section,
+        models.EditingSession.section: section,
         models.EditingSession.typing_at: typing_at,
     }, synchronize_session=False)
     if not updated:
         db.add(models.EditingSession(
-            entity_type=payload.entity_type,
-            entity_id=payload.entity_id,
-            user_id=current_user.id,
+            entity_type=entity_type,
+            entity_id=entity_id,
+            user_id=user_id,
             last_heartbeat=now,
-            section=payload.section,
-            typing_at=now if payload.typing else None,
+            section=section,
+            typing_at=now if typing else None,
         ))
 
     try:
@@ -100,6 +99,38 @@ def heartbeat(
     except IntegrityError:
         # stesso utente in due schede: l'altra ha appena creato la riga
         db.rollback()
+
+
+def online_user_ids(db: Session) -> set[int]:
+    cutoff = utc_now() - timedelta(seconds=PRESENCE_TTL_SECONDS)
+    rows = db.query(models.EditingSession.user_id).filter(
+        models.EditingSession.last_heartbeat >= cutoff,
+    ).distinct().all()
+    return {user_id for (user_id,) in rows}
+
+
+@router.post("/online")
+def online(
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    _touch(db, current_user.id, SITE_ENTITY_TYPE, SITE_ENTITY_ID, section=None, typing=False)
+    return {"ok": True}
+
+
+@router.post("/heartbeat")
+def heartbeat(
+    payload: PresencePayload,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    _touch(db, current_user.id, payload.entity_type, payload.entity_id, payload.section, payload.typing)
+    now = utc_now()
+    cutoff = now - timedelta(seconds=PRESENCE_TTL_SECONDS)
+    same_entity = (
+        models.EditingSession.entity_type == payload.entity_type,
+        models.EditingSession.entity_id == payload.entity_id,
+    )
 
     other_rows = db.query(
         models.EditingSession.section,

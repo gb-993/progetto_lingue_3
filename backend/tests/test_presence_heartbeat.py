@@ -195,3 +195,40 @@ def test_blank_section_becomes_none():
 def test_too_long_section_is_rejected():
     with pytest.raises(ValidationError):
         PresencePayload(entity_type="question", entity_id="Q1", section="x" * 61)
+
+
+def test_site_online_marks_the_user_and_expires(db_session):
+    from routers.presence import online, online_user_ids
+
+    me = _user(db_session, "me@test.it")
+    gone = _user(db_session, "gone@test.it")
+    online(db=db_session, current_user=me)
+    db_session.add(models.EditingSession(
+        entity_type="site", entity_id="app", user_id=gone.id,
+        last_heartbeat=utc_now() - timedelta(seconds=PRESENCE_TTL_SECONDS + 5),
+    ))
+    db_session.commit()
+
+    assert online_user_ids(db_session) == {me.id}
+
+
+def test_site_online_twice_keeps_one_row(db_session):
+    from routers.presence import online
+
+    me = _user(db_session, "me@test.it")
+    online(db=db_session, current_user=me)
+    online(db=db_session, current_user=me)
+    assert len(_rows(db_session, me)) == 1
+
+
+def test_editing_a_form_also_counts_as_online(db_session):
+    from routers.presence import online_user_ids
+
+    me = _user(db_session, "me@test.it")
+    heartbeat(PAYLOAD, db=db_session, current_user=me)
+    assert online_user_ids(db_session) == {me.id}
+
+
+def test_site_type_cannot_be_used_on_the_named_heartbeat():
+    with pytest.raises(ValidationError):
+        PresencePayload(entity_type="site", entity_id="app")

@@ -627,3 +627,15 @@ def test_login_writes_user_id_on_success_and_email_on_failure(site, caplog):
     assert f"login ok user={site.linguist.id}" in caplog.text
     assert "login failed email='ling@test.it'" in caplog.text
     assert "right-password" not in caplog.text
+
+
+def test_online_flag_in_accounts_only_for_super_admin(site):
+    assert site.call("POST", "/api/presence/online", user=site.linguist).status_code == 200
+
+    as_super = site.call("GET", "/api/admin/accounts", user=site.super_admin).json()
+    as_admin = site.call("GET", "/api/admin/accounts", user=site.admin).json()
+
+    online = {a["id"]: a["online"] for a in as_super}
+    assert online[site.linguist.id] is True
+    assert online[site.other_linguist.id] is False
+    assert all("online" not in a for a in as_admin)

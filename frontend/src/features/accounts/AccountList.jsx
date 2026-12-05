@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import api from '../../api';
 import usePersistentState from '../../utils/usePersistentState';
 
+const ONLINE_REFRESH_MS = 30000;
+
 export default function AccountList() {
     const [users, setUsers] = useState([]);
     const [search, setSearch] = usePersistentState('accounts:search', '');
@@ -16,7 +18,11 @@ export default function AccountList() {
         }
     };
 
-    useEffect(() => { fetchUsers(); }, []);
+    useEffect(() => {
+        fetchUsers();
+        const timer = setInterval(fetchUsers, ONLINE_REFRESH_MS);
+        return () => clearInterval(timer);
+    }, []);
 
     const handleDelete = async (userId) => {
         if (!window.confirm("Are you sure you want to delete this account? The action is irreversible.")) return;
@@ -55,7 +61,14 @@ export default function AccountList() {
                     {userList.map(u => (
                         <tr key={u.id}>
                             <td>{u.email}</td>
-                            <td>{u.name} {u.surname}</td>
+                            <td>
+                                {u.name} {u.surname}
+                                {u.online && (
+                                    <span className="presence-here" title="Online now">
+                                        <span className="presence-dot" aria-hidden="true" />
+                                    </span>
+                                )}
+                            </td>
 
                             <td>
                                 {u.role === 'admin' ? (

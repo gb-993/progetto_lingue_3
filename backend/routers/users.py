@@ -7,6 +7,7 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 import models
 from services.permissions import assigned_parameter_ids
+from routers.presence import online_user_ids
 import auth
 from config import SITE_URL
 from dependencies import get_db, require_admin, get_current_user, is_super_admin, super_admin_email
@@ -67,9 +68,10 @@ class ParameterAssign(BaseModel):
 @router.get("/api/admin/accounts")
 def get_all_accounts(db: Session = Depends(get_db), current_user: models.User = Depends(require_admin)):
     users = db.query(models.User).order_by(models.User.role, models.User.surname).all()
+    online_ids = online_user_ids(db) if is_super_admin(current_user) else None
     result = []
     for u in users:
-        result.append({
+        account = {
             "id": u.id,
             "email": u.email,
             "name": u.name,
@@ -77,7 +79,10 @@ def get_all_accounts(db: Session = Depends(get_db), current_user: models.User = 
             "role": u.role,
             "assigned_languages": [l.id for l in u.assigned_languages],
             "assigned_parameters": assigned_parameter_ids(db, u),
-        })
+        }
+        if online_ids is not None:
+            account["online"] = u.id in online_ids
+        result.append(account)
     return result
 
 @router.get("/api/admin/accounts/{user_id}")

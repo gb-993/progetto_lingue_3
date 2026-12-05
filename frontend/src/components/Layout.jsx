@@ -7,6 +7,7 @@ import {
     FileText, BookMarked, Megaphone, Menu,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useSiteOnline } from '../utils/usePresence';
 import api from '../api';
 
 const THEME_STORAGE_KEY = 'pcm-theme';
@@ -239,6 +240,7 @@ export default function Layout({ children }) {
     const { logout: contextLogout, user } = useAuth();
     const role = user?.role;
     const isSuperAdmin = !!user?.is_super_admin;
+    useSiteOnline(!!user);
 
     const [theme, setTheme] = useState(getInitialTheme);
     const [collapsed, setCollapsed] = useState(() =>
