@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, useSearchParams, Link } from 'react-router-dom';
 import api from '../../api';
 import { useAuth } from '../../context/AuthContext';
 import ParameterBlock from './ParameterBlock';
@@ -28,6 +28,8 @@ const COMPLETION_META = {
 
 export default function LanguageData() {
     const { id } = useParams();
+    const [searchParams] = useSearchParams();
+    const linkedParamRef = useRef(searchParams.get('param'));
     const { user } = useAuth();
     const [data, setData] = useState(null);
     const [activeIndex, setActiveIndex] = useState(0);
@@ -96,6 +98,11 @@ export default function LanguageData() {
             const res = await api.get(`/api/languages/${id}/compilation`);
             setData(res.data);
             setError('');
+            if (linkedParamRef.current) {
+                const linkedIndex = res.data.parameters.findIndex((p) => p.id === linkedParamRef.current);
+                linkedParamRef.current = null;
+                if (linkedIndex >= 0) setActiveIndex(linkedIndex);
+            }
         } catch (err) {
             console.error(err);
             setError('Could not load the language data.');
