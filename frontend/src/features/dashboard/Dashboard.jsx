@@ -173,7 +173,7 @@ function withExpansion(positions, expanded) {
     return Object.entries(positions)
         .sort(([, a], [, b]) => a[1] - b[1] || a[0] - b[0])
         .map(([key, [column, row]]) => {
-            const span = slotsOf(key) + (expanded.has(key) && !TALL_WIDGETS.includes(key) ? 1 : 0);
+            const span = slotsOf(key) + (expanded.has(key) ? 1 : 0);
             const placedRow = Math.max(row, (bottomOf[column] || 0) + 1);
             bottomOf[column] = placedRow + span - 1;
             return { key, column, row: placedRow, span };
@@ -182,7 +182,7 @@ function withExpansion(positions, expanded) {
 
 const PanelContext = createContext(null);
 const SELF_EXPANDING_WIDGETS = ['to-fix'];
-const SCROLLING_WIDGETS = [LATEST_CHANGES, 'languages-progress', 'parameters-progress'];
+const SCROLLING_WIDGETS = ['languages-progress', 'parameters-progress'];
 
 const labelOf = (key) => WIDGETS.find(w => w.key === key).label;
 
