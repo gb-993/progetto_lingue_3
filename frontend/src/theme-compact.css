@@ -326,26 +326,36 @@
 
 /* Footer più compatto */
 :root[data-density="compact"] .site-footer {
-  margin-top: 1.1rem;
-  padding-top: .9rem;
-  padding-bottom: .8rem;
+  margin-top: .8rem;
+  padding-top: .6rem;
+  padding-bottom: .5rem;
 }
 :root[data-density="compact"] .footer-grid {
-  gap: 1.1rem;
-  margin-bottom: .9rem;
+  gap: .8rem;
+  margin-bottom: 0;
 }
 :root[data-density="compact"] .footer-col h4 {
-  margin-bottom: .4rem;
+  font-size: .9rem;
+  margin-bottom: .25rem;
 }
 :root[data-density="compact"] .footer-col .muted-text {
-  line-height: 1.4;
-  margin-bottom: .6rem;
+  font-size: .82rem;
+  line-height: 1.35;
+  margin-bottom: .4rem;
+}
+:root[data-density="compact"] .footer-license {
+  gap: .6rem;
 }
 :root[data-density="compact"] .footer-links {
-  gap: .3rem;
+  gap: .15rem;
+  font-size: .85rem;
 }
 :root[data-density="compact"] .footer-parent-project {
-  padding: .7rem;
+  padding: .5rem .7rem;
+}
+:root[data-density="compact"] .footer-btn {
+  padding: .3rem .7rem;
+  font-size: .8rem;
 }
 :root[data-density="compact"] .footer-bottom {
   padding-top: .8rem;

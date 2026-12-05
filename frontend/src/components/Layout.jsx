@@ -162,7 +162,7 @@ export function SiteFooter() {
                                 <img
                                     src="https://licensebuttons.net/l/by/4.0/88x31.png"
                                     alt="CC BY 4.0"
-                                    style={{ height: '31px', borderRadius: '3px', opacity: 0.8 }}
+                                    style={{ height: '24px', borderRadius: '3px', opacity: 0.8 }}
                                 />
                             </a>
                             <span className="muted" style={{ fontSize: '0.75rem', lineHeight: 1.2 }}>
@@ -177,7 +177,7 @@ export function SiteFooter() {
                                 </a>
                             </span>
                         </div>
-                        <p className="muted" style={{ margin: '1rem 0 0', fontSize: '0.85rem' }}>
+                        <p className="muted" style={{ margin: '0.4rem 0 0', fontSize: '0.8rem' }}>
                             © {year} – The PCM Hub. All rights reserved. · v{import.meta.env.VITE_APP_VERSION}
                         </p>
                     </div>
@@ -195,16 +195,16 @@ export function SiteFooter() {
                                     Disclaimer
                                 </a>
                             </li>
-                            <li style={{ marginTop: '0.5rem' }}>
-                                <span className="muted" style={{ fontSize: '0.85rem', display: 'block', marginBottom: '0.2rem' }}>
+                            <li>
+                                <span className="muted" style={{ fontSize: '0.85rem', marginRight: '0.35rem' }}>
                                     Get in touch:
                                 </span>
                                 <a href="mailto:pcm_lab@unimore.it" style={{ color: 'var(--text)', fontWeight: 500 }}>
                                     pcm_lab@unimore.it
                                 </a>
                             </li>
-                            <li style={{ marginTop: '0.5rem' }}>
-                                <span className="muted" style={{ fontSize: '0.85rem', display: 'block', marginBottom: '0.2rem' }}>
+                            <li>
+                                <span className="muted" style={{ fontSize: '0.85rem', marginRight: '0.35rem' }}>
                                     Help &amp; support:
                                 </span>
                                 <a href="mailto:support_pcm@unimore.it" style={{ color: 'var(--text)', fontWeight: 500 }}>
@@ -216,7 +216,7 @@ export function SiteFooter() {
 
                     <div className="footer-col footer-parent-project">
                         <h4>Parent Project</h4>
-                        <p style={{ fontSize: '0.9rem', marginBottom: '1rem' }}>
+                        <p style={{ fontSize: '0.85rem', margin: '0 0 0.5rem' }}>
                             DHisGram - Syntax out of Africa. Deep history through human grammars.
                         </p>
                         <a
