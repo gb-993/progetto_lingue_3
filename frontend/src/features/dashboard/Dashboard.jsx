@@ -67,9 +67,9 @@ function AdminDashboard() {
     return (
         <div className="dashboard-grid-admin">
             <div className="admin-counters">
-                <PendingApprovalsCard count={stats.to_review_count} items={to_review} />
+                <PendingApprovalsCard items={to_review} />
                 <LanguagesByStatusCard byStatus={stats.by_status} byStatusList={languages_by_status} />
-                <RedParamsCard total={stats.total_red_params} languages={red_by_language} />
+                <RedParamsCard languages={red_by_language} />
             </div>
             <div className="admin-activity">
                 <LatestChangesCard items={recent_changes} />
@@ -78,11 +78,10 @@ function AdminDashboard() {
     );
 }
 
-function PendingApprovalsCard({ count, items }) {
+function PendingApprovalsCard({ items }) {
     return (
         <div className="card counter-card">
             <h3 className="admin-label">Awaiting Review</h3>
-            <div className="admin-big-number">{count}</div>
             {items.length > 0 ? (
                 <div style={{ marginTop: '0.3rem', maxHeight: '120px', overflowY: 'auto', paddingRight: '0.25rem' }}>
                     {items.map(l => (
@@ -107,11 +106,6 @@ function LanguagesByStatusCard({ byStatus, byStatusList }) {
     const safe = byStatus || {};
     const lists = byStatusList || {};
     const [expanded, setExpanded] = useState(null);
-
-    const total =
-        (safe.draft || 0) +
-        (safe.submitted || 0) +
-        (safe.validated || 0);
 
     const cells = [
         { key: 'draft', label: 'Draft', color: 'var(--text-muted)' },
@@ -199,23 +193,15 @@ function LanguagesByStatusCard({ byStatus, byStatusList }) {
                     )}
                 </div>
             )}
-
-            <div className="muted small" style={{ marginTop: '0.4rem', textAlign: 'right', fontSize: '0.75rem' }}>
-                Total: <strong>{total}</strong>
-            </div>
         </div>
     );
 }
 
-function RedParamsCard({ total, languages }) {
+function RedParamsCard({ languages }) {
     const list = languages || [];
     return (
         <div className="card counter-card">
             <h3 className="admin-label">Incomplete Parameters</h3>
-            <p className="muted small" style={{ margin: '0.1rem 0 0.25rem', fontSize: '0.72rem' }}>
-                Partially compiled (empty parameters excluded).
-            </p>
-            <div className="admin-big-number">{total || 0}</div>
             {list.length > 0 ? (
                 /* si allunga fino a Latest Changes e scrolla se serve */
                 <div style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', paddingRight: '0.4rem', marginTop: '0.25rem' }}>

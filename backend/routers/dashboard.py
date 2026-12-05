@@ -40,20 +40,6 @@ def get_admin_dashboard(db: Session = Depends(get_db), current_user: models.User
         "assigned_user": _user_label(l.assigned_user),
     } for l in to_review_rows]
 
-    completed_rows = db.query(models.Language).options(
-        joinedload(models.Language.assigned_user)
-    ).filter(
-        models.Language.status == "validated"
-    ).order_by(models.Language.reviewed_at.desc().nullslast()).all()
-
-    completed = [{
-        "id": l.id,
-        "name_full": l.name_full,
-        "family": l.family,
-        "reviewed_at": l.reviewed_at.isoformat() if l.reviewed_at else None,
-        "assigned_user": _user_label(l.assigned_user),
-    } for l in completed_rows]
-
     red_candidate_languages = db.query(models.Language).options(
         joinedload(models.Language.assigned_user)
     ).order_by(func.lower(models.Language.id)).all()
@@ -156,15 +142,10 @@ def get_admin_dashboard(db: Session = Depends(get_db), current_user: models.User
 
     return {
         "to_review": to_review,
-        "completed": completed,
         "red_by_language": red_by_language,
         "recent_changes": recent_changes,
         "languages_by_status": languages_by_status,
         "stats": {
-            "to_review_count": len(to_review),
-            "completed_count": len(completed),
-            "languages_with_red": len(red_by_language),
-            "total_red_params": sum(g["red_count"] for g in red_by_language),
             "by_status": {
                 "draft": status_counts.get("draft", 0),
                 "submitted": status_counts.get("submitted", 0),

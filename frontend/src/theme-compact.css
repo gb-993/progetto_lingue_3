@@ -241,9 +241,6 @@
 :root[data-density="compact"] .admin-counters {
   gap: var(--sp-2);
 }
-:root[data-density="compact"] .admin-big-number {
-  font-size: 1.15rem;
-}
 :root[data-density="compact"] .latest-changes-head {
   padding: var(--sp-3) var(--sp-4) var(--sp-2);
 }

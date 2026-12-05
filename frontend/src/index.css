@@ -1934,13 +1934,6 @@ details.help-info > div { padding: .35rem .5rem; border-left: 3px solid var(--bo
   margin: 0 0 0.25rem 0;
   line-height: 1.2;
 }
-.admin-big-number {
-  font-size: 1.4rem;
-  font-weight: 800;
-  line-height: 1;
-  color: var(--text);
-  margin-bottom: 0.15rem;
-}
 
 /* Languages by Status: 4 mini-counters */
 .status-grid {
