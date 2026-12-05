@@ -1,16 +1,16 @@
 import { NOTICE_KINDS } from './notices';
 
-export function NoticeIcon({ kind, title, className = '', style, withSymbol = false }) {
+export function NoticeIcon({ kind, title, className = '', style }) {
     const a11y = title ? { role: 'img', 'aria-label': title, title } : { 'aria-hidden': true };
     return (
         <span className={`notice-icon ${NOTICE_KINDS[kind].className} ${className}`} style={style} {...a11y}>
-            {withSymbol && NOTICE_KINDS[kind].icon}
+            {NOTICE_KINDS[kind].icon}
         </span>
     );
 }
 
 export function ConflictMark() {
-    return <NoticeIcon kind="conflict" title={NOTICE_KINDS.conflict.legend} withSymbol />;
+    return <NoticeIcon kind="conflict" title={NOTICE_KINDS.conflict.legend} />;
 }
 
 export function UncertainMark() {

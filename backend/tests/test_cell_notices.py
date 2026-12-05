@@ -72,5 +72,5 @@ def test_no_questions_no_notices():
 def test_jump_targets():
     questions = [q("A", "yes"), q("B", "missing"), q("C", "unsure"), q("D")]
 
-    assert jump_targets(questions) == {"unfinished": "C", "unanswered": "B"}
-    assert jump_targets([q("A", "no")]) == {"unfinished": None, "unanswered": None}
+    assert jump_targets(questions) == {"unfinished": "C", "unfinished_ids": ["C", "D"], "unanswered": "B"}
+    assert jump_targets([q("A", "no")]) == {"unfinished": None, "unfinished_ids": [], "unanswered": None}

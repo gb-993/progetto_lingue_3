@@ -60,7 +60,9 @@ def cell_notices(
 
 def jump_targets(questions: list[dict]) -> dict:
     """Prima domanda vuota o UNSURE, e prima domanda senza YES/NO."""
+    unfinished_ids = [q["id"] for q in questions if q["response"] in ("", "unsure")]
     return {
-        "unfinished": next((q["id"] for q in questions if q["response"] in ("", "unsure")), None),
+        "unfinished": unfinished_ids[0] if unfinished_ids else None,
+        "unfinished_ids": unfinished_ids,
         "unanswered": next((q["id"] for q in questions if q["response"] not in ("yes", "no")), None),
     }

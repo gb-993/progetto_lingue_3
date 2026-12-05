@@ -9,7 +9,7 @@ import { searchMatchesOrIdList, compareText, ID_LIST_SEARCH_TITLE } from '../../
 import { readExampleClipboard, clearExampleClipboard } from '../../utils/exampleClipboard';
 import ParamBadges from '../../components/ParamBadges';
 import WizardLegend from '../../components/WizardLegend';
-import { noticesAriaText, COLOR_CLASS } from '../../components/notices';
+import { blockNotices, noticesAriaText, COLOR_CLASS } from '../../components/notices';
 import SquarePopover from '../compilation/SquarePopover';
 import useSquarePopover from '../compilation/useSquarePopover';
 
@@ -388,7 +388,7 @@ export default function ParameterByLanguage() {
                             <ParameterBlock
                                 key={`${selectedId}-${block.parameter.id}`}
                                 parameter={block.parameter}
-                                notices={languages.find((lang) => lang.id === selectedId)?.notices}
+                                notices={blockNotices(languages.find((lang) => lang.id === selectedId))}
                                 focusRequest={focusRequest}
                                 langId={selectedId}
                                 isAdmin={isAdmin}

@@ -7,7 +7,7 @@ export default function ParamBadges({ notices = [] }) {
     return (
         <span className="param-badges" aria-hidden="true">
             {badges.map((notice, i) => (
-                <NoticeIcon key={notice.kind} kind={notice.kind} className="param-badge" style={{ zIndex: badges.length - i }} withSymbol />
+                <NoticeIcon key={notice.kind} kind={notice.kind} className="param-badge" style={{ zIndex: badges.length - i }} />
             ))}
         </span>
     );

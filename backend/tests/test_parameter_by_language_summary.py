@@ -41,12 +41,15 @@ def kinds(lang):
 
 
 def test_targets_follow_the_compilation_order(db_session, admin):
-    assert language(db_session, admin)["targets"] == {"unfinished": "P1_A", "unanswered": "P1_A"}
+    targets = language(db_session, admin)["targets"]
+    assert (targets["unfinished"], targets["unanswered"]) == ("P1_A", "P1_A")
 
     answer(db_session, "P1_A", "no")
     answer(db_session, "P1_B", "missing")
 
-    assert language(db_session, admin)["targets"] == {"unfinished": "P1_S", "unanswered": "P1_B"}
+    targets = language(db_session, admin)["targets"]
+    assert (targets["unfinished"], targets["unanswered"]) == ("P1_S", "P1_B")
+    assert targets["unfinished_ids"] == ["P1_S"]
 
 
 def test_unanswered_language_has_no_notices(db_session, admin):

@@ -7,7 +7,7 @@ import useUnsavedChangesGuard from '../../utils/useUnsavedChangesGuard';
 import { readExampleClipboard, clearExampleClipboard } from '../../utils/exampleClipboard';
 import WizardLegend from '../../components/WizardLegend';
 import ParamBadges from '../../components/ParamBadges';
-import { noticesAriaText, COLOR_CLASS, COLOR_TITLE } from '../../components/notices';
+import { blockNotices, noticesAriaText, COLOR_CLASS, COLOR_TITLE } from '../../components/notices';
 import SquarePopover from './SquarePopover';
 import useSquarePopover from './useSquarePopover';
 import { saveResponse } from '../../utils/download';
@@ -412,7 +412,7 @@ export default function LanguageData() {
                 <ParameterBlock
                     key={currentParam.id}
                     parameter={currentParam}
-                    notices={currentParam.notices}
+                    notices={blockNotices(currentParam)}
                     focusRequest={focusRequest}
                     langId={language.id}
                     isAdmin={isAdmin}

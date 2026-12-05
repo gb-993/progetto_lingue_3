@@ -84,7 +84,7 @@ export default function SquarePopover({ popover, param, kind = 'parameter', onPi
                     onClick={() => onPick(param.id, item.questionId)}
                 >
                     {item.dot && <span className="notice-icon" style={{ '--notice-bg': target.dotColor }} aria-hidden="true" />}
-                    {item.notice && <NoticeIcon kind={item.notice} withSymbol />}
+                    {item.notice && <NoticeIcon kind={item.notice} />}
                     {item.label}
                 </button>
             ))}

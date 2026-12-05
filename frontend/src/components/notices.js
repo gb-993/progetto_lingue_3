@@ -9,6 +9,13 @@ export const NOTICE_KINDS = {
         legend: 'Answer conflict: a question and a stop question are both YES',
         legendSquare: 'is-complete',
         aria: 'a question and a stop question are both YES',
+        onQuestion: 'This stop question and another question are both YES',
+        questionLabel: 'Answer conflict',
+    },
+    incomplete: {
+        className: 'is-unfinished',
+        onQuestion: 'No answer or UNSURE: the parameter stays red until it is answered',
+        questionLabel: 'Not answered',
     },
     review: {
         icon: '✎',
@@ -23,17 +30,25 @@ export const NOTICE_KINDS = {
         explainsYellow: true,
     },
     missing: {
+        className: 'is-missing',
         label: (count) => plural(count, 'MISSING answer'),
+        onQuestion: 'Answered MISSING: the parameter stays yellow',
+        questionLabel: 'MISSING answer',
         explainsYellow: true,
     },
     'few-examples': {
+        className: 'is-few-examples',
         label: (count) => `${count} YES with < 2 examples`,
+        onQuestion: 'YES with fewer than 2 examples: add another example and save the block',
+        questionLabel: 'Fewer than 2 examples',
         explainsYellow: true,
     },
     fake: {
         className: 'is-fake',
         label: (count) => plural(count, 'fake example'),
         toggleLabel: 'Fake example',
+        onQuestion: 'An example of this answer is marked as fake',
+        questionLabel: 'Fake example',
         explainsYellow: true,
     },
     variation: {
@@ -45,6 +60,8 @@ export const NOTICE_KINDS = {
         legend: 'Subject to internal variation: an answer differs from another answer of this language (different speakers)',
         legendSquare: 'is-complete',
         aria: 'subject to internal variation',
+        onQuestion: 'This answer differs from another answer of this language (different speakers)',
+        questionLabel: 'Subject to internal variation',
     },
     'needs-work': {
         className: 'is-needs-work',
@@ -56,8 +73,19 @@ const kindOf = (notice) => NOTICE_KINDS[notice.kind];
 
 export const isBadge = (notice) => !!kindOf(notice)?.onSquare;
 
+const PRIORITY = Object.keys(NOTICE_KINDS);
+
+export const blockNotices = (cell) => {
+    const notices = cell?.notices || [];
+    const unfinishedIds = cell?.color === 'red' ? cell?.targets?.unfinished_ids || [] : [];
+    return unfinishedIds.length ? [...notices, { kind: 'incomplete', question_ids: unfinishedIds }] : notices;
+};
+
 export const questionNotices = (notices = [], questionId) =>
-    notices.filter((notice) => kindOf(notice)?.onQuestion && (notice.question_ids || []).includes(questionId));
+    notices
+        .filter((notice) => kindOf(notice)?.onQuestion && (notice.question_ids || []).includes(questionId))
+        .sort((a, b) => PRIORITY.indexOf(a.kind) - PRIORITY.indexOf(b.kind))
+        .slice(0, 1);
 
 export const BADGE_KINDS = Object.keys(NOTICE_KINDS).filter((kind) => NOTICE_KINDS[kind].onSquare);
 

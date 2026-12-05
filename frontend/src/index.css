@@ -1515,6 +1515,9 @@ details > summary::-webkit-details-marker { display:none; }
   margin-bottom: var(--form-field-mb, 1rem);
 }
 .example-undo__btn {
+.is-few-examples { --notice-bg: var(--warn); }
+.is-missing { --notice-bg: var(--warn); }
+.is-unfinished { --notice-bg: var(--brand); }
   display: inline-flex; align-items: center; justify-content: center;
   width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%;
   background: var(--bad); color: #fff; cursor: pointer;
