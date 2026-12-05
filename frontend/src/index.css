@@ -327,6 +327,7 @@ a:hover{text-decoration:underline}
   border-radius: 10px;
 }
 .sidebar-nav .nav-list .btn .nav-icon{
+  max-width: none;
   flex-shrink: 0;
 }
 /* etichette su una riga, troncate con … */

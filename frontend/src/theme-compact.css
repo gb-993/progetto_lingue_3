@@ -124,6 +124,14 @@
   min-height: 1.8rem;
   border-radius: 5px;
 }
+@media (min-width: 961px) {
+  :root[data-density="compact"] .sidebar.is-collapsed {
+    padding: var(--sp-4) var(--sp-2);
+  }
+  :root[data-density="compact"] .sidebar.is-collapsed .nav-list .btn {
+    padding: .3rem 0;
+  }
+}
 
 /* Toggle sidebar */
 :root[data-density="compact"] .sidebar-toggle {
