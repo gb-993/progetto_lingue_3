@@ -9,6 +9,7 @@ import ConfirmDialog from '../../components/ConfirmDialog';
 import NoticeToast from '../../components/NoticeToast';
 import { RowActionsMenu, DropdownItem, MenuButton } from '../../components/ActionsMenu';
 import { downloadBlob } from '../../utils/download';
+import { ActiveLabel } from '../../components/ActiveStatus';
 
 const INITIAL_FILTERS = {
     schema: '',
@@ -311,7 +312,7 @@ export default function ParameterList() {
                     {activeFilterCount > 0 && <span className="filter-count">{activeFilterCount}</span>}
                 </button>
                 <div className="filter-card-body">
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 'var(--filter-card-gap, 0.75rem)', alignItems: 'end' }}>
+                <div className="filter-grid">
                     <FilterField label="Search">
                         <input
                             type="search"
@@ -407,7 +408,7 @@ export default function ParameterList() {
                             <th className="hide-mobile col-lines" title="Number of non-stop questions">#Q</th>
                             <th className="hide-mobile col-lines" title="Number of stop questions">#QS</th>
                             <th className="hide-mobile col-lines">Status</th>
-                            <th>Actions</th>
+                            <th className="col-sticky-right">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -429,9 +430,7 @@ export default function ParameterList() {
                                     key={param.id}
                                     className={param.is_active ? '' : 'is-disabled'}
                                     style={{
-                                        opacity: isDragging ? 0.4 : (param.is_active ? 1 : 0.55),
-                                        color: param.is_active ? undefined : 'var(--text-muted)',
-                                        background: param.is_active ? undefined : 'var(--surface-2)',
+                                        opacity: isDragging ? 0.4 : undefined,
                                         boxShadow: isDropAbove
                                             ? 'inset 0 2px 0 var(--brand)'
                                             : isDropBelow
@@ -485,11 +484,9 @@ export default function ParameterList() {
                                     <td className="hide-mobile col-lines" style={{ textAlign: 'center' }}>{param.questions_count ?? 0}</td>
                                     <td className="hide-mobile col-lines" style={{ textAlign: 'center' }}>{param.stop_count ?? 0}</td>
                                     <td className="hide-mobile col-lines" style={{ textAlign: 'center' }}>
-                                        <span className={`status ${param.is_active ? 'ok' : 'bad'}`}>
-                                            {param.is_active ? 'Active' : 'Disabled'}
-                                        </span>
+                                        <ActiveLabel isActive={param.is_active} />
                                     </td>
-                                    <td style={{ whiteSpace: 'nowrap', verticalAlign: 'middle', textAlign: 'right' }}>
+                                    <td className="col-sticky-right" style={{ whiteSpace: 'nowrap', verticalAlign: 'middle', textAlign: 'right' }}>
                                         <div className="row-actions" style={{ flexWrap: 'nowrap', justifyContent: 'flex-end' }}>
                                             <Link
                                                 to={`/parameters/${param.id}/data`}

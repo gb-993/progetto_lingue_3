@@ -5,6 +5,7 @@ import { searchMatchesOrIdList, ID_LIST_SEARCH_TITLE } from '../../utils/search'
 import usePersistentState from '../../utils/usePersistentState';
 import DeactivateQuestionDialog from './DeactivateQuestionDialog';
 import DeleteQuestionDialog from './DeleteQuestionDialog';
+import { ActiveLabel } from '../../components/ActiveStatus';
 
 function truncate(text, n = 70) {
     if (!text) return '';
@@ -14,7 +15,7 @@ function truncate(text, n = 70) {
 export default function QuestionList() {
     const [questions, setQuestions] = useState([]);
     const [search, setSearch] = usePersistentState('questions:search', '');
-    const [hideInactive, setHideInactive] = usePersistentState('questions:hideInactive', false);
+    const [activeFilter, setActiveFilter] = usePersistentState('questions:active', 'all');
 
     const fetchQuestions = async () => {
         try {
@@ -30,7 +31,12 @@ export default function QuestionList() {
     }, []);
 
     const filteredQuestions = questions
-        .filter(question => !hideInactive || question.is_active !== false)
+        .filter(question => {
+            const isActive = question.is_active !== false;
+            if (activeFilter === 'yes') return isActive;
+            if (activeFilter === 'no') return !isActive;
+            return true;
+        })
         .filter(question => searchMatchesOrIdList(question, search));
 
     const [deactivateCandidate, setDeactivateCandidate] = useState(null);
@@ -73,11 +79,11 @@ export default function QuestionList() {
                 borderRadius: '8px',
                 marginBottom: '1rem',
                 display: 'grid',
-                gridTemplateColumns: 'minmax(0, 1fr) auto',
+                gridTemplateColumns: 'minmax(0, 680px) auto minmax(0, 1fr)',
                 alignItems: 'center',
                 gap: '1rem',
             }}>
-                <div className="toolbar__form" style={{ maxWidth: 'none', width: '100%' }}>
+                <div className="toolbar__form" style={{ width: '100%' }}>
                     <input
                         type="search"
                         placeholder="Search every field (ID, parameter, text, instructions, template)..."
@@ -86,7 +92,17 @@ export default function QuestionList() {
                         onChange={(e) => setSearch(e.target.value)}
                     />
                 </div>
-                <div className="toolbar__add">
+                <select
+                    value={activeFilter}
+                    onChange={(e) => setActiveFilter(e.target.value)}
+                    aria-label="Active"
+                    title="Active"
+                >
+                    <option value="all">All</option>
+                    <option value="yes">Only Active</option>
+                    <option value="no">Only Inactive</option>
+                </select>
+                <div className="toolbar__add" style={{ justifySelf: 'end' }}>
                     <Link to="/admin/questions/add" className="btn btn--primary">Add Question</Link>
                 </div>
             </section>
@@ -98,22 +114,7 @@ export default function QuestionList() {
                             <th>ID</th>
                             <th>Text Snippet</th>
                             <th className="hide-mobile">Type</th>
-                            <th className="hide-mobile">
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                                    <span>Is Active</span>
-                                    <label
-                                        style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontWeight: 400, fontSize: '0.72rem', cursor: 'pointer', whiteSpace: 'nowrap' }}
-                                        title="Hide deactivated questions from the list"
-                                    >
-                                        <input
-                                            type="checkbox"
-                                            checked={hideInactive}
-                                            onChange={(e) => setHideInactive(e.target.checked)}
-                                        />
-                                        <span className="muted"></span>
-                                    </label>
-                                </div>
-                            </th>
+                            <th className="hide-mobile">Status</th>
                             <th>Actions</th>
                         </tr>
                     </thead>
@@ -121,7 +122,7 @@ export default function QuestionList() {
                         {filteredQuestions.map(question => {
                             const isActive = question.is_active !== false;
                             return (
-                                <tr key={question.id} style={{ opacity: isActive ? 1 : 0.5 }}>
+                                <tr key={question.id} className={isActive ? '' : 'is-disabled'}>
                                     <td style={{ fontWeight: 'bold' }}>{question.id}</td>
                                     <td>{truncate(question.text, 70)}</td>
                                     <td className="hide-mobile">
@@ -130,9 +131,7 @@ export default function QuestionList() {
                                             : <span className="muted">Standard</span>}
                                     </td>
                                     <td className="hide-mobile" style={{ textAlign: 'center' }}>
-                                        {isActive
-                                            ? <span className="status ok">Yes</span>
-                                            : <span className="status bad">No</span>}
+                                        <ActiveLabel isActive={isActive} />
                                     </td>
                                     <td style={{ whiteSpace: 'nowrap', verticalAlign: 'middle', textAlign: 'right' }}>
                                         <div className="row-actions" style={{ flexWrap: 'nowrap' }}>

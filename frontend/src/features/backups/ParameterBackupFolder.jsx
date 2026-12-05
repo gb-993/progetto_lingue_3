@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import api from '../../api';
 import { formatBackendDate } from '../../utils/dateFormat';
 import usePersistentState from '../../utils/usePersistentState';
+import { ActiveLabel } from '../../components/ActiveStatus';
 
 export default function ParameterBackupFolder() {
     const { timestamp } = useParams();
@@ -84,9 +85,7 @@ export default function ParameterBackupFolder() {
                             <td className="muted small">{sub.schema || '—'}</td>
                             <td>{sub.param_type ? <span className="badge">{sub.param_type}</span> : '—'}</td>
                             <td>
-                                <span className={`status ${sub.is_active ? 'ok' : 'bad'}`}>
-                                    {sub.is_active ? 'Active' : 'Disabled'}
-                                </span>
+                                <ActiveLabel isActive={sub.is_active} />
                             </td>
                             <td style={{ textAlign: 'right' }}>
                                 <Link className="btn btn-sm btn-outline-primary" to={`/admin/backups/parameters/submissions/${sub.id}`}>

@@ -494,7 +494,7 @@ export default function LanguageList() {
                         {activeFilterCount > 0 && <span className="filter-count">{activeFilterCount}</span>}
                     </button>
                     <div className="filter-card-body">
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 'var(--filter-card-gap, 0.75rem)', alignItems: 'end' }}>
+                    <div className="filter-grid">
                         <FilterField label="Search">
                             <input
                                 type="search"
