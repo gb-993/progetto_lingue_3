@@ -85,7 +85,10 @@
 
 /* padding della sidebar */
 :root[data-density="compact"] .sidebar {
-  padding: var(--sp-4) 0.75rem;
+  padding: var(--sp-4) 0.2rem;
+}
+:root[data-density="compact"] .sidebar:not(.is-collapsed) :is(.sidebar-header, .nav-divider-label) {
+  padding-inline: 0.35rem;
 }
 
 /* Body centrale: meno padding ai lati e sopra/sotto */
@@ -244,13 +247,7 @@
 
 /* Dashboard */
 :root[data-density="compact"] .dashboard-grid-admin {
-  gap: var(--sp-4);
-}
-:root[data-density="compact"] .admin-counters {
-  gap: var(--sp-2);
-}
-:root[data-density="compact"] .latest-changes-head {
-  padding: var(--sp-3) var(--sp-4) var(--sp-2);
+  --dash-gap: var(--sp-4);
 }
 :root[data-density="compact"] .dashboard-flex {
   gap: var(--sp-4);

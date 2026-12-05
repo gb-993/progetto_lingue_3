@@ -1,5 +1,5 @@
-import { useState, useEffect, useLayoutEffect, useRef } from 'react';
-import { Link } from 'react-router-dom';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import api from '../../api';
 import { useAuth } from '../../context/AuthContext';
 import { NoticeIcon, UncertainMark } from '../../components/Notice';
@@ -72,57 +72,175 @@ const WIDGETS = [
     { key: 'latest-changes', label: 'Latest Changes' },
 ];
 const LATEST_CHANGES = 'latest-changes';
-const GROWING_WIDGETS = ['awaiting-review', 'languages-progress', 'parameters-progress', LATEST_CHANGES];
+const TALL_WIDGETS = [LATEST_CHANGES];
 const WIDGET_KEYS = WIDGETS.map(w => w.key);
-const DEFAULT_LAYOUT = { selected: ['to-fix', LATEST_CHANGES], order: WIDGET_KEYS };
-const NARROW_SCREEN = '(max-width: 900px)';
+const DEFAULT_LAYOUT = { positions: { 'to-fix': [1, 1], [LATEST_CHANGES]: [2, 1] } };
 const WIDGETS_STORAGE_KEY = 'pcm-dashboard-widgets';
+const GRID_COLUMNS = 2;
+const EDIT_EXTRA_ROWS = 2;
+
+const slotsOf = (key) => (TALL_WIDGETS.includes(key) ? 2 : 1);
+const cellsOf = (key, [column, row], span = slotsOf(key)) => Array.from({ length: span }, (_, i) => [column, row + i]);
+const cellId = ([column, row]) => `${column}:${row}`;
+
+function occupancy(positions) {
+    const taken = {};
+    Object.entries(positions).forEach(([key, cell]) => cellsOf(key, cell).forEach(c => { taken[cellId(c)] = key; }));
+    return taken;
+}
+
+function positionsFromColumns(columns) {
+    const positions = {};
+    const seen = new Set();
+    columns.forEach((column, columnIndex) => {
+        let row = 1;
+        column.filter(key => WIDGET_KEYS.includes(key) && !seen.has(key)).forEach(key => {
+            seen.add(key);
+            positions[key] = [columnIndex + 1, row];
+            row += slotsOf(key);
+        });
+    });
+    return positions;
+}
+
+function cleanPositions(saved) {
+    const positions = {};
+    Object.entries(saved).forEach(([key, cell]) => {
+        const [column, row] = Array.isArray(cell) ? cell : [];
+        if (!WIDGET_KEYS.includes(key) || ![1, 2].includes(column) || !(row >= 1)) return;
+        const taken = occupancy(positions);
+        if (cellsOf(key, [column, row]).some(c => taken[cellId(c)])) return;
+        positions[key] = [column, Math.floor(row)];
+    });
+    return positions;
+}
 
 function readSavedLayout() {
     try {
         const saved = JSON.parse(localStorage.getItem(WIDGETS_STORAGE_KEY));
+        if (saved?.positions && typeof saved.positions === 'object') return { positions: cleanPositions(saved.positions) };
+        if (Array.isArray(saved?.columns)) return { positions: positionsFromColumns(saved.columns) };
         const selected = Array.isArray(saved) ? saved : saved?.selected;
         if (!Array.isArray(selected)) return DEFAULT_LAYOUT;
-        const savedOrder = (Array.isArray(saved?.order) ? saved.order : []).filter(key => WIDGET_KEYS.includes(key));
-        return {
-            selected: selected.filter(key => WIDGET_KEYS.includes(key)),
-            order: [...savedOrder, ...WIDGET_KEYS.filter(key => !savedOrder.includes(key))],
-        };
+        const order = Array.isArray(saved?.order) ? saved.order : WIDGET_KEYS;
+        const visible = order.filter(key => selected.includes(key));
+        return { positions: positionsFromColumns([visible.filter((_, i) => i % 2 === 0), visible.filter((_, i) => i % 2 === 1)]) };
     } catch {
         return DEFAULT_LAYOUT;
     }
 }
 
-function useNarrowScreen() {
-    const [narrow, setNarrow] = useState(() => window.matchMedia(NARROW_SCREEN).matches);
-    useEffect(() => {
-        const query = window.matchMedia(NARROW_SCREEN);
-        const update = () => setNarrow(query.matches);
-        query.addEventListener('change', update);
-        return () => query.removeEventListener('change', update);
-    }, []);
-    return narrow;
-}
-
-function moveOnto(list, moved, target) {
-    const from = list.indexOf(moved);
-    const to = list.indexOf(target);
-    if (from === to) return list;
-    const next = list.filter(key => key !== moved);
-    next.splice(to, 0, moved);
+function moveTo(positions, dragged, cell) {
+    const newCells = cellsOf(dragged, cell);
+    const taken = occupancy(positions);
+    const displaced = [...new Set(newCells.map(c => taken[cellId(c)]).filter(key => key && key !== dragged))];
+    const tall = displaced.find(key => TALL_WIDGETS.includes(key));
+    if (tall) return moveTo(positions, tall, positions[dragged]);
+    const freed = cellsOf(dragged, positions[dragged]).filter(c => !newCells.some(n => cellId(n) === cellId(c)));
+    const next = { ...positions, [dragged]: cell };
+    displaced
+        .sort((a, b) => positions[a][1] - positions[b][1])
+        .forEach((key, i) => { next[key] = freed[i]; });
     return next;
 }
 
+function firstFreeCell(positions, key) {
+    const taken = occupancy(positions);
+    for (let row = 1; ; row += 1) {
+        for (let column = 1; column <= GRID_COLUMNS; column += 1) {
+            if (cellsOf(key, [column, row]).every(c => !taken[cellId(c)])) return [column, row];
+        }
+    }
+}
+
+function usedRows(positions) {
+    return Object.entries(positions).reduce((max, [key, [, row]]) => Math.max(max, row + slotsOf(key) - 1), 0);
+}
+
+function freeCells(positions) {
+    const taken = occupancy(positions);
+    const cells = [];
+    for (let row = 1; row <= usedRows(positions) + EDIT_EXTRA_ROWS; row += 1) {
+        for (let column = 1; column <= GRID_COLUMNS; column += 1) {
+            if (!taken[cellId([column, row])]) cells.push([column, row]);
+        }
+    }
+    return cells;
+}
+
+function withExpansion(positions, expanded) {
+    const bottomOf = {};
+    return Object.entries(positions)
+        .sort(([, a], [, b]) => a[1] - b[1] || a[0] - b[0])
+        .map(([key, [column, row]]) => {
+            const span = slotsOf(key) + (expanded.has(key) && !TALL_WIDGETS.includes(key) ? 1 : 0);
+            const placedRow = Math.max(row, (bottomOf[column] || 0) + 1);
+            bottomOf[column] = placedRow + span - 1;
+            return { key, column, row: placedRow, span };
+        });
+}
+
+const PanelContext = createContext(null);
+const SELF_EXPANDING_WIDGETS = ['to-fix'];
+const SCROLLING_WIDGETS = [LATEST_CHANGES, 'languages-progress', 'parameters-progress'];
+
 const labelOf = (key) => WIDGETS.find(w => w.key === key).label;
 
-function EditablePanel({ panelKey, editing, dragging, onDragStart, onDragOver, onRemove, children }) {
-    const classes = ['dashboard-panel'];
-    if (GROWING_WIDGETS.includes(panelKey)) classes.push('is-growing');
-    if (editing) classes.push('is-editing');
-    if (dragging === panelKey) classes.push('is-dragging');
+function EmptySlot({ column, row, active, onDragOver, onDrop }) {
     return (
         <div
+            className={`dashboard-empty-slot${active ? ' is-drop-target' : ''}`}
+            style={{ '--col': column, '--row': row, '--span': 1 }}
+            onDragOver={(e) => {
+                e.preventDefault();
+                onDragOver();
+            }}
+            onDrop={(e) => {
+                e.preventDefault();
+                onDrop();
+            }}
+        />
+    );
+}
+
+function EditablePanel({ placement, editing, expanded, onExpand, dragging, dropTarget, onDragStart, onDragOver, onDrop, onRemove, children }) {
+    const { key: panelKey, column, row, span } = placement;
+    const panelRef = useRef(null);
+    const [overflowing, setOverflowing] = useState(false);
+    const scrolling = SCROLLING_WIDGETS.includes(panelKey);
+    const ownToggle = scrolling || SELF_EXPANDING_WIDGETS.includes(panelKey);
+
+    useEffect(() => {
+        const list = panelRef.current?.querySelector('.counter-list');
+        if (!list || ownToggle) return undefined;
+        const check = () => setOverflowing(list.scrollHeight > list.clientHeight + 1);
+        const resize = new ResizeObserver(check);
+        const watchChildren = () => [...list.children].forEach(child => resize.observe(child));
+        resize.observe(list);
+        watchChildren();
+        const mutation = new MutationObserver(() => {
+            watchChildren();
+            check();
+        });
+        mutation.observe(list, { childList: true, subtree: true });
+        return () => {
+            resize.disconnect();
+            mutation.disconnect();
+        };
+    }, [ownToggle]);
+
+    const showToggle = !editing && !ownToggle && (expanded || overflowing);
+    const classes = ['dashboard-panel'];
+    if (scrolling || expanded) classes.push('is-scrollable');
+    if (showToggle) classes.push('has-toggle');
+    if (editing) classes.push('is-editing');
+    if (dragging === panelKey) classes.push('is-dragging');
+    if (dropTarget === panelKey && dragging !== panelKey) classes.push('is-drop-target');
+    return (
+        <div
+            ref={panelRef}
             className={classes.join(' ')}
+            style={{ '--col': column, '--row': row, '--span': span }}
             draggable={editing}
             onDragStart={editing ? (e) => {
                 e.dataTransfer.setData('text/plain', panelKey);
@@ -132,6 +250,10 @@ function EditablePanel({ panelKey, editing, dragging, onDragStart, onDragOver, o
                 e.preventDefault();
                 onDragOver(panelKey);
             } : undefined}
+            onDrop={editing ? (e) => {
+                e.preventDefault();
+                onDrop(panelKey);
+            } : undefined}
         >
             {editing && (
                 <div className="dashboard-panel__tools">
@@ -139,31 +261,31 @@ function EditablePanel({ panelKey, editing, dragging, onDragStart, onDragOver, o
                     <button type="button" className="dashboard-panel__remove" onClick={() => onRemove(panelKey)} title={`Remove ${labelOf(panelKey)}`} aria-label={`Remove ${labelOf(panelKey)}`}>×</button>
                 </div>
             )}
-            {children}
+            <PanelContext.Provider value={{ expand: () => onExpand(panelKey, true), collapse: () => onExpand(panelKey, false) }}>
+                {children}
+            </PanelContext.Provider>
+            {showToggle && (
+                <button type="button" className="dashboard-panel__more" onClick={() => onExpand(panelKey, !expanded)}>
+                    {expanded ? 'Show less' : 'Show more'}
+                </button>
+            )}
         </div>
     );
-}
-
-function fitToPageBottom(grid) {
-    if (grid.classList.contains('is-single')) {
-        grid.style.minHeight = '';
-        return;
-    }
-    const sidebar = document.querySelector('.sidebar');
-    const bottom = sidebar ? sidebar.getBoundingClientRect().bottom : window.innerHeight;
-    grid.style.minHeight = `${Math.max(0, bottom - grid.getBoundingClientRect().top)}px`;
 }
 
 function AdminDashboard() {
     const [layout, setLayout] = useState(readSavedLayout);
     const [editing, setEditing] = useState(false);
     const [dragging, setDragging] = useState(null);
-    const narrow = useNarrowScreen();
-    const gridRef = useRef(null);
+    const [dropTarget, setDropTarget] = useState(null);
+    const [expandedPanels, setExpandedPanels] = useState(() => new Set());
 
     useEffect(() => {
         if (!dragging) return undefined;
-        const stop = () => setDragging(null);
+        const stop = () => {
+            setDragging(null);
+            setDropTarget(null);
+        };
         const events = ['dragend', 'drop', 'mousemove'];
         events.forEach(type => window.addEventListener(type, stop));
         return () => events.forEach(type => window.removeEventListener(type, stop));
@@ -182,15 +304,6 @@ function AdminDashboard() {
             .catch(err => setError(err.response?.data?.detail || 'Error loading the dashboard.'))
             .finally(() => setLoading(false));
     }, []);
-
-    useLayoutEffect(() => {
-        const grid = gridRef.current;
-        if (!grid) return undefined;
-        const fit = () => fitToPageBottom(grid);
-        fit();
-        window.addEventListener('resize', fit);
-        return () => window.removeEventListener('resize', fit);
-    }, [data, layout, narrow]);
 
     if (loading) return <div className="container">Loading...</div>;
     if (error) return <div className="container alert alert-error">{error}</div>;
@@ -222,23 +335,54 @@ function AdminDashboard() {
             }))} />
         ),
     };
-    const visible = (key) => layout.selected.includes(key);
-    const hidden = WIDGET_KEYS.filter(key => !visible(key));
+    const { positions } = layout;
+    const hidden = WIDGET_KEYS.filter(key => !positions[key]);
+    const dropOn = (cell) => {
+        if (dragging) changeLayout({ positions: moveTo(positions, dragging, cell) });
+    };
     const panelProps = {
         editing,
         dragging,
+        dropTarget,
         onDragStart: setDragging,
-        onDragOver: (target) => {
-            if (dragging && dragging !== target) changeLayout({ ...layout, order: moveOnto(layout.order, dragging, target) });
+        onDragOver: setDropTarget,
+        onDrop: (target) => { if (target !== dragging) dropOn(positions[target]); },
+        onRemove: (key) => {
+            const next = { ...positions };
+            delete next[key];
+            changeLayout({ positions: next });
         },
-        onRemove: (key) => changeLayout({ ...layout, selected: layout.selected.filter(k => k !== key) }),
     };
-    const panels = layout.order.filter(visible).map(key => (
-        <EditablePanel key={key} panelKey={key} {...panelProps}>{cards[key]}</EditablePanel>
+    const onExpand = (key, open) => setExpandedPanels(prev => {
+        const next = new Set(prev);
+        if (open) next.add(key);
+        else next.delete(key);
+        return next;
+    });
+    const panels = withExpansion(positions, editing ? new Set() : expandedPanels).map(placement => (
+        <EditablePanel
+            key={placement.key}
+            placement={placement}
+            expanded={!editing && expandedPanels.has(placement.key)}
+            onExpand={onExpand}
+            {...panelProps}
+        >
+            {cards[placement.key]}
+        </EditablePanel>
     ));
-    const columns = narrow || panels.length < 2
-        ? [panels]
-        : [panels.filter((_, i) => i % 2 === 0), panels.filter((_, i) => i % 2 === 1)];
+    const emptySlots = editing ? freeCells(positions).map(([column, row]) => {
+        const id = cellId([column, row]);
+        return (
+            <EmptySlot
+                key={id}
+                column={column}
+                row={row}
+                active={dropTarget === id}
+                onDragOver={() => setDropTarget(id)}
+                onDrop={() => dropOn([column, row])}
+            />
+        );
+    }) : null;
 
     return (
         <>
@@ -248,7 +392,7 @@ function AdminDashboard() {
                         {hidden.length > 0 && (
                             <MenuButton label="+ Add panel">
                                 {hidden.map(key => (
-                                    <DropdownItem key={key} onClick={() => changeLayout({ ...layout, selected: [...layout.selected, key] })}>
+                                    <DropdownItem key={key} onClick={() => changeLayout({ positions: { ...positions, [key]: firstFreeCell(positions, key) } })}>
                                         {labelOf(key)}
                                     </DropdownItem>
                                 ))}
@@ -260,9 +404,7 @@ function AdminDashboard() {
                     <button type="button" className="btn btn--small" onClick={() => setEditing(true)}>Edit dashboard</button>
                 )}
             </div>
-            <div ref={gridRef} className={`dashboard-grid-admin${columns.length === 1 ? ' is-single' : ''}`}>
-                {columns.map((column, i) => column.length > 0 && <div key={i} className="admin-counters">{column}</div>)}
-            </div>
+            <div className="dashboard-grid-admin">{panels}{emptySlots}</div>
         </>
     );
 }
@@ -274,14 +416,9 @@ function PendingApprovalsCard({ items }) {
             {items.length > 0 ? (
                 <div className="counter-list" style={{ marginTop: '0.3rem' }}>
                     {items.map(l => (
-                        <div key={l.id} style={{ marginBottom: '0.2rem', fontSize: '0.85rem' }}>
-                            <Link
-                                to={`/languages/${l.id}/data`}
-                                style={{ fontWeight: 600 }}
-                            >
-                                → Review {l.name_full}
-                            </Link>
-                        </div>
+                        <Link key={l.id} to={`/languages/${l.id}/data`} className="hover-row" style={{ display: 'block', paddingBlock: '0.15rem', fontSize: '0.85rem' }}>
+                            <span className="row-main" style={{ fontWeight: 600 }}>→ Review {l.name_full}</span>
+                        </Link>
                     ))}
                 </div>
             ) : (
@@ -309,75 +446,74 @@ function LanguagesByStatusCard({ byStatus, byStatusList }) {
     return (
         <div className="card counter-card">
             <h3 className="admin-label">Languages by Status</h3>
-            <div className="status-grid">
-                {cells.map(c => {
-                    const isActive = expanded === c.key;
-                    return (
-                        <button
-                            key={c.key}
-                            type="button"
-                            onClick={() => toggle(c.key)}
-                            className={`status-cell${isActive ? ' is-active' : ''}`}
-                            title={`Show ${c.label.toLowerCase()} languages`}
-                        >
-                            <div className="status-num" style={{ color: c.color }}>
-                                {safe[c.key] || 0}
-                            </div>
-                            <div className="status-lab">{c.label}</div>
-                        </button>
-                    );
-                })}
-            </div>
-
-            {expanded && (
-                <div style={{
-                    marginTop: '0.4rem',
-                    border: '1px solid var(--border)',
-                    borderRadius: '5px',
-                    background: 'var(--surface)',
-                    color: 'var(--text)',
-                }}>
-                    <div style={{
-                        display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                        padding: '0.25rem 0.5rem', borderBottom: '1px solid var(--border)',
-                        fontSize: '0.72rem', fontWeight: 600, color: 'var(--text-muted)',
-                    }}>
-                        <span>{expandedCell?.label} ({expandedList.length})</span>
-                        <button
-                            type="button"
-                            onClick={() => setExpanded(null)}
-                            style={{
-                                background: 'none', border: 'none', cursor: 'pointer',
-                                color: 'var(--text-muted)', fontSize: '0.95rem', lineHeight: 1, padding: '0 0.2rem',
-                            }}
-                            title="Close"
-                            aria-label="Close"
-                        >
-                            ×
-                        </button>
-                    </div>
-                    {expandedList.length === 0 ? (
-                        <p className="muted small" style={{ margin: 0, padding: '0.4rem 0.5rem' }}>
-                            No languages with this status.
-                        </p>
-                    ) : (
-                        <div style={{ maxHeight: '160px', overflowY: 'auto', padding: '0.2rem 0.5rem' }}>
-                            {expandedList.map(l => (
-                                <div key={l.id} style={{
-                                    display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                                    fontSize: '0.78rem', padding: '0.15rem 0',
-                                    borderBottom: '1px solid var(--border)',
-                                }}>
-                                    <Link to={`/languages/${l.id}/data`} title={l.name_full}>
-                                        {l.name_full}
-                                    </Link>
-                                    <span className="muted" style={{ fontSize: '0.7rem' }}>{l.id}</span>
+            <div className="counter-list">
+                <div className="status-grid">
+                    {cells.map(c => {
+                        const isActive = expanded === c.key;
+                        return (
+                            <button
+                                key={c.key}
+                                type="button"
+                                onClick={() => toggle(c.key)}
+                                className={`status-cell${isActive ? ' is-active' : ''}`}
+                                title={`Show ${c.label.toLowerCase()} languages`}
+                            >
+                                <div className="status-num" style={{ color: c.color }}>
+                                    {safe[c.key] || 0}
                                 </div>
-                            ))}
-                        </div>
-                    )}
+                                <div className="status-lab">{c.label}</div>
+                            </button>
+                        );
+                    })}
                 </div>
-            )}
+
+                {expanded && (
+                    <div style={{
+                        marginTop: '0.4rem',
+                        border: '1px solid var(--border)',
+                        borderRadius: '5px',
+                        background: 'var(--surface)',
+                        color: 'var(--text)',
+                    }}>
+                        <div style={{
+                            display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+                            padding: '0.25rem 0.5rem', borderBottom: '1px solid var(--border)',
+                            fontSize: '0.72rem', fontWeight: 600, color: 'var(--text-muted)',
+                        }}>
+                            <span>{expandedCell?.label} ({expandedList.length})</span>
+                            <button
+                                type="button"
+                                onClick={() => setExpanded(null)}
+                                style={{
+                                    background: 'none', border: 'none', cursor: 'pointer',
+                                    color: 'var(--text-muted)', fontSize: '0.95rem', lineHeight: 1, padding: '0 0.2rem',
+                                }}
+                                title="Close"
+                                aria-label="Close"
+                            >
+                                ×
+                            </button>
+                        </div>
+                        {expandedList.length === 0 ? (
+                            <p className="muted small" style={{ margin: 0, padding: '0.4rem 0.5rem' }}>
+                                No languages with this status.
+                            </p>
+                        ) : (
+                            <div style={{ padding: '0.2rem 0.5rem' }}>
+                                {expandedList.map(l => (
+                                    <Link key={l.id} to={`/languages/${l.id}/data`} title={l.name_full} className="hover-row" style={{
+                                        display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+                                        fontSize: '0.78rem', paddingBlock: '0.15rem',
+                                    }}>
+                                        <span className="row-main">{l.name_full}</span>
+                                        <span className="muted" style={{ fontSize: '0.7rem' }}>{l.id}</span>
+                                    </Link>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                )}
+            </div>
         </div>
     );
 }
@@ -401,17 +537,19 @@ function LastWorkedOnCard({ items }) {
     return (
         <div className="card counter-card">
             <h3 className="admin-label">Last worked on</h3>
-            {items.length === 0 ? (
-                <p className="muted small" style={{ margin: '0.25rem 0 0' }}>Nothing yet.</p>
-            ) : items.map(item => {
-                const { label, to } = workedOnLink(item);
-                return (
-                    <Link key={`${item.kind}-${label}`} to={to} className="worked-row">
-                        <span>{label}</span>
-                        <span className="muted">{formatBackendDate(item.at, WORKED_ON_DATE)}</span>
-                    </Link>
-                );
-            })}
+            <div className="counter-list">
+                {items.length === 0 ? (
+                    <p className="muted small" style={{ margin: '0.25rem 0 0' }}>Nothing yet.</p>
+                ) : items.map(item => {
+                    const { label, to } = workedOnLink(item);
+                    return (
+                        <Link key={`${item.kind}-${label}`} to={to} className="worked-row hover-row">
+                            <span className="row-main">{label}</span>
+                            <span className="muted">{formatBackendDate(item.at, WORKED_ON_DATE)}</span>
+                        </Link>
+                    );
+                })}
+            </div>
         </div>
     );
 }
@@ -430,15 +568,17 @@ function TeamActivityCard({ people }) {
     return (
         <div className="card counter-card">
             <h3 className="admin-label">Team activity · last 7 days</h3>
-            {people.length === 0 ? (
-                <p className="muted small" style={{ margin: '0.25rem 0 0' }}>No activity.</p>
-            ) : people.map(person => (
-                <div key={person.user} className="team-row">
-                    <strong>{person.user}</strong>
-                    <span className="team-row__what">{teamActivityText(person)}</span>
-                    <span className="muted" title={formatBackendDate(person.last_at)}>{fmtAgo(person.last_at)}</span>
-                </div>
-            ))}
+            <div className="counter-list">
+                {people.length === 0 ? (
+                    <p className="muted small" style={{ margin: '0.25rem 0 0' }}>No activity.</p>
+                ) : people.map(person => (
+                    <div key={person.user} className="team-row hover-row">
+                        <strong>{person.user}</strong>
+                        <span className="team-row__what">{teamActivityText(person)}</span>
+                        <span className="muted" title={formatBackendDate(person.last_at)}>{fmtAgo(person.last_at)}</span>
+                    </div>
+                ))}
+            </div>
         </div>
     );
 }
@@ -452,10 +592,10 @@ function ProgressCard({ title, rows }) {
                     <Link
                         key={row.id}
                         to={row.to}
-                        className="progress-row"
+                        className="progress-row hover-row"
                         title={`${row.name} · ${row.pct}% · ${completionMeta(row.completion).label}${row.forced ? ' (forced by a super-admin)' : ''}`}
                     >
-                        <span className="progress-row__name">{row.shown}</span>
+                        <span className="progress-row__name row-main">{row.shown}</span>
                         <span className="assignment-row__bar">
                             <span style={{ width: `${row.pct}%`, background: completionMeta(row.completion).color }} />
                         </span>
@@ -480,16 +620,14 @@ const languageChips = (groups, countOf) => groups.map(g => ({
     to: `/languages/${g.language_id}/data?param=${encodeURIComponent(g.params[0].id)}`,
 }));
 
-function ToFixRow({ icon, title, total, chips }) {
-    const [expanded, setExpanded] = useState(false);
+function ToFixRow({ icon, title, chips, open, onToggle }) {
     if (!chips.length) return null;
-    const shown = expanded ? chips : chips.slice(0, MAX_CHIPS);
+    const shown = open ? chips : chips.slice(0, MAX_CHIPS);
     const hiddenCount = chips.length - shown.length;
     return (
-        <div className="to-fix-row">
+        <div className="to-fix-row hover-row">
             {icon}
             <span className="to-fix-title">{title}</span>
-            <span className="to-fix-total">{total}</span>
             <span className="to-fix-links">
                 {shown.map(c => (
                     <Link key={c.key} to={c.to} title={c.title} style={LINK_STYLE}>
@@ -497,14 +635,10 @@ function ToFixRow({ icon, title, total, chips }) {
                     </Link>
                 ))}
                 {hiddenCount > 0 && (
-                    <button type="button" className="to-fix-more" onClick={() => setExpanded(true)}>
-                        +{hiddenCount} more
-                    </button>
+                    <button type="button" className="to-fix-more" onClick={() => onToggle(true)}>+{hiddenCount} more</button>
                 )}
-                {expanded && chips.length > MAX_CHIPS && (
-                    <button type="button" className="to-fix-more" onClick={() => setExpanded(false)}>
-                        less
-                    </button>
+                {open && chips.length > MAX_CHIPS && (
+                    <button type="button" className="to-fix-more" onClick={() => onToggle(false)}>less</button>
                 )}
             </span>
         </div>
@@ -512,19 +646,27 @@ function ToFixRow({ icon, title, total, chips }) {
 }
 
 function ToFixCard({ data }) {
+    const panel = useContext(PanelContext);
+    const [openRows, setOpenRows] = useState(() => new Set());
+    const toggleRow = (key, open) => {
+        const next = new Set(openRows);
+        if (open) next.add(key);
+        else next.delete(key);
+        setOpenRows(next);
+        if (next.size > 0) panel?.expand();
+        else panel?.collapse();
+    };
     const { conflicts, unusable_conditions, to_recheck, fake_examples, needs_work } = data;
     const paramCount = (g) => g.params.length;
     const fakeCount = (g) => g.params.reduce((n, p) => n + p.count, 0);
-    const sum = (groups, countOf) => groups.reduce((n, g) => n + countOf(g), 0);
 
     const rows = [
         {
             key: 'conflicts', icon: <NoticeIcon kind="conflict" />, title: 'Answer conflicts',
-            total: sum(conflicts, paramCount), chips: languageChips(conflicts, paramCount),
+            chips: languageChips(conflicts, paramCount),
         },
         {
             key: 'unusable', icon: <UncertainMark />, title: 'Unusable conditions',
-            total: unusable_conditions.length,
             chips: unusable_conditions.map(c => ({
                 key: c.param_id, label: c.param_id, title: c.reason,
                 to: `/admin/parameters/${encodeURIComponent(c.param_id)}/edit`,
@@ -532,15 +674,14 @@ function ToFixCard({ data }) {
         },
         {
             key: 'recheck', icon: <NoticeIcon kind="review" />, title: 'Modified questions',
-            total: sum(to_recheck, paramCount), chips: languageChips(to_recheck, paramCount),
+            chips: languageChips(to_recheck, paramCount),
         },
         {
             key: 'fake', icon: <NoticeIcon kind="fake" />, title: 'Fake examples',
-            total: sum(fake_examples, fakeCount), chips: languageChips(fake_examples, fakeCount),
+            chips: languageChips(fake_examples, fakeCount),
         },
         {
             key: 'needs-work', icon: <NoticeIcon kind="needs-work" />, title: 'Needs work',
-            total: needs_work.length,
             chips: needs_work.map(p => ({
                 key: p.id, label: p.id, title: `Needs work: ${needsWorkLabels(p.sections).join(', ')}`,
                 to: `/admin/parameters/${encodeURIComponent(p.id)}/edit?focus=${firstNeedsWorkSection(p.sections)}`,
@@ -551,9 +692,13 @@ function ToFixCard({ data }) {
     return (
         <div className="card counter-card">
             <h3 className="admin-label">To fix</h3>
-            {rows.length === 0
-                ? <p className="muted small" style={{ margin: '0.25rem 0 0' }}>Nothing to fix.</p>
-                : rows.map(({ key, ...row }) => <ToFixRow key={key} {...row} />)}
+            <div className="counter-list">
+                {rows.length === 0
+                    ? <p className="muted small" style={{ margin: '0.25rem 0 0' }}>Nothing to fix.</p>
+                    : rows.map(({ key, ...row }) => (
+                        <ToFixRow key={key} {...row} open={openRows.has(key)} onToggle={(open) => toggleRow(key, open)} />
+                    ))}
+            </div>
         </div>
     );
 }
@@ -567,6 +712,7 @@ function truncateWords(text, n) {
 
 function LatestChangesCard({ items }) {
     const [expanded, setExpanded] = useState(() => new Set());
+    const navigate = useNavigate();
 
     const toggle = (id) => setExpanded(prev => {
         const next = new Set(prev);
@@ -575,73 +721,50 @@ function LatestChangesCard({ items }) {
     });
 
     return (
-        <section className="card latest-changes-card">
-            <div className="latest-changes-head">
-                <h3 className="admin-label" style={{ margin: 0 }}>Latest Changes</h3>
-            </div>
-            <div className="latest-changes-body">
+        <div className="card counter-card">
+            <h3 className="admin-label">Latest Changes</h3>
+            <div className="counter-list">
                 {items.length === 0 ? (
-                    <p className="muted small" style={{ padding: '1rem 1.25rem', textAlign: 'center' }}>
-                        No recent changes found.
-                    </p>
-                ) : (
-                    <table className="table" style={{ margin: 0, width: '100%' }}>
-                        <thead>
-                            <tr>
-                                <th style={{ paddingLeft: '1.25rem' }}>Param</th>
-                                <th>Note</th>
-                                <th>By</th>
-                                <th>Date</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {items.map(c => {
-                                const truncated = truncateWords(c.change_note, 10);
-                                const isTruncated = c.change_note && truncated !== c.change_note;
-                                const isExpanded = expanded.has(c.id);
-                                return (
-                                    <tr key={c.id}>
-                                        <td style={{ paddingLeft: '1.25rem', fontWeight: 'bold' }}>
-                                            <Link to={`/admin/parameters/${c.parameter_id}/edit`}>
-                                                {c.parameter_id}
-                                            </Link>
-                                        </td>
-                                        <td style={{ maxWidth: '250px' }}>
-                                            {c.change_note ? (
-                                                isTruncated ? (
-                                                    <button
-                                                        type="button"
-                                                        className="latest-change-note"
-                                                        onClick={() => toggle(c.id)}
-                                                        title={isExpanded ? 'Click to collapse' : 'Click to expand'}
-                                                        style={{
-                                                            background: 'none', border: 'none', padding: 0,
-                                                            margin: 0, font: 'inherit', color: 'inherit',
-                                                            textAlign: 'left', cursor: 'pointer',
-                                                        }}
-                                                    >
-                                                        {isExpanded ? c.change_note : truncated}
-                                                        <span className="note-caret" aria-hidden="true">
-                                                            {isExpanded ? '▲' : '▼'}
-                                                        </span>
-                                                    </button>
-                                                ) : (
-                                                    <span>{c.change_note}</span>
-                                                )
-                                            ) : (
-                                                <span className="muted">—</span>
-                                            )}
-                                        </td>
-                                        <td>{c.user?.name || '—'}</td>
-                                        <td className="muted" style={{ whiteSpace: 'nowrap' }}>{fmtDateShort(c.created_at)}</td>
-                                    </tr>
-                                );
-                            })}
-                        </tbody>
-                    </table>
-                )}
+                    <p className="muted small" style={{ margin: '0.25rem 0 0' }}>No recent changes found.</p>
+                ) : items.map(c => {
+                    const truncated = truncateWords(c.change_note, 10);
+                    const isTruncated = c.change_note && truncated !== c.change_note;
+                    const isExpanded = expanded.has(c.id);
+                    return (
+                        <div
+                            key={c.id}
+                            className="change-row hover-row"
+                            role="link"
+                            tabIndex={0}
+                            onClick={() => navigate(`/admin/parameters/${c.parameter_id}/edit`)}
+                            onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget) navigate(`/admin/parameters/${c.parameter_id}/edit`); }}
+                        >
+                            <span className="change-row__param row-main">{c.parameter_id}</span>
+                            {!c.change_note ? (
+                                <span className="muted">—</span>
+                            ) : isTruncated ? (
+                                <button
+                                    type="button"
+                                    className="latest-change-note"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        toggle(c.id);
+                                    }}
+                                    title={isExpanded ? 'Click to collapse' : 'Click to expand'}
+                                >
+                                    {isExpanded ? c.change_note : truncated}
+                                    <span className="note-caret" aria-hidden="true">{isExpanded ? '▲' : '▼'}</span>
+                                </button>
+                            ) : (
+                                <span>{c.change_note}</span>
+                            )}
+                            <span className="change-row__by">{c.user?.name || '—'}</span>
+                            <span className="muted change-row__date">{fmtDateShort(c.created_at)}</span>
+                        </div>
+                    );
+                })}
             </div>
-        </section>
+        </div>
     );
 }
 
