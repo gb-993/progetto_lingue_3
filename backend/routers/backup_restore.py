@@ -72,6 +72,7 @@ def _run_restore_in_background(
             db, contents, current_user_id, wipe=wipe, progress=reporter,
         )
         migration_progress.finish_ok(job_id, report.to_dict())
+        logger.info("backup restore finished job=%s", job_id)
     except Exception as e:
         logger.exception("Backup restore job %s failed", job_id)
         migration_progress.finish_error(job_id, f"Unexpected error: {e}")
@@ -103,6 +104,7 @@ def post_backup_restore(
     _validate_zip_bundle(contents)
 
     job_id = migration_progress.new_job()
+    logger.info("backup restore started job=%s wipe=%s by=%s", job_id, wipe, current_user.id)
     background_tasks.add_task(
         _run_restore_in_background, contents, wipe, current_user.id, job_id
     )

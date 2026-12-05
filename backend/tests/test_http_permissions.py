@@ -610,3 +610,20 @@ def test_deleting_an_account_removes_its_parameter_assignments(site):
 
     assert site.call("DELETE", f"/api/admin/accounts/{site.other_linguist.id}", user=site.admin).status_code == 200
     assert site.db.query(models.UserParameterAssignment).count() == 0
+
+
+def test_login_writes_user_id_on_success_and_email_on_failure(site, caplog):
+    from rate_limit import limiter
+    limiter.reset()
+    site.linguist.hashed_password = auth.get_password_hash("right-password")
+    site.db.commit()
+
+    with caplog.at_level("INFO", logger="routers.auth"):
+        ok = site.call("POST", "/auth/login", json={"email": "ling@test.it", "password": "right-password"})
+        wrong = site.call("POST", "/auth/login", json={"email": "ling@test.it", "password": "wrong"})
+
+    assert ok.status_code == 200
+    assert wrong.status_code == 400
+    assert f"login ok user={site.linguist.id}" in caplog.text
+    assert "login failed email='ling@test.it'" in caplog.text
+    assert "right-password" not in caplog.text

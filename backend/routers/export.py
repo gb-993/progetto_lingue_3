@@ -264,6 +264,7 @@ def start_export_full_backup_zip(
         raise HTTPException(status_code=400, detail="No language to export.")
 
     job_id = export_jobs.new_job()
+    logger.info("full backup started job=%s by=%s", job_id, current_user.id)
     background_tasks.add_task(_run_full_backup_in_background, job_id)
     return {"job_id": job_id}
 

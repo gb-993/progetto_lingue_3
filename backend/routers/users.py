@@ -124,6 +124,7 @@ def create_account(data: AccountCreate, request: Request, db: Session = Depends(
         name=data.name or "",
         link=build_link(token_clear, mode="welcome"),
     )
+    logger.info("account created user=%s role=%s by=%s", new_user.id, new_user.role, current_user.id)
 
     return {"detail": "Account successfully created."}
 
@@ -207,8 +208,10 @@ def delete_account(user_id: int, db: Session = Depends(get_db), current_user: mo
     db.query(models.Language).filter(models.Language.assigned_user_id == user_id).update({"assigned_user_id": None})
     db.query(models.UserParameterAssignment).filter(models.UserParameterAssignment.user_id == user_id).delete()
 
+    deleted_role = target_user.role
     db.delete(target_user)
     db.commit()
+    logger.info("account deleted user=%s role=%s by=%s", user_id, deleted_role, current_user.id)
     return {"detail": "Account deleted successfully."}
 
 @router.get("/api/me")
@@ -255,6 +258,7 @@ def update_my_password(data: PasswordUpdate, db: Session = Depends(get_db), curr
 
     current_user.hashed_password = auth.get_password_hash(data.new_password1)
     db.commit()
+    logger.info("password changed user=%s", current_user.id)
     return {
         "detail": "Password updated successfully.",
         "access_token": auth.token_for_user(current_user),

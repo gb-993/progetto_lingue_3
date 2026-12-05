@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import logging
+
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 
 import models
@@ -9,6 +11,8 @@ from services import migration_progress
 from services.dag_eval import formula_problems
 from services.recompute import recompute_all_languages
 
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/admin/recompute", tags=["Recompute"])
 
@@ -34,6 +38,7 @@ def _run_recompute_all_in_background(job_id: str) -> None:
         )
     )
 
+    logger.info("recompute finished job=%s languages=%s errors=%s", job_id, total, len(errors))
     migration_progress.finish_ok(job_id, {
         "languages_processed": total,
         "errors": errors,
@@ -48,6 +53,7 @@ def start_recompute_all(
     current_user: models.User = Depends(require_admin),
 ):
     job_id = migration_progress.new_job()
+    logger.info("recompute started job=%s by=%s", job_id, current_user.id)
     background_tasks.add_task(_run_recompute_all_in_background, job_id)
     return {"job_id": job_id}
 

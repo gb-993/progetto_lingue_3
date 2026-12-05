@@ -111,3 +111,5 @@ VEXATIOUS_CLAUSES_DEFAULT: dict[str, list[str]] = {
 LEGAL_DOCUMENTS_DIR = env("LEGAL_DOCUMENTS_DIR", "/srv/legal_documents" if IS_PROD else "./legal_documents_local")
 
 LEGAL_DOCUMENTS_URL_PREFIX = "/legal-docs"
+
+LOG_DIR = env("LOG_DIR", "/srv/logs" if IS_PROD else "./logs_local")

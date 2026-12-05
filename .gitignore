@@ -46,6 +46,7 @@ modifiche_suggerite.*
 
 # PDF legali di prova caricati in dev
 backend/legal_documents_local/
+backend/logs_local/
 
 # note di lavoro personali
 DEV-NOTES.md

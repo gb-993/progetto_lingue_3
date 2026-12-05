@@ -1,15 +1,17 @@
+import logging
 import os
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, PlainTextResponse
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 
 
 
-from config import CORS_ORIGINS, CORS_ORIGIN_REGEX, IS_PROD, LEGAL_DOCUMENTS_DIR
+from app_logging import configure_logging
+from config import CORS_ORIGINS, CORS_ORIGIN_REGEX, IS_PROD, LEGAL_DOCUMENTS_DIR, LOG_DIR
 from consent_enforcement import ConsentEnforcementMiddleware
 from rate_limit import limiter
 from services import excel_safety
@@ -43,8 +45,12 @@ from routers import (auth,
                      email,
                      presence)
 
+logger = logging.getLogger(__name__)
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    configure_logging(LOG_DIR)
     bootstrap_first_admin()
     yield
 
@@ -59,6 +65,12 @@ app = FastAPI(
 
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
+
+@app.exception_handler(Exception)
+async def log_unhandled_error(request: Request, exc: Exception):
+    logger.error("unhandled error on %s %s", request.method, request.url.path, exc_info=exc)
+    return PlainTextResponse("Internal Server Error", status_code=500)
 
 excel_safety.install()
 

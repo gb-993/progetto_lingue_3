@@ -27,9 +27,9 @@ def send_email(
     """Ritorna False se l'invio fallisce, senza sollevare."""
     if not SMTP_ENABLED:
         logger.warning(
-            "SMTP non configurato, skip invio mail a %s (subject=%r). "
+            "SMTP non configurato, skip invio mail (subject=%r). "
             "Imposta SMTP_HOST/SMTP_USER/SMTP_PASSWORD/SMTP_FROM in .env.",
-            to, subject,
+            subject,
         )
         return False
 
@@ -53,12 +53,12 @@ def send_email(
                 server.ehlo()
                 server.login(SMTP_USER, SMTP_PASSWORD)
                 server.send_message(message)
-        logger.info("Mail inviata a %s (subject=%r).", to, subject)
+        logger.info("Mail inviata (subject=%r).", subject)
         return True
     except Exception as exception:
         logger.error(
-            "Invio mail fallito (to=%s, subject=%r): %s",
-            to, subject, exception,
+            "Invio mail fallito (subject=%r): %s",
+            subject, exception,
             exc_info=True,
         )
         return False

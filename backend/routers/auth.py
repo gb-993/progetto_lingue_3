@@ -38,11 +38,15 @@ class ResetPasswordRequest(BaseModel):
 def login(request: Request, req: LoginRequest, db: Session = Depends(get_db)):
     email = (req.email or "").strip().lower()
     user = db.query(models.User).filter(models.User.email == email).first()
+    client_ip = request.client.host if request.client else None
     if not user or not auth.verify_password(req.password, user.hashed_password):
+        logger.warning("login failed email=%r ip=%s", email, client_ip)
         raise HTTPException(status_code=400, detail="Wrong email or password")
     if user.is_active is False:
+        logger.warning("login refused, account disabled user=%s ip=%s", user.id, client_ip)
         raise HTTPException(status_code=403, detail="This account is disabled. Contact an administrator.")
 
+    logger.info("login ok user=%s", user.id)
     access_token = auth.token_for_user(user)
     return {"access_token": access_token, "token_type": "bearer", "role": user.role, "name": user.name}
 
@@ -59,7 +63,7 @@ def forgot_password(
     user = db.query(models.User).filter(models.User.email == email).first()
 
     if not user or user.is_active is False:
-        logger.info("forgot-password: email non registrata o disattivata (%s) — risposta 200 silente.", email)
+        logger.info("forgot-password: unknown or disabled email, no mail sent")
         return {"detail": "If the email is registered, you will receive a link to reset your password."}
 
     token_clear = issue_token(
@@ -84,6 +88,7 @@ def forgot_password(
         subject="PCM-Hub — reset your password",
         body_text=body_text,
     )
+    logger.info("forgot-password: reset link sent user=%s", user.id)
 
     return {"detail": "If the email is registered, you will receive a link to reset your password."}
 
@@ -125,5 +130,5 @@ def reset_password(
     db_token.used_at = utc_now()
     db.commit()
 
-    logger.info("Password reimpostata per %s (token id=%s).", user.email, db_token.id)
+    logger.info("password reset user=%s", user.id)
     return {"detail": "Password updated. You can now log in with your new password."}

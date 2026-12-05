@@ -1,5 +1,6 @@
 
 from __future__ import annotations
+import logging
 from typing import List
 from datetime import datetime
 from time_utils import utc_now
@@ -18,6 +19,8 @@ from services.excel_import import import_excel
 from services.recompute import recompute_after_excel_import
 from services.citation import apply_excel_citation
 
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/admin/import", tags=["Import"])
 
@@ -47,6 +50,7 @@ def post_import_excel(
     if len(contents) > 50 * 1024 * 1024:
         raise HTTPException(status_code=413, detail="File too large (max 50 MB)")
 
+    logger.info("excel import started file=%r by=%s", file.filename, current_user.id)
     report = import_excel(db, contents, current_user.id)
     recompute = recompute_after_excel_import(db, report, background_tasks)
     return {**report.to_dict(), "recompute": recompute}
