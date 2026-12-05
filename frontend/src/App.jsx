@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import {
     createBrowserRouter,
     RouterProvider,
@@ -29,7 +29,6 @@ import GlossaryForm from './features/glossary/GlossaryForm';
 
 import ParameterList from './features/parameters/ParameterList';
 import ParameterForm from './features/parameters/ParameterForm';
-import ParameterGraph from './features/parameters/ParameterGraph';
 import ParameterByLanguage from './features/parameters/ParameterByLanguage';
 import MyParameters from './features/parameters/MyParameters';
 import QuestionList from './features/questions/QuestionList';
@@ -58,6 +57,8 @@ import BackupRestore from './features/admin/BackupRestore';
 import WhatsNew from './features/admin/WhatsNew';
 import History from './features/history/History';
 import Taxonomy from './features/taxonomy/Taxonomy';
+
+const ParameterGraph = lazy(() => import('./features/parameters/ParameterGraph'));
 
 function ScrollToTop() {
     const { pathname } = useLocation();
@@ -128,7 +129,7 @@ const router = createBrowserRouter([
             { path: 'admin/glossary/:id/edit', element: <AdminRoute><Layout><GlossaryForm /></Layout></AdminRoute> },
 
             { path: 'admin/parameters', element: <AdminRoute><Layout><ParameterList /></Layout></AdminRoute> },
-            { path: 'admin/parameters/graph', element: <AdminRoute><Layout><ParameterGraph /></Layout></AdminRoute> },
+            { path: 'admin/parameters/graph', element: <AdminRoute><Layout><Suspense fallback={<div className="container">Loading...</div>}><ParameterGraph /></Suspense></Layout></AdminRoute> },
             { path: 'admin/parameters/add', element: <AdminRoute><Layout><ParameterForm /></Layout></AdminRoute> },
             {
                 path: 'admin/parameters/:id/edit',
