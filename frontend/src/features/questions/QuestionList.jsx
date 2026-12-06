@@ -6,6 +6,7 @@ import usePersistentState from '../../utils/usePersistentState';
 import DeactivateQuestionDialog from './DeactivateQuestionDialog';
 import DeleteQuestionDialog from './DeleteQuestionDialog';
 import { ActiveLabel } from '../../components/ActiveStatus';
+import { ActionsHeader, ActionsCell } from '../../components/ActionsMenu';
 
 function truncate(text, n = 70) {
     if (!text) return '';
@@ -115,7 +116,7 @@ export default function QuestionList() {
                             <th>Text Snippet</th>
                             <th className="hide-mobile">Type</th>
                             <th className="hide-mobile">Status</th>
-                            <th>Actions</th>
+                            <ActionsHeader />
                         </tr>
                     </thead>
                     <tbody>
@@ -133,8 +134,7 @@ export default function QuestionList() {
                                     <td className="hide-mobile" style={{ textAlign: 'center' }}>
                                         <ActiveLabel isActive={isActive} />
                                     </td>
-                                    <td style={{ whiteSpace: 'nowrap', verticalAlign: 'middle', textAlign: 'right' }}>
-                                        <div className="row-actions" style={{ flexWrap: 'nowrap' }}>
+                                    <ActionsCell>
                                             <Link to={`/admin/questions/${question.id}/edit`} className="btn">Edit</Link>
                                             <button
                                                 type="button"
@@ -157,8 +157,7 @@ export default function QuestionList() {
                                                     🗑
                                                 </button>
                                             )}
-                                        </div>
-                                    </td>
+                                    </ActionsCell>
                                 </tr>
                             );
                         })}

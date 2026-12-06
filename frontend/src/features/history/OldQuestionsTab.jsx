@@ -4,6 +4,7 @@ import api from '../../api';
 import { formatBackendDate } from '../../utils/dateFormat';
 import usePersistentState from '../../utils/usePersistentState';
 import { saveResponse } from '../../utils/download';
+import { ActionsHeader, ActionsCell } from '../../components/ActionsMenu';
 
 // Archivio delle question salvate con "Save and delete the linked data"
 export default function OldQuestionsTab() {
@@ -94,7 +95,7 @@ export default function OldQuestionsTab() {
                             <th>Parameter</th>
                             <th>Archived versions</th>
                             <th>Latest archive</th>
-                            <th>Actions</th>
+                            <ActionsHeader />
                         </tr>
                     </thead>
                     <tbody>
@@ -126,7 +127,7 @@ export default function OldQuestionsTab() {
                                                 {latest && <> by <em>{latest.archived_by}</em></>}
                                             </small>
                                         </td>
-                                        <td></td>
+                                        <ActionsCell />
                                     </tr>
                                     {isOpen && group.versions.map((version) => (
                                         <tr key={version.id} style={{ background: 'var(--surface-2)' }}>
@@ -150,8 +151,7 @@ export default function OldQuestionsTab() {
                                                 <div className="muted" style={{ fontSize: '0.78rem' }}>{version.examples_count} examples</div>
                                             </td>
                                             <td></td>
-                                            <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                                                <div style={{ display: 'inline-flex', gap: '8px', justifyContent: 'flex-end' }}>
+                                            <ActionsCell>
                                                     <Link
                                                         className="btn btn-sm btn-primary"
                                                         to={`/admin/archived-questions/${version.id}`}
@@ -171,8 +171,7 @@ export default function OldQuestionsTab() {
                                                     >
                                                         Delete
                                                     </button>
-                                                </div>
-                                            </td>
+                                            </ActionsCell>
                                         </tr>
                                     ))}
                                 </Fragment>

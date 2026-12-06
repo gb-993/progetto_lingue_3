@@ -7,7 +7,7 @@ import { familyOptionsFor, groupOptionsFor, withFamilyFilter } from '../../utils
 import usePersistentState from '../../utils/usePersistentState';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import NoticeToast from '../../components/NoticeToast';
-import { RowActionsMenu, DropdownItem, MenuButton } from '../../components/ActionsMenu';
+import { RowActionsMenu, DropdownItem, MenuButton, ActionsHeader, ActionsCell } from '../../components/ActionsMenu';
 import LanguageMap from './LanguageMap';
 import { downloadBlob, saveBlob, saveResponse } from '../../utils/download';
 import useJobPolling from '../../utils/useJobPolling';
@@ -645,7 +645,7 @@ export default function LanguageList() {
                             <th className="hide-mobile">Top family</th>
                             <th className="hide-mobile">Subfamily</th>
                             <th className="hide-mobile">Group</th>
-                            <th>Actions</th>
+                            <ActionsHeader />
                         </tr>
                     </thead>
                     <tbody>
@@ -670,8 +670,7 @@ export default function LanguageList() {
                                 <td className="muted hide-mobile">{lang.top_level_family || '—'}</td>
                                 <td className="muted hide-mobile">{lang.family || '—'}</td>
                                 <td className="muted small hide-mobile">{lang.grp || '—'}</td>
-                                <td style={{ whiteSpace: 'nowrap', verticalAlign: 'middle', textAlign: 'right' }}>
-                                    <div className="row-actions" style={{ flexWrap: 'nowrap', justifyContent: 'flex-end' }}>
+                                <ActionsCell>
                                         <Link to={`/languages/${lang.id}/data`} className="btn btn--primary">Data</Link>
                                         {isAdmin && (
                                             <>
@@ -683,8 +682,7 @@ export default function LanguageList() {
                                                 ]} />
                                             </>
                                         )}
-                                    </div>
-                                </td>
+                                </ActionsCell>
                             </tr>
                         ))}
                         {filteredLanguages.length === 0 && !loading && (

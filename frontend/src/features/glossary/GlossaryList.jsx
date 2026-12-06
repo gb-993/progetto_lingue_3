@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../api';
+import { ActionsHeader, ActionsCell } from '../../components/ActionsMenu';
 import { useAuth } from '../../context/AuthContext';
 import { searchMatches } from '../../utils/search';
 import usePersistentState from '../../utils/usePersistentState';
@@ -82,7 +83,7 @@ export default function GlossaryList() {
                     <tr>
                         <th style={{ padding: 'var(--form-box-pad, 1rem)', width: '25%', borderBottom: '2px solid var(--border)' }}>Term</th>
                         <th style={{ padding: 'var(--form-box-pad, 1rem)', width: isAdmin ? '45%' : '75%', borderBottom: '2px solid var(--border)' }}>Description</th>
-                        {isAdmin && <th style={{ padding: 'var(--form-box-pad, 1rem)', width: '22%', borderBottom: '2px solid var(--border)' }}>Actions</th>}
+                        {isAdmin && <ActionsHeader style={{ padding: 'var(--form-box-pad, 1rem)', width: '22%', borderBottom: '2px solid var(--border)' }} />}
                     </tr>
                     </thead>
                     <tbody>
@@ -106,10 +107,10 @@ export default function GlossaryList() {
                                 </div>
                             </td>
                             {isAdmin && (
-                                <td className="row-actions" style={{ padding: 'var(--form-box-pad, 1rem)', textAlign: 'right', verticalAlign: 'top' }}>
+                                <ActionsCell style={{ padding: 'var(--form-box-pad, 1rem)' }}>
                                     <Link to={`/admin/glossary/${item.id}/edit`} className="btn">Edit</Link>
-                                    <button onClick={() => handleDelete(item.id)} className="btn btn--danger" style={{color: 'var(--brand)', marginLeft: '0.5rem'}}>Delete</button>
-                                </td>
+                                    <button onClick={() => handleDelete(item.id)} className="btn btn--danger" style={{color: 'var(--brand)'}}>Delete</button>
+                                </ActionsCell>
                             )}
                         </tr>
                     ))}

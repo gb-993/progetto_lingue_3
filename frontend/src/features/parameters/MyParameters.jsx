@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import api from '../../api';
 import { useAuth } from '../../context/AuthContext';
+import { ActionsHeader, ActionsCell } from '../../components/ActionsMenu';
 
 const COMPLETION_BADGE = {
     empty: { label: 'Empty', cls: '' },
@@ -42,7 +43,7 @@ function AssignedParameterList() {
                             <th>Name</th>
                             <th className="hide-mobile" title="Completion of the language squares (automatic)">Completion</th>
                             <th className="hide-mobile">Progress</th>
-                            <th>Actions</th>
+                            <ActionsHeader />
                         </tr>
                     </thead>
                     <tbody>
@@ -65,9 +66,9 @@ function AssignedParameterList() {
                                     <td className="muted small hide-mobile">
                                         {parameter.complete_languages}/{parameter.total_languages} languages
                                     </td>
-                                    <td style={{ textAlign: 'right' }}>
+                                    <ActionsCell>
                                         <Link to={`/parameters/${parameter.id}/data`} className="btn btn--primary">Data</Link>
-                                    </td>
+                                    </ActionsCell>
                                 </tr>
                             );
                         })}

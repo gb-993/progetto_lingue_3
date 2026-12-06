@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../api';
+import { ActionsHeader, ActionsCell } from '../../components/ActionsMenu';
 import { formatBackendDate } from '../../utils/dateFormat';
 
 const SUBTABS = {
@@ -140,7 +141,7 @@ function LanguagesBackupsPanel() {
                             <th>Note</th>
                             <th>Languages</th>
                             <th>Admin</th>
-                            <th>Actions</th>
+                            <ActionsHeader />
                         </tr>
                     </thead>
                     <tbody>
@@ -150,10 +151,10 @@ function LanguagesBackupsPanel() {
                                 <td>{f.note || '—'}</td>
                                 <td><span style={{ background: 'var(--surface-2)', padding: '0.1rem 0.55rem', borderRadius: '999px', fontSize: '0.78rem', fontWeight: 700 }}>{f.lang_count}</span></td>
                                 <td className="small">{f.user_email}</td>
-                                <td style={{ textAlign: 'right' }}>
+                                <ActionsCell>
                                     <Link to={`/admin/backups/${encodeURIComponent(f.timestamp)}`} className="btn btn--small btn--primary">Open</Link>
-                                    <button onClick={() => handleDelete(f.timestamp)} className="btn btn--small btn--danger" style={{ marginLeft: '0.4rem', color: 'var(--brand)' }}>Delete</button>
-                                </td>
+                                    <button onClick={() => handleDelete(f.timestamp)} className="btn btn--small btn--danger" style={{ color: 'var(--brand)' }}>Delete</button>
+                                </ActionsCell>
                             </tr>
                         ))}
                         {!loading && folders.length === 0 && (
@@ -252,7 +253,7 @@ function ParametersBackupsPanel() {
                             <th>Note</th>
                             <th>Parameters</th>
                             <th>Admin</th>
-                            <th>Actions</th>
+                            <ActionsHeader />
                         </tr>
                     </thead>
                     <tbody>
@@ -262,10 +263,10 @@ function ParametersBackupsPanel() {
                                 <td>{f.note || '—'}</td>
                                 <td><span style={{ background: 'var(--surface-2)', padding: '0.1rem 0.55rem', borderRadius: '999px', fontSize: '0.78rem', fontWeight: 700 }}>{f.param_count}</span></td>
                                 <td className="small">{f.user_email}</td>
-                                <td style={{ textAlign: 'right' }}>
+                                <ActionsCell>
                                     <Link to={`/admin/backups/parameters/${encodeURIComponent(f.timestamp)}`} className="btn btn--small btn--primary">Open</Link>
-                                    <button onClick={() => handleDelete(f.timestamp)} className="btn btn--small btn--danger" style={{ marginLeft: '0.4rem', color: 'var(--brand)' }}>Delete</button>
-                                </td>
+                                    <button onClick={() => handleDelete(f.timestamp)} className="btn btn--small btn--danger" style={{ color: 'var(--brand)' }}>Delete</button>
+                                </ActionsCell>
                             </tr>
                         ))}
                         {!loading && folders.length === 0 && (

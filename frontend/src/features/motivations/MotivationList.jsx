@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../api';
+import { ActionsHeader, ActionsCell } from '../../components/ActionsMenu';
 import { searchMatches } from '../../utils/search';
 import usePersistentState from '../../utils/usePersistentState';
 
@@ -121,7 +122,7 @@ export default function MotivationList() {
                         <th>Code</th>
                         <th>Description (Label)</th>
                         <th>Linked Questions</th>
-                        <th>Actions</th>
+                        <ActionsHeader />
                     </tr>
                     </thead>
                     <tbody>
@@ -156,12 +157,10 @@ export default function MotivationList() {
                                     </div>
                                 )}
                             </td>
-                            <td style={{ whiteSpace: 'nowrap', verticalAlign: 'middle', textAlign: 'right' }}>
-                                <div className="row-actions" style={{ flexWrap: 'nowrap' }}>
+                            <ActionsCell>
                                     <button className="btn" onClick={() => handleOpenModal(m)}>Edit</button>
                                     <button className="btn btn--danger" style={{color: 'var(--brand)'}} onClick={() => handleDelete(m.id)}>Delete</button>
-                                </div>
-                            </td>
+                            </ActionsCell>
                         </tr>
                     ))}
                     </tbody>

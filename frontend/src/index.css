@@ -1095,21 +1095,16 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{ outline:2px sol
 .table thead th{ text-align:left; font-weight:700; padding:.7rem .8rem; border-bottom:1px solid var(--border); background:var(--surface-2) }
 .table tbody td{ padding:.65rem .8rem; border-bottom:1px solid var(--border); vertical-align:top }
 .table.table--vcenter tbody td{ vertical-align:middle }
-.table .col-lines{ border-inline:1px solid color-mix(in oklab, var(--border) 60%, transparent) }
+.table .col-actions{
+  border-inline-start:1px solid color-mix(in oklab, var(--border) 60%, transparent);
+  white-space:nowrap;
+  vertical-align:middle;
+}
+.table thead .col-actions{ text-align:center }
+.table .col-actions .row-actions{ flex-wrap:nowrap }
 .table tbody tr:nth-child(odd){ background:var(--row-stripe) }
 .table tbody tr:last-child td{ border-bottom:0 }
 .table tbody tr.is-disabled{ opacity:.55; color:var(--text-muted); background:var(--surface-2) }
-
-.table .col-sticky-right{
-  position: sticky;
-  right: 0;
-  z-index: 2;
-  box-shadow: -8px 0 8px -8px rgba(0,0,0,.35);
-}
-.table tbody .col-sticky-right{ background: var(--surface) }
-.table tbody tr:nth-child(odd) .col-sticky-right{ background: var(--row-stripe) }
-.table tbody tr.is-disabled .col-sticky-right{ background: var(--surface-2) }
-.table .col-sticky-right:has([aria-expanded="true"]){ z-index: 3 }
 
 /* Table A: scroll e intestazioni fisse */
 

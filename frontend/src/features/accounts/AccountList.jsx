@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../api';
+import { ActionsHeader, ActionsCell } from '../../components/ActionsMenu';
 import usePersistentState from '../../utils/usePersistentState';
 
 const ONLINE_REFRESH_MS = 30000;
@@ -54,7 +55,7 @@ export default function AccountList() {
                         <th>Email</th>
                         <th>Name</th>
                         <th>Assignments</th>
-                        <th>Actions</th>
+                        <ActionsHeader />
                     </tr>
                     </thead>
                     <tbody>
@@ -83,12 +84,12 @@ export default function AccountList() {
                                 )}
                             </td>
 
-                            <td className="row-actions">
+                            <ActionsCell>
                                 {showAssignBtn && (
                                     <Link to={`/admin/accounts/${u.id}/assign`} className="btn">Assign</Link>
                                 )}
                                 <button onClick={() => handleDelete(u.id)} className="btn btn--danger" style={{color: 'var(--brand)'}}>Delete</button>
-                            </td>
+                            </ActionsCell>
                         </tr>
                     ))}
                     </tbody>

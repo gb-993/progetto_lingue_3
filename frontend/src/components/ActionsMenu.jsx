@@ -160,3 +160,15 @@ export function RowActionsMenu({ items, title = 'More actions' }) {
         </span>
     );
 }
+
+export function ActionsHeader({ style }) {
+    return <th className="col-actions" style={style}>Actions</th>;
+}
+
+export function ActionsCell({ style, children }) {
+    return (
+        <td className="col-actions" style={style}>
+            <div className="row-actions">{children}</div>
+        </td>
+    );
+}

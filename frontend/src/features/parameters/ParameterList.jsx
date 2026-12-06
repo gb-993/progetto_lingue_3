@@ -7,7 +7,7 @@ import { needsWorkLabels, firstNeedsWorkSection } from './needsWork';
 import { NoticeIcon } from '../../components/Notice';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import NoticeToast from '../../components/NoticeToast';
-import { RowActionsMenu, DropdownItem, MenuButton } from '../../components/ActionsMenu';
+import { RowActionsMenu, DropdownItem, MenuButton, ActionsHeader, ActionsCell } from '../../components/ActionsMenu';
 import { downloadBlob } from '../../utils/download';
 import { ActiveLabel } from '../../components/ActiveStatus';
 
@@ -405,10 +405,10 @@ export default function ParameterList() {
                             <th className="hide-mobile">Schema</th>
                             <th className="hide-mobile">Type</th>
                             <th className="hide-mobile">Level</th>
-                            <th className="hide-mobile col-lines" title="Number of non-stop questions">#Q</th>
-                            <th className="hide-mobile col-lines" title="Number of stop questions">#QS</th>
-                            <th className="hide-mobile col-lines">Status</th>
-                            <th className="col-sticky-right">Actions</th>
+                            <th className="hide-mobile" title="Number of non-stop questions">#Q</th>
+                            <th className="hide-mobile" title="Number of stop questions">#QS</th>
+                            <th className="hide-mobile">Status</th>
+                            <ActionsHeader />
                         </tr>
                     </thead>
                     <tbody>
@@ -481,13 +481,12 @@ export default function ParameterList() {
                                     <td className="muted small hide-mobile">{param.schema || '—'}</td>
                                     <td className="hide-mobile">{param.param_type ? <span className="badge">{param.param_type}</span> : '—'}</td>
                                     <td className="muted small hide-mobile">{param.level_of_comparison || '—'}</td>
-                                    <td className="hide-mobile col-lines" style={{ textAlign: 'center' }}>{param.questions_count ?? 0}</td>
-                                    <td className="hide-mobile col-lines" style={{ textAlign: 'center' }}>{param.stop_count ?? 0}</td>
-                                    <td className="hide-mobile col-lines" style={{ textAlign: 'center' }}>
+                                    <td className="hide-mobile" style={{ textAlign: 'center' }}>{param.questions_count ?? 0}</td>
+                                    <td className="hide-mobile" style={{ textAlign: 'center' }}>{param.stop_count ?? 0}</td>
+                                    <td className="hide-mobile" style={{ textAlign: 'center' }}>
                                         <ActiveLabel isActive={param.is_active} />
                                     </td>
-                                    <td className="col-sticky-right" style={{ whiteSpace: 'nowrap', verticalAlign: 'middle', textAlign: 'right' }}>
-                                        <div className="row-actions" style={{ flexWrap: 'nowrap', justifyContent: 'flex-end' }}>
+                                    <ActionsCell>
                                             <Link
                                                 to={`/parameters/${param.id}/data`}
                                                 className="btn btn--primary"
@@ -505,8 +504,7 @@ export default function ParameterList() {
                                                     onClick: () => onBackupParameter(param),
                                                 },
                                             ]} />
-                                        </div>
-                                    </td>
+                                    </ActionsCell>
                                 </tr>
                             );
                         })}
