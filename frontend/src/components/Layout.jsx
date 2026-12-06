@@ -282,7 +282,7 @@ export default function Layout({ children }) {
 
     const isCurrent = (path) => location.pathname.startsWith(path) ? 'is-current' : '';
 
-    const citeLabel = role === 'admin' ? 'How to cite (edit)' : 'Citation Guidelines';
+    const citeLabel = role === 'admin' ? 'How to cite' : 'Citation Guidelines';
 
     return (
         <>
