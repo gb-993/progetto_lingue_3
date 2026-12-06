@@ -1106,7 +1106,7 @@ button.btn {
 
 /* Dashboard tiles */
 .dashboard-hero{ margin:0 0 1rem; text-align:center }
-.dashboard-hero h1{ font-size:var(--fs-5); margin:0 0 .25rem }
+.dashboard-hero h1{ font-size:var(--fs-5); margin:.15rem 0 var(--sp-3) }
 .dashboard-hero .muted{ font-size: var(--fs-1) }
 
 
@@ -1986,7 +1986,6 @@ details.help-info > div { padding: .35rem .5rem; border-left: 3px solid var(--bo
 }
 .dashboard-panel__remove:hover { color: var(--bad); border-color: var(--bad); }
 .counter-card {
-  padding: 0.7rem 0.9rem;
   display: flex;
   flex-direction: column;
 }
@@ -2461,7 +2460,6 @@ label.notice-toggle { cursor: pointer; }
 .footer-parent-project h4 {
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  margin-bottom: 0.8rem;
 }
 
 .footer-btn {
@@ -2581,7 +2579,6 @@ label.notice-toggle { cursor: pointer; }
   color: var(--text-muted);
   font-size: var(--fs-md);
   font-weight: 700;
-  padding-block: 0.4rem;
 }
 .table tbody tr.version-detail { background: var(--surface); }
 
@@ -2706,7 +2703,7 @@ label.notice-toggle { cursor: pointer; }
   .wn-admin-grid{ grid-template-columns:1fr }
 }
 .wn-admin-grid .wn-admin-list-title{
-  margin:0 0 .6rem; font-size: var(--fs-xs); letter-spacing:.08em; text-transform:uppercase; color:var(--text-muted);
+  font-size: var(--fs-xs); letter-spacing:.08em; text-transform:uppercase; color:var(--text-muted);
 }
 .wn-slide-list{ list-style:none; margin:0 0 .75rem; padding:0; display:flex; flex-direction:column; gap:.35rem }
 .wn-slide-item{
@@ -2738,7 +2735,7 @@ label.notice-toggle { cursor: pointer; }
 .wn-icon-btn:hover{ border-color:var(--border); background:var(--surface) }
 .wn-icon-btn:disabled{ opacity:.3; pointer-events:none }
 .wn-editor-head{ display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:.5rem; margin-bottom:var(--sp-4) }
-.wn-admin-editor .wn-editor-head h2{ margin:0; font-size:var(--fs-3) }
+.wn-admin-editor .wn-editor-head h2{ font-size:var(--fs-3) }
 .wn-field-label{ font-weight:600 }
 .wn-small{ font-size: var(--fs-sm) }
 .wn-slide-label{ display:flex; align-items:center; gap:.35rem; min-width:0 }
