@@ -107,7 +107,7 @@ export default function CopyExamplesModal({ sourceQuestionId, onClose, onCopied 
                             </div>
                         )}
                     </div>
-                    <p className="small muted" style={{ marginTop: 0 }}>
+                    <p className="muted" style={{ marginTop: 0 }}>
                         The source question was not modified: answers, motivations and its own examples are untouched.
                     </p>
                     <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
@@ -136,7 +136,7 @@ export default function CopyExamplesModal({ sourceQuestionId, onClose, onCopied 
                 </p>
 
                 <div style={{ marginBottom: 'var(--form-field-mb, 1rem)' }}>
-                    <label className="small" style={{ fontWeight: 'bold', display: 'block', marginBottom: '0.3rem' }}>
+                    <label style={{ fontWeight: 'bold', display: 'block', marginBottom: '0.3rem' }}>
                         Destination question
                     </label>
                     <Select
@@ -150,7 +150,7 @@ export default function CopyExamplesModal({ sourceQuestionId, onClose, onCopied 
                     />
                 </div>
 
-                {loading && <p className="small muted">Loading preview…</p>}
+                {loading && <p className="muted">Loading preview…</p>}
 
                 {!loading && preview && preview.error && (
                     <div className="alert alert-error" style={{ fontSize: '0.85rem' }}>{preview.error}</div>
@@ -202,7 +202,7 @@ export default function CopyExamplesModal({ sourceQuestionId, onClose, onCopied 
                 )}
 
                 <div style={{ marginBottom: 'var(--form-field-mb, 1rem)' }}>
-                    <label className="small" style={{ fontWeight: 'bold', display: 'block', marginBottom: '0.3rem' }}>
+                    <label style={{ fontWeight: 'bold', display: 'block', marginBottom: '0.3rem' }}>
                         Change note (optional)
                     </label>
                     <textarea

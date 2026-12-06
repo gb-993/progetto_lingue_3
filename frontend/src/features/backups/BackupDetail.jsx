@@ -84,7 +84,7 @@ export default function BackupDetail() {
                     ← Back to Folder
                 </Link>
                 <h1 className="m-0">Backup #{sub.id}</h1>
-                <button type="button" onClick={handleDownloadXlsx} className="btn btn--small" style={{ marginLeft: 'auto' }}>
+                <button type="button" onClick={handleDownloadXlsx} className="btn" style={{ marginLeft: 'auto' }}>
                     Download .xlsx
                 </button>
             </header>

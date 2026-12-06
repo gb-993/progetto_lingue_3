@@ -358,8 +358,8 @@ export default function ParameterList() {
 
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 'var(--filter-card-actions-top, 0.85rem)', flexWrap: 'wrap', gap: '0.5rem' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-                        <button onClick={resetAll} className="btn btn--small">Reset filters</button>
-                        <div className="small muted">
+                        <button onClick={resetAll} className="btn">Reset filters</button>
+                        <div className="muted">
                             {filteredParams.length} of {parameters.length} parameters
                             {visibleExcludedCount > 0 && <span> · {targetIds.length} selected for export</span>}
                             {activeFilterCount > 0 && <span> · {activeFilterCount} active filters · reordering disabled while filtering</span>}
@@ -377,7 +377,7 @@ export default function ParameterList() {
                                 {globalBackup ? 'Backing up…' : 'Full parameters backup'}
                             </DropdownItem>
                         </MenuButton>
-                        <Link to="/admin/parameters/add" className="btn btn--primary btn--small">Add Parameter</Link>
+                        <Link to="/admin/parameters/add" className="btn btn--primary">Add Parameter</Link>
                     </div>
                 </div>
                 </div>
@@ -478,9 +478,9 @@ export default function ParameterList() {
                                             </Link>
                                         )}
                                     </td>
-                                    <td className="muted small hide-mobile">{param.schema || '—'}</td>
+                                    <td className="muted hide-mobile">{param.schema || '—'}</td>
                                     <td className="hide-mobile">{param.param_type ? <span className="badge">{param.param_type}</span> : '—'}</td>
-                                    <td className="muted small hide-mobile">{param.level_of_comparison || '—'}</td>
+                                    <td className="muted hide-mobile">{param.level_of_comparison || '—'}</td>
                                     <td className="hide-mobile" style={{ textAlign: 'center' }}>{param.questions_count ?? 0}</td>
                                     <td className="hide-mobile" style={{ textAlign: 'center' }}>{param.stop_count ?? 0}</td>
                                     <td className="hide-mobile" style={{ textAlign: 'center' }}>

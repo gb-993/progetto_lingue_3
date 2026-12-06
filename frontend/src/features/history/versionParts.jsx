@@ -60,7 +60,7 @@ function VersionRow({ version, showTarget, showLabel, active, onToggle }) {
                     </>
                 ) : ` ${fields || `this ${entityName}`}`}
                 {version.note && (
-                    <span className="small muted" style={{ display: 'block', marginTop: '0.15rem', wordBreak: 'break-word' }}>
+                    <span className="muted" style={{ display: 'block', marginTop: '0.15rem', wordBreak: 'break-word' }}>
                         {version.note}
                     </span>
                 )}
@@ -181,7 +181,7 @@ function VersionDiffView({ data, showEditLink, onNavigate }) {
                 )}
                 {showEditLink && editLink && (
                     <div style={{ marginTop: '0.6rem' }}>
-                        <Link to={editLink} onClick={onNavigate} className="small" style={{ textDecoration: 'underline' }}>Go to the edit page</Link>
+                        <Link to={editLink} onClick={onNavigate} style={{ textDecoration: 'underline' }}>Go to the edit page</Link>
                     </div>
                 )}
             </div>
@@ -261,7 +261,7 @@ export function LoadMore({ feed }) {
     if (!feed.hasMore) return null;
     return (
         <div style={{ textAlign: 'center', padding: '0.75rem' }}>
-            <button type="button" className="btn btn--small" onClick={feed.loadMore} disabled={feed.loading}>
+            <button type="button" className="btn" onClick={feed.loadMore} disabled={feed.loading}>
                 {feed.loading ? 'Loading...' : `Show older changes (${feed.total - feed.items.length})`}
             </button>
         </div>

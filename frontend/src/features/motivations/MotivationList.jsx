@@ -132,7 +132,7 @@ export default function MotivationList() {
                             <td>{m.label}</td>
                             <td>
                                 {(m.linked_questions || []).length === 0 ? (
-                                    <span className="muted small" style={{ fontStyle: 'italic' }}>None</span>
+                                    <span className="muted" style={{ fontStyle: 'italic' }}>None</span>
                                 ) : (
                                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.3rem' }}>
                                         {m.linked_questions.map(qid => (

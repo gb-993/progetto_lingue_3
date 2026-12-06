@@ -167,7 +167,7 @@ function SnapField({ label, value, accent }) {
         : '4px solid var(--border)';
     return (
         <div style={{ borderLeft, paddingLeft: '0.75rem' }}>
-            <div className="small" style={{ fontWeight: 'bold', color: 'var(--text-muted)', fontSize: '0.78rem', textTransform: 'uppercase', letterSpacing: '0.5px' }}>{label}</div>
+            <div style={{ fontWeight: 'bold', color: 'var(--text-muted)', fontSize: '0.78rem', textTransform: 'uppercase', letterSpacing: '0.5px' }}>{label}</div>
             <div style={{ whiteSpace: 'pre-wrap', fontSize: '0.95rem' }}>{value}</div>
         </div>
     );

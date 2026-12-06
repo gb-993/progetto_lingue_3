@@ -677,20 +677,20 @@ export default function ParameterForm() {
                                                             type="button"
                                                             onClick={() => handleQuickFillQuestion(question.id)}
                                                             disabled={!formData.is_active}
-                                                            className="btn btn--small"
+                                                            className="btn"
                                                             title={formData.is_active ? 'Quick-fill blank answers for this question' : 'Parameter is deactivated'}
                                                             aria-label={`Quick-fill blank answers for question ${question.id}`}
                                                         >
                                                             ⚡
                                                         </button>
                                                     )}
-                                                    <Link to={`/admin/parameters/${id}/edit/questions/${encodeURIComponent(question.id)}/edit`} className="btn btn--small">Edit</Link>
+                                                    <Link to={`/admin/parameters/${id}/edit/questions/${encodeURIComponent(question.id)}/edit`} className="btn">Edit</Link>
                                                     </div>
                                                     <div style={{ display: 'flex', gap: '0.5rem' }}>
                                                     <button
                                                         type="button"
                                                         onClick={() => handleToggleQuestionActive(question.id, question.is_active)}
-                                                        className={`btn btn--small ${question.is_active ? 'btn--danger' : ''}`}
+                                                        className={`btn ${question.is_active ? 'btn--danger' : ''}`}
                                                         style={{ color: question.is_active ? 'var(--brand)' : 'var(--ok)', borderColor: question.is_active ? 'var(--brand)' : 'var(--ok)' }}
                                                     >
                                                         {question.is_active ? 'Deactivate' : 'Reactivate'}
@@ -699,7 +699,7 @@ export default function ParameterForm() {
                                                         <button
                                                             type="button"
                                                             onClick={() => setDeleteCandidate(question.id)}
-                                                            className="btn btn--small btn--danger"
+                                                            className="btn btn--danger"
                                                             style={{ color: 'var(--brand)', borderColor: 'var(--brand)' }}
                                                             title="Delete permanently (linked data is archived first)"
                                                             aria-label={`Delete question ${question.id} permanently`}
@@ -734,20 +734,20 @@ export default function ParameterForm() {
                                                             type="button"
                                                             onClick={() => handleQuickFillQuestion(question.id)}
                                                             disabled={!formData.is_active}
-                                                            className="btn btn--small"
+                                                            className="btn"
                                                             title={formData.is_active ? 'Quick-fill blank answers for this question' : 'Parameter is deactivated'}
                                                             aria-label={`Quick-fill blank answers for question ${question.id}`}
                                                         >
                                                             ⚡
                                                         </button>
                                                     )}
-                                                    <Link to={`/admin/parameters/${id}/edit/questions/${encodeURIComponent(question.id)}/edit`} className="btn btn--small">Edit</Link>
+                                                    <Link to={`/admin/parameters/${id}/edit/questions/${encodeURIComponent(question.id)}/edit`} className="btn">Edit</Link>
                                                     </div>
                                                     <div style={{ display: 'flex', gap: '0.5rem' }}>
                                                     <button
                                                         type="button"
                                                         onClick={() => handleToggleQuestionActive(question.id, question.is_active)}
-                                                        className={`btn btn--small ${question.is_active ? 'btn--danger' : ''}`}
+                                                        className={`btn ${question.is_active ? 'btn--danger' : ''}`}
                                                         style={{ color: question.is_active ? 'var(--brand)' : 'var(--ok)', borderColor: question.is_active ? 'var(--brand)' : 'var(--ok)' }}
                                                     >
                                                         {question.is_active ? 'Deactivate' : 'Reactivate'}
@@ -756,7 +756,7 @@ export default function ParameterForm() {
                                                         <button
                                                             type="button"
                                                             onClick={() => setDeleteCandidate(question.id)}
-                                                            className="btn btn--small btn--danger"
+                                                            className="btn btn--danger"
                                                             style={{ color: 'var(--brand)', borderColor: 'var(--brand)' }}
                                                             title="Delete permanently (linked data is archived first)"
                                                             aria-label={`Delete question ${question.id} permanently`}
@@ -790,7 +790,7 @@ export default function ParameterForm() {
                             </button>
                         </div>
                         {quickFillResult && (
-                            <p className="small muted" style={{ margin: '0.5rem 0 0', textAlign: 'right' }}>{quickFillResult}</p>
+                            <p className="muted" style={{ margin: '0.5rem 0 0', textAlign: 'right' }}>{quickFillResult}</p>
                         )}
 
                         <div style={{ marginTop: 'var(--form-field-mb, 1rem)', textAlign: 'right' }}>
@@ -838,7 +838,7 @@ export default function ParameterForm() {
                             <button
                                 type="button"
                                 onClick={handleToggleActiveClick}
-                                className={`btn btn--small ${usedByActiveParams && formData.is_active ? 'btn--disabled' : ''}`}
+                                className={`btn ${usedByActiveParams && formData.is_active ? 'btn--disabled' : ''}`}
                                 style={{ marginLeft: 'auto' }}
                                 title={usedByActiveParams ? "Locked: used in the conditions of active parameters" : ""}
                             >
@@ -851,7 +851,7 @@ export default function ParameterForm() {
                     </ActiveStatus>
 
                     <h3 style={{ marginTop: 'var(--form-section-gap, 2.5rem)' }}>Where Used</h3>
-                    <p className="small muted" style={{marginBottom: 'var(--form-field-mb, 1rem)'}}>
+                    <p className="muted" style={{marginBottom: 'var(--form-field-mb, 1rem)'}}>
                         Other parameters that depend on this one.
                     </p>
 
@@ -862,7 +862,7 @@ export default function ParameterForm() {
                                 {!parameter.is_active && <span className="muted"> (Inactive)</span>}
                             </Link>
                         ))}
-                        {usage.length === 0 && <p className="muted italic small">Not used by other parameters.</p>}
+                        {usage.length === 0 && <p className="muted italic">Not used by other parameters.</p>}
                     </div>
                 </div>
             </aside>
@@ -926,11 +926,11 @@ function LookupField({
                     onChange={(e) => onNewInputChange(e.target.value)}
                     style={{ flex: 1, padding: '0.25rem' }}
                 />
-                <button type="button" onClick={onAdd} className="btn btn--small">+</button>
+                <button type="button" onClick={onAdd} className="btn">+</button>
                 <button
                     type="button"
                     onClick={() => setManageOpen(open => !open)}
-                    className="btn btn--small"
+                    className="btn"
                     title={manageOpen ? "Hide manage panel" : "Manage existing entries"}
                     style={{ padding: '0.25rem 0.45rem' }}
                 >

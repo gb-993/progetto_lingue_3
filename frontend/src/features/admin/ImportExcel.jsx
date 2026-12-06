@@ -82,7 +82,7 @@ export default function ImportExcel() {
 
             <div className="card" style={{ padding: 'var(--form-box-pad-lg, 1.5rem)', marginBottom: 'var(--form-col-gap, 1.5rem)' }}>
                 <h3 style={{ marginTop: 0 }}>Strategy</h3>
-                <ul className="small" style={{ lineHeight: 1.8, marginBottom: 0 }}>
+                <ul style={{ lineHeight: 1.8, marginBottom: 0 }}>
                     <li><strong>Schema</strong> (Motivations / Parameters / Questions / QAM): <em>strict update</em>. If the <code>id</code> exists in the DB, the fields are replaced with the value from the file. If the <code>id</code> does not exist, the row is an error (skipped, included in the report). Entities not mentioned in the file remain untouched.</li>
                     <li><strong>Database_model</strong>: <em>full replace</em> of the language. All answers/examples/motivations for the language are deleted, then only valid rows are inserted. Invalid rows remain empty (unanswered) and are included in the report.</li>
                     <li><strong>Cascading errors</strong>: if a motivation/question fails, the dependent rows generate an explicit error (never silent).</li>
@@ -126,11 +126,11 @@ export default function ImportExcel() {
                         <div style={{ fontWeight: 600, marginBottom: '0.2rem' }}>
                             Import in progress
                         </div>
-                        <div className="small muted">
+                        <div className="muted">
                             This may take up to a minute. Do not close the page.
                         </div>
                     </div>
-                    <div className="small muted" style={{ whiteSpace: 'nowrap' }}>
+                    <div className="muted" style={{ whiteSpace: 'nowrap' }}>
                         Elapsed: {elapsed}s
                     </div>
                 </div>
@@ -164,7 +164,7 @@ function ImportReport({ report, onDownloadErrors }) {
                 {hasErrors && (
                     <button
                         type="button"
-                        className="btn btn--small"
+                        className="btn"
                         onClick={onDownloadErrors}
                     >
                         Download error report (.xlsx)
@@ -173,7 +173,7 @@ function ImportReport({ report, onDownloadErrors }) {
             </div>
 
             {report.target_language_name && (
-                <p className="small muted" style={{ marginTop: 0 }}>
+                <p className="muted" style={{ marginTop: 0 }}>
                     Language processed: <strong>{report.target_language_name}</strong>
                     {report.target_language_id && <span> ({report.target_language_id})</span>}
                 </p>
@@ -181,7 +181,7 @@ function ImportReport({ report, onDownloadErrors }) {
 
             {/* i valori dei parametri non stanno nel file: il server li ricalcola dopo l'import */}
             {report.recompute === 'language_done' && (
-                <p className="small muted" style={{ marginTop: 0 }}>
+                <p className="muted" style={{ marginTop: 0 }}>
                     The parameter values of this language have been recomputed from the imported answers.
                 </p>
             )}
@@ -194,7 +194,7 @@ function ImportReport({ report, onDownloadErrors }) {
 
             <h4 style={{ marginBottom: '0.5rem' }}>Per-sheet summary</h4>
             {sheets.length === 0 ? (
-                <p className="small muted">No sheet recognised in the file.</p>
+                <p className="muted">No sheet recognised in the file.</p>
             ) : (
                 <table className="table" style={{ marginBottom: 'var(--form-col-gap, 1.5rem)' }}>
                     <thead>
@@ -248,19 +248,19 @@ function ImportReport({ report, onDownloadErrors }) {
                             <tbody>
                                 {report.errors.map((errorEntry, index) => (
                                     <tr key={index}>
-                                        <td className="small">{errorEntry.sheet}</td>
-                                        <td className="small">{errorEntry.row || '—'}</td>
-                                        <td className="small muted">{errorEntry.column || '—'}</td>
-                                        <td className="small" style={{ maxWidth: '250px', wordBreak: 'break-word' }}>
+                                        <td>{errorEntry.sheet}</td>
+                                        <td>{errorEntry.row || '—'}</td>
+                                        <td className="muted">{errorEntry.column || '—'}</td>
+                                        <td style={{ maxWidth: '250px', wordBreak: 'break-word' }}>
                                             {errorEntry.value || '—'}
                                         </td>
-                                        <td className="small" style={{ color: 'var(--brand)' }}>{errorEntry.reason}</td>
+                                        <td style={{ color: 'var(--brand)' }}>{errorEntry.reason}</td>
                                     </tr>
                                 ))}
                             </tbody>
                         </table>
                     </div>
-                    <p className="small muted" style={{ marginTop: '1rem' }}>
+                    <p className="muted" style={{ marginTop: '1rem' }}>
                         Tip: download the report with <strong>Download error report (.xlsx)</strong>,
                         fix the errors in the source file and re-import.
                     </p>

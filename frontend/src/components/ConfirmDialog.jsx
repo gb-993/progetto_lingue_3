@@ -97,7 +97,7 @@ export default function ConfirmDialog({ config, onClose }) {
                 </h3>
 
                 {message && (
-                    <div className="small" style={{ marginBottom: fields.length > 0 ? '0.9rem' : '1.2rem' }}>
+                    <div style={{ marginBottom: fields.length > 0 ? '0.9rem' : '1.2rem' }}>
                         {message}
                     </div>
                 )}

@@ -502,11 +502,11 @@ export default function TableA() {
                         <div>
                             <div style={{ maxHeight: 'calc(6.5rem + var(--list-extra, 0px))', overflow: 'auto', border: '1px solid var(--border)', borderRadius: '6px', padding: '0.35rem 0.5rem' }}>
                                 {candidateLangs.length === 0 ? (
-                                    <div className="small muted" style={{ padding: '0.5rem' }}>
+                                    <div className="muted" style={{ padding: '0.5rem' }}>
                                         No language matches the selected families. Adjust the filters above or add specific languages.
                                     </div>
                                 ) : visibleCandidateLangs.length === 0 ? (
-                                    <div className="small muted" style={{ padding: '0.5rem' }}>No language matches “{langPickFilter}”.</div>
+                                    <div className="muted" style={{ padding: '0.5rem' }}>No language matches “{langPickFilter}”.</div>
                                 ) : visibleCandidateLangs.map(lang => {
                                     const included = !excludedSet.has(lang.id);
                                     return (
@@ -643,7 +643,7 @@ export default function TableA() {
                         onChange={(e) => setSearch(e.target.value)}
                         style={{ flex: '0 1 300px', minWidth: '160px', padding: '0.4rem 0.6rem', fontSize: '0.8rem', border: '1px solid var(--border)', borderRadius: '4px', background: 'var(--surface)', color: 'var(--text)' }}
                     />
-                    <span className="small muted" style={{ marginLeft: 'auto' }}>
+                    <span className="muted" style={{ marginLeft: 'auto' }}>
                         {search
                             ? `Showing ${filteredRows.length} of ${matrixData.rows.length} rows`
                             : `${matrixData.rows.length} rows`}
@@ -744,7 +744,7 @@ export default function TableA() {
                 >
                     <div style={{ background: 'var(--surface)', color: 'var(--text)', border: '1px solid var(--border)', borderRadius: 8, width: 'min(440px, 92vw)', boxShadow: 'var(--shadow)', padding: 'var(--modal-pad, 1.25rem 1.5rem)' }}>
                         <h3 style={{ marginTop: 0, marginBottom: '0.25rem' }}>Mantel test</h3>
-                        <p className="muted small" style={{ marginTop: 0 }}>
+                        <p className="muted" style={{ marginTop: 0 }}>
                             Choose two or three distance matrices.
                         </p>
 
@@ -761,7 +761,7 @@ export default function TableA() {
                         </div>
 
                         {mantelOpts.gcd && (
-                            <div className="small muted" style={{ marginBottom: '0.75rem' }}>
+                            <div className="muted" style={{ marginBottom: '0.75rem' }}>
                                 Note: languages without coordinates will be excluded from all matrices.
                             </div>
                         )}
@@ -775,7 +775,7 @@ export default function TableA() {
                             </button>
                         </div>
                         {mantelRunning && (
-                            <div className="small muted" role="status" style={{ marginTop: '0.5rem', textAlign: 'right' }}>{HEAVY_EXPORT_HINT}</div>
+                            <div className="muted" role="status" style={{ marginTop: '0.5rem', textAlign: 'right' }}>{HEAVY_EXPORT_HINT}</div>
                         )}
                     </div>
                 </div>
@@ -793,7 +793,7 @@ export default function TableA() {
                 >
                     <div style={{ background: 'var(--surface)', color: 'var(--text)', border: '1px solid var(--border)', borderRadius: 8, width: 'min(460px, 92vw)', boxShadow: 'var(--shadow)', padding: 'var(--modal-pad, 1.25rem 1.5rem)' }}>
                         <h3 style={{ marginTop: 0, marginBottom: '0.25rem' }}>Cluster map</h3>
-                        <p className="muted small" style={{ marginTop: 0 }}>
+                        <p className="muted" style={{ marginTop: 0 }}>
                             Builds an interactive HTML map: UPGMA clusters (linkage = average) on the geographic coordinates of the selected languages.
                         </p>
 
@@ -825,12 +825,12 @@ export default function TableA() {
                                 className="form-control"
                                 style={{ width: '8rem', padding: '0.35rem 0.5rem' }}
                             />
-                            <div className="small muted" style={{ marginTop: '0.3rem' }}>
+                            <div className="muted" style={{ marginTop: '0.3rem' }}>
                                 Default 0.56 (same as the original 01_plot_clusters.py script). Lower = more, smaller clusters.
                             </div>
                         </div>
 
-                        <div className="small muted" style={{ marginBottom: '0.75rem' }}>
+                        <div className="muted" style={{ marginBottom: '0.75rem' }}>
                             Note: languages without coordinates will be excluded from the map.
                         </div>
 
@@ -843,7 +843,7 @@ export default function TableA() {
                             </button>
                         </div>
                         {clusterMapRunning && (
-                            <div className="small muted" role="status" style={{ marginTop: '0.5rem', textAlign: 'right' }}>{HEAVY_EXPORT_HINT}</div>
+                            <div className="muted" role="status" style={{ marginTop: '0.5rem', textAlign: 'right' }}>{HEAVY_EXPORT_HINT}</div>
                         )}
                     </div>
                 </div>

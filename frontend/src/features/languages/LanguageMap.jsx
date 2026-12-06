@@ -462,11 +462,11 @@ function LanguageMap({ languages, filters, allTopFamilies, allFamilies, allGroup
                 gap: '0.35rem 0.9rem',
                 alignItems: 'center',
             }}>
-                <span className="small" style={{ fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', fontSize: '0.7rem', marginRight: '0.4rem' }}>
+                <span style={{ fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', fontSize: '0.7rem', marginRight: '0.4rem' }}>
                     Coloring {plan.modeLabel}
                 </span>
                 {plan.entries.length === 0 ? (
-                    <span className="muted small">No data to display.</span>
+                    <span className="muted">No data to display.</span>
                 ) : (
                     plan.entries.map(({ key, color }) => {
                         const isActive = hoveredKey === key;

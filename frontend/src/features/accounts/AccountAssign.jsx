@@ -90,7 +90,7 @@ export default function AccountAssign() {
                         ))}
                     </div>
                     <h3>Parameters</h3>
-                    <p className="muted small">The user fills in these parameters in every language. A parameter can have more than one user.</p>
+                    <p className="muted">The user fills in these parameters in every language. A parameter can have more than one user.</p>
                     <div style={{ maxHeight: '400px', overflowY: 'auto', border: '1px solid var(--border)', borderRadius: '8px', padding: 'var(--form-box-pad, 1rem)', marginBottom: 'var(--form-col-gap, 1.5rem)' }}>
                         {parameters.map(parameter => (
                             <label key={parameter.id} style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.5rem 0', borderBottom: '1px solid var(--surface-2)' }}>

@@ -40,7 +40,7 @@ export default function NoticeToast({ notice, onClose }) {
                 gap: '0.6rem',
             }}
         >
-            <div className="small" style={{ whiteSpace: 'pre-wrap', maxHeight: 160, overflowY: 'auto' }}>
+            <div style={{ whiteSpace: 'pre-wrap', maxHeight: 160, overflowY: 'auto' }}>
                 {notice.text}
             </div>
             <button

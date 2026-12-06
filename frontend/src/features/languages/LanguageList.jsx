@@ -525,8 +525,8 @@ export default function LanguageList() {
 
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 'var(--filter-card-actions-top, 0.85rem)', flexWrap: 'wrap', gap: '0.5rem' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-                            <button onClick={resetAll} className="btn btn--small">Reset filters</button>
-                            <div className="small muted">
+                            <button onClick={resetAll} className="btn">Reset filters</button>
+                            <div className="muted">
                                 {effectiveLanguages.length} of {languages.length} languages
                                 {activeFilterCount > 0 && <span> · {activeFilterCount} active filters</span>}
                                 {visibleExcludedCount > 0 && (
@@ -541,7 +541,7 @@ export default function LanguageList() {
                             {excludedIds.size > 0 && (
                                 <button
                                     onClick={clearExclusions}
-                                    className="btn btn--small"
+                                    className="btn"
                                     title="Re-include every excluded language (also those outside the current filter)"
                                 >
                                     Clear exclusions
@@ -574,7 +574,7 @@ export default function LanguageList() {
                                 </>
                             )}
                             {isAdmin && (
-                                <Link to="/languages/add" className="btn btn--primary btn--small">Add Language</Link>
+                                <Link to="/languages/add" className="btn btn--primary">Add Language</Link>
                             )}
                         </div>
                     </div>
@@ -669,7 +669,7 @@ export default function LanguageList() {
                                 <td className="hide-mobile"><StatusBadge status={lang.status} /></td>
                                 <td className="muted hide-mobile">{lang.top_level_family || '—'}</td>
                                 <td className="muted hide-mobile">{lang.family || '—'}</td>
-                                <td className="muted small hide-mobile">{lang.grp || '—'}</td>
+                                <td className="muted hide-mobile">{lang.grp || '—'}</td>
                                 <ActionsCell>
                                         <Link to={`/languages/${lang.id}/data`} className="btn btn--primary">Data</Link>
                                         {isAdmin && (
@@ -951,7 +951,7 @@ function ProgressToast({
                             transition: 'width 0.4s ease',
                         }} />
                     </div>
-                    <div className="small muted" style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem' }}>
+                    <div className="muted" style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem' }}>
                         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                             {phaseLabel}
                         </span>
@@ -961,7 +961,7 @@ function ProgressToast({
             )}
 
             {errored && (
-                <div className="small" style={{ color: 'var(--brand)' }}>
+                <div style={{ color: 'var(--brand)' }}>
                     {job?.error || state?.error}
                 </div>
             )}

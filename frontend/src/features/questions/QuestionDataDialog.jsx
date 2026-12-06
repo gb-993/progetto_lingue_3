@@ -38,7 +38,7 @@ export default function QuestionDataDialog({ questionId, title, describeData, no
                         <LinkedDataSummary stats={stats} describeData={describeData} noDataText={noDataText} />
                     )}
                 </div>
-                {note && <p className="small muted" style={{ marginTop: 0 }}>{note}</p>}
+                {note && <p className="muted" style={{ marginTop: 0 }}>{note}</p>}
                 <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
                     {actions({ stats, statsLoading })}
                 </div>

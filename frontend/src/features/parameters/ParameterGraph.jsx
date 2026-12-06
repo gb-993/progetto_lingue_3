@@ -516,7 +516,7 @@ function SidePanel({ chain, finalValueOf, onJump, langValues, edgeSatisfiedById 
             <h4 style={{ margin: '0 0 0.4rem', fontSize: '0.85rem' }}>
                 {chain ? `Selected: ${chain.label}` : 'No node selected'}
             </h4>
-            {!chain && <p className="muted small" style={{ margin: 0 }}>Click a node in the graph to see its dependency chain.</p>}
+            {!chain && <p className="muted" style={{ margin: 0 }}>Click a node in the graph to see its dependency chain.</p>}
             {chain && finalForSelected && (
                 <div style={{ marginBottom: '0.4rem', fontSize: '0.78rem' }}>
                     <span className="muted">Final value: </span>

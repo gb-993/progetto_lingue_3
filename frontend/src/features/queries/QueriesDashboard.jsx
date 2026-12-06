@@ -549,7 +549,7 @@ export default function QueriesDashboard() {
                                                     </td>
                                                     <td>
                                                         <Link to={`/languages/${results.language.id}/data#p-${answer.p_id}`}>
-                                                            <span className="muted small" style={{ marginRight: '0.5rem' }}>[{answer.q_id}]</span>
+                                                            <span className="muted" style={{ marginRight: '0.5rem' }}>[{answer.q_id}]</span>
                                                             {answer.text}
                                                         </Link>
                                                     </td>
@@ -564,7 +564,7 @@ export default function QueriesDashboard() {
                                         </table>
                                     </div>
                                     {activeTab === 'q11' && (
-                                        <div className="small muted" style={{ marginTop: '0.5rem', fontStyle: 'italic' }}>
+                                        <div className="muted" style={{ marginTop: '0.5rem', fontStyle: 'italic' }}>
                                             Inactive questions and questions belonging to inactive parameters are not shown.
                                             Answers marked as “unsure” or “missing” count as given and are not listed here either.
                                         </div>
@@ -683,7 +683,7 @@ function ParamValueRowsTable({ params, language, activeTab, onJumpToQ3 }) {
                                             ) : rowAnswers && rowAnswers.length > 0 ? (
                                                 <AnswersList answers={rowAnswers} languageId={language.id} />
                                             ) : (
-                                                <div className="muted small">No answers recorded for this parameter.</div>
+                                                <div className="muted">No answers recorded for this parameter.</div>
                                             )}
                                         </td>
                                     </tr>
@@ -800,7 +800,7 @@ function ByQuestionTable({ result }) {
                 <h3 style={{ margin: '0 0 0.25rem 0' }}>
                     Question: <code>{result.question.id}</code>
                 </h3>
-                <div className="small muted" style={{ marginBottom: '0.5rem' }}>
+                <div className="muted" style={{ marginBottom: '0.5rem' }}>
                     Parameter: <strong>{result.question.parameter_id}</strong>
                     {result.question.parameter_name ? ` — ${result.question.parameter_name}` : ''}
                     {!result.question.is_active && <span style={{ marginLeft: '0.75rem', color: 'var(--brand)' }}>(inactive)</span>}
@@ -809,10 +809,10 @@ function ByQuestionTable({ result }) {
                     {result.question.text}
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
-                    <div className="small muted">
+                    <div className="muted">
                         <strong>{answeredCount}</strong> / {rows.length} languages answered
                     </div>
-                    <label className="small" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', cursor: 'pointer' }}>
+                    <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', cursor: 'pointer' }}>
                         <input
                             type="checkbox"
                             checked={onlyAnswered}
@@ -851,16 +851,16 @@ function ByQuestionTable({ result }) {
                                 </td>
                                 <td>
                                     {row.examples.length === 0 ? (
-                                        <span className="muted small">—</span>
+                                        <span className="muted">—</span>
                                     ) : (
                                         <ol style={{ margin: 0, paddingLeft: '1.4rem' }}>
                                             {row.examples.map(example => (
                                                 <li key={example.id} style={{ marginBottom: '0.5rem' }}>
                                                     {example.textarea && <div>{example.textarea}</div>}
-                                                    {example.transliteration && <div className="small muted" style={{ fontStyle: 'italic' }}>{example.transliteration}</div>}
-                                                    {example.gloss && <div className="small muted">{example.gloss}</div>}
-                                                    {example.translation && <div className="small">‘{example.translation}’</div>}
-                                                    {example.reference && <div className="small muted">[{example.reference}]</div>}
+                                                    {example.transliteration && <div className="muted" style={{ fontStyle: 'italic' }}>{example.transliteration}</div>}
+                                                    {example.gloss && <div className="muted">{example.gloss}</div>}
+                                                    {example.translation && <div>‘{example.translation}’</div>}
+                                                    {example.reference && <div className="muted">[{example.reference}]</div>}
                                                 </li>
                                             ))}
                                         </ol>

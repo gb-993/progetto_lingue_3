@@ -118,7 +118,7 @@ export default function LegalConsentsModal() {
                         >
                             <div>
                                 <strong>{TYPE_LABELS[doc.type] || doc.type}</strong>
-                                <span className="muted small" style={{ marginLeft: '0.5rem' }}>
+                                <span className="muted" style={{ marginLeft: '0.5rem' }}>
                                     {doc.version}
                                 </span>
                             </div>
@@ -168,12 +168,12 @@ export default function LegalConsentsModal() {
                             background: 'var(--surface-2, transparent)',
                         }}
                     >
-                        <p className="small" style={{ marginTop: 0, marginBottom: '0.5rem' }}>
+                        <p style={{ marginTop: 0, marginBottom: '0.5rem' }}>
                             Pursuant to <strong>art. 1341 of the Italian Civil Code</strong>,
                             I specifically approve the following clauses of the
                             Terms of Use:
                         </p>
-                        <ul className="small" style={{ marginTop: 0, marginBottom: '0.75rem' }}>
+                        <ul style={{ marginTop: 0, marginBottom: '0.75rem' }}>
                             {vexatiousSections.map(s => (
                                 <li key={s}>
                                     <strong>Section {s}</strong>

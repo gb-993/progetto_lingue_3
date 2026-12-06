@@ -63,7 +63,7 @@ function AssignedParameterList() {
                                             {badge.label}
                                         </span>
                                     </td>
-                                    <td className="muted small hide-mobile">
+                                    <td className="muted hide-mobile">
                                         {parameter.complete_languages}/{parameter.total_languages} languages
                                     </td>
                                     <ActionsCell>

@@ -49,7 +49,7 @@ export function MenuButton({ label, children }) {
             <button
                 type="button"
                 onClick={() => setOpen(o => !o)}
-                className="btn btn--small"
+                className="btn"
                 aria-haspopup="menu"
                 aria-expanded={open}
             >

@@ -23,14 +23,14 @@ export function NoticeToggle({ kind, on, onChange, title }) {
         return (
             <span className={`notice-toggle ${className}`} title={title}>
                 <NoticeIcon kind={kind} />
-                <span className="small">{toggleLabel}</span>
+                <span>{toggleLabel}</span>
             </span>
         );
     }
     return (
         <label className={`notice-toggle ${className}`} title={title}>
             <input type="checkbox" checked={!!on} onChange={(e) => onChange(e.target.checked)} />
-            <span className={on ? 'small' : 'small muted'}>{toggleLabel}</span>
+            <span className={on ? undefined : 'muted'}>{toggleLabel}</span>
         </label>
     );
 }

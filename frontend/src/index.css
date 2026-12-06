@@ -2293,7 +2293,7 @@ label.notice-toggle { cursor: pointer; }
   display: grid; grid-template-columns: max-content minmax(0, 1fr);
   align-items: center; gap: .35rem .7rem;
 }
-.example-card__fields > label.small { font-size: .78rem; color: var(--text-muted); white-space: nowrap; }
+.example-card__fields > label { font-size: .78rem; color: var(--text-muted); white-space: nowrap; }
 .example-card textarea, .example-card input[type="text"] { padding: .3rem .45rem !important; }
 .qsec-title__count { margin-left: 1rem; }
 .qsec { margin-top: 1.5rem; }

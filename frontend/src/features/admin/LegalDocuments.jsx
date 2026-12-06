@@ -83,7 +83,7 @@ export default function LegalDocuments() {
                 {listError && <div className="alert alert-error">{listError}</div>}
 
                 {!loadingList && !listError && docs.length === 0 && (
-                    <div className="muted small">
+                    <div className="muted">
                         No document uploaded yet. Upload the first version of
                         Terms of Use and Privacy Notice above.
                     </div>
@@ -106,16 +106,16 @@ export default function LegalDocuments() {
                                     <tr key={doc.id} style={doc.is_current ? { background: 'var(--surface-2)' } : undefined}>
                                         <td><strong>{TYPE_LABELS[doc.type] || doc.type}</strong></td>
                                         <td>{doc.version}</td>
-                                        <td className="small">{formatDate(doc.published_at)}</td>
+                                        <td>{formatDate(doc.published_at)}</td>
                                         <td>
                                             {doc.is_current ? (
                                                 <span style={{ color: 'var(--ok)', fontWeight: 600 }}>● current</span>
                                             ) : (
-                                                <span className="muted small">superseded</span>
+                                                <span className="muted">superseded</span>
                                             )}
                                         </td>
                                         <td>
-                                            <a href={doc.public_url} target="_blank" rel="noopener noreferrer" className="btn small">
+                                            <a href={doc.public_url} target="_blank" rel="noopener noreferrer" className="btn">
                                                 Open
                                             </a>
                                         </td>
@@ -216,7 +216,7 @@ function UploadCard({ type, title, hint, onPublished }) {
     return (
         <div className="card" style={{ padding: '1.5rem' }}>
             <h3 style={{ marginTop: 0 }}>{title}</h3>
-            <p className="small muted" style={{ marginTop: '-0.25rem' }}>{hint}</p>
+            <p className="muted" style={{ marginTop: '-0.25rem' }}>{hint}</p>
 
             {successMsg && (
                 <div className="alert alert-success">
@@ -284,7 +284,7 @@ function UploadCard({ type, title, hint, onPublished }) {
                         <span className="muted">{preview.version}</span>
                     </div>
                     {preview.would_replace && (
-                        <div className="small muted" style={{ marginBottom: '0.5rem' }}>
+                        <div className="muted" style={{ marginBottom: '0.5rem' }}>
                             It will replace version {preview.would_replace.version}.
                         </div>
                     )}

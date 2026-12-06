@@ -159,11 +159,11 @@ function ChangesTab() {
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginTop: 'var(--filter-card-actions-top, 0.85rem)', flexWrap: 'wrap' }}>
-                    <button type="button" onClick={() => setMoreOpen(o => !o)} className="btn btn--small" aria-expanded={moreOpen}>
+                    <button type="button" onClick={() => setMoreOpen(o => !o)} className="btn" aria-expanded={moreOpen}>
                         {moreOpen ? 'Fewer filters' : 'More filters'}
                     </button>
-                    <button type="button" onClick={() => setFilters(defaultFilters())} className="btn btn--small">Reset filters</button>
-                    <div className="small muted">
+                    <button type="button" onClick={() => setFilters(defaultFilters())} className="btn">Reset filters</button>
+                    <div className="muted">
                         {feed.total} changes{activeFilters > 0 && ` · ${activeFilters} active filters`}
                     </div>
                 </div>

@@ -669,14 +669,14 @@ export default function QuestionForm({ mode = 'page' }) {
                                         type="button"
                                         onClick={() => handleImportQuestion(dataTemplateSource, { withData: true })}
                                         disabled={!dataTemplateSource}
-                                        className="btn btn--small"
+                                        className="btn"
                                         title="Copies the text, and on save all its answers, examples and motivations in every language"
                                     >
                                         Duplicate
                                     </button>
                                 </div>
                                 {dataImportedFrom && (
-                                    <span className="small" style={{ color: 'var(--link)' }}>
+                                    <span style={{ color: 'var(--link)' }}>
                                         Duplicating <strong>{dataImportedFrom.value}</strong> with its data
                                     </span>
                                 )}
@@ -699,14 +699,14 @@ export default function QuestionForm({ mode = 'page' }) {
                                         type="button"
                                         onClick={() => handleImportQuestion(templateSource)}
                                         disabled={!templateSource}
-                                        className="btn btn--small"
+                                        className="btn"
                                         title="Copies the text, instructions and motivations only, no answers"
                                     >
                                         Duplicate
                                     </button>
                                 </div>
                                 {importedFrom && (
-                                    <span className="small" style={{ color: 'var(--link)' }}>
+                                    <span style={{ color: 'var(--link)' }}>
                                         Imported from <strong>{importedFrom.value}</strong>
                                     </span>
                                 )}
@@ -825,14 +825,14 @@ export default function QuestionForm({ mode = 'page' }) {
                                 <button
                                     type="button"
                                     onClick={isActive ? () => setDeactivateOpen(true) : handleReactivate}
-                                    className="btn btn--small"
+                                    className="btn"
                                 >
                                     {isActive ? 'Deactivate Question...' : 'Reactivate Question'}
                                 </button>
                                 {!isActive && (
                                     <button
                                         type="button"
-                                        className="btn btn--small btn--danger"
+                                        className="btn btn--danger"
                                         style={{ color: 'var(--brand)' }}
                                         onClick={() => setDeleteOpen(true)}
                                         title="Delete permanently (linked data is archived first)"
@@ -843,7 +843,7 @@ export default function QuestionForm({ mode = 'page' }) {
                             </div>
                         </ActiveStatus>
                         {linkedData && (
-                            <p className="small" style={{ margin: 'var(--form-field-mb, 1rem) 0 0' }}>
+                            <p style={{ margin: 'var(--form-field-mb, 1rem) 0 0' }}>
                                 <LinkedDataSummary stats={linkedData} describeData="linked to this question." noDataText="No linked data on this question." />
                             </p>
                         )}
@@ -872,11 +872,11 @@ export default function QuestionForm({ mode = 'page' }) {
                     <div className="card" style={{ width: '400px', maxWidth: '92vw' }}>
                         <h3>New Motivation</h3>
                         <div style={{ marginBottom: 'var(--form-field-mb, 1rem)' }}>
-                            <label className="small">Code</label>
+                            <label>Code</label>
                             <input type="text" value={newMotData.code} onChange={e => setNewMotData({...newMotData, code: e.target.value.toUpperCase()})} style={{ width: '100%', padding: '0.4rem' }} />
                         </div>
                         <div style={{ marginBottom: 'var(--form-field-mb, 1rem)' }}>
-                            <label className="small">Description (Label)</label>
+                            <label>Description (Label)</label>
                             <textarea rows="3" value={newMotData.label} onChange={e => setNewMotData({...newMotData, label: e.target.value})} style={{ width: '100%', padding: '0.4rem' }} />
                         </div>
                         <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end' }}>
@@ -911,7 +911,7 @@ export default function QuestionForm({ mode = 'page' }) {
                             </div>
 
                             <div style={{ marginBottom: 'var(--form-field-mb, 1rem)' }}>
-                                <label className="small" style={{ fontWeight: 'bold' }}>Code</label>
+                                <label style={{ fontWeight: 'bold' }}>Code</label>
                                 <input
                                     type="text"
                                     value={editMotData.code}
@@ -921,7 +921,7 @@ export default function QuestionForm({ mode = 'page' }) {
                                 />
                             </div>
                             <div style={{ marginBottom: '1.2rem' }}>
-                                <label className="small" style={{ fontWeight: 'bold' }}>Description (Label)</label>
+                                <label style={{ fontWeight: 'bold' }}>Description (Label)</label>
                                 <textarea
                                     rows="3"
                                     value={editMotData.label}

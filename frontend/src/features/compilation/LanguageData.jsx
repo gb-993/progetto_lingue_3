@@ -302,7 +302,7 @@ export default function LanguageData() {
                                 <div ref={overrideMenuRef} style={{ position: 'relative' }}>
                                     <button
                                         type="button"
-                                        className="btn btn--small"
+                                        className="btn"
                                         disabled={actionInProgress}
                                         onClick={() => setOverrideMenuOpen(open => !open)}
                                         title="Force or reset the completion (super-admin only)"
@@ -325,7 +325,7 @@ export default function LanguageData() {
                                             flexDirection: 'column',
                                             gap: '0.3rem',
                                         }}>
-                                            <span className="small muted" style={{ padding: '0 0.2rem' }}>Force completion (super-admin)</span>
+                                            <span className="muted" style={{ padding: '0 0.2rem' }}>Force completion (super-admin)</span>
                                             <button className="btn" style={{ width: '100%' }} disabled={actionInProgress} onClick={() => handleSetCompletionOverride('empty')}>Empty</button>
                                             <button className="btn" style={{ width: '100%' }} disabled={actionInProgress} onClick={() => handleSetCompletionOverride('incomplete')}>Incomplete</button>
                                             <button className="btn" style={{ width: '100%' }} disabled={actionInProgress} onClick={() => handleSetCompletionOverride('complete')}>Complete</button>
@@ -343,7 +343,7 @@ export default function LanguageData() {
                 <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000 }}>
                     <div className="card" style={{ width: '500px', maxWidth: '92vw', padding: 'var(--form-box-pad-lg, 1.5rem)' }}>
                         <h3 style={{ marginTop: 0, color: 'var(--bad)' }}>Send back to the user</h3>
-                        <p className="small muted">The language goes back to draft and the user can edit it again. Enter a note (optional) that will be shown to them.</p>
+                        <p className="muted">The language goes back to draft and the user can edit it again. Enter a note (optional) that will be shown to them.</p>
                         <textarea
                             rows="4"
                             value={sendBackNote}
@@ -378,8 +378,8 @@ export default function LanguageData() {
                     aria-label="Search parameter"
                     style={{ flex: '0 1 260px', padding: 'var(--form-input-pad, 0.5rem)' }}
                 />
-                <button type="submit" className="btn btn--small">Search</button>
-                {searchMsg && <span className="small muted">{searchMsg}</span>}
+                <button type="submit" className="btn">Search</button>
+                {searchMsg && <span className="muted">{searchMsg}</span>}
                 <div style={{ marginLeft: 'auto' }}>
                     <WizardLegend />
                 </div>
@@ -537,7 +537,7 @@ function ExportParametricButton({ languageId, isAdmin }) {
         return (
             <button
                 type="button"
-                className="btn btn--small"
+                className="btn"
                 onClick={() => download('xlsx')}
                 disabled={busy}
                 title="Export the examples of this language"
@@ -551,7 +551,7 @@ function ExportParametricButton({ languageId, isAdmin }) {
         <div ref={menuRef} style={{ position: 'relative', display: 'inline-block' }}>
             <button
                 type="button"
-                className="btn btn--small"
+                className="btn"
                 onClick={() => setOpen(prev => !prev)}
                 disabled={busy}
                 title="Export Database_model + Examples + Answers + Admin Notes"

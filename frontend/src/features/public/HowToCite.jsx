@@ -63,7 +63,7 @@ export default function HowToCite() {
                 <div className="card" style={{ padding: 'var(--form-box-pad-lg, 1.5rem)', display: 'flex', flexDirection: 'column' }}>
                     <small style={{ fontWeight: 'bold', color: 'var(--text-muted)' }}>For Admins and Users</small>
                     <h3 style={{ margin: '0.5rem 0' }}>Parameters & Manifestations</h3>
-                    <p className="small" style={{ fontSize: '0.9rem', marginBottom: '1.5rem', minHeight: '2lh' }}>
+                    <p style={{ fontSize: '0.9rem', marginBottom: '1.5rem', minHeight: '2lh' }}>
                         Unless otherwise specified in the description of each parameter, if you quote a parameter description or any parameter manifestation, please refer to:
                     </p>
 
@@ -99,7 +99,7 @@ export default function HowToCite() {
                 <div className="card" style={{ padding: 'var(--form-box-pad-lg, 1.5rem)', display: 'flex', flexDirection: 'column' }}>
                     <small style={{ fontWeight: 'bold', color: 'var(--text-muted)' }}>For Public and Admins</small>
                     <h3 style={{ margin: '0.5rem 0' }}>Updated language list & map, analyses, graphs and scripts</h3>
-                    <p className="small" style={{ fontSize: '0.9rem', marginBottom: '1.5rem', minHeight: '2lh' }}>
+                    <p style={{ fontSize: '0.9rem', marginBottom: '1.5rem', minHeight: '2lh' }}>
                         To cite any content of the PCM Hub (except for parameters and manifestations):
                     </p>
 

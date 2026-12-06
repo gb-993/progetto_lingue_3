@@ -358,7 +358,7 @@ function SearchBox({ value, onChange, results, onPick }) {
                 style={{ width: '100%', padding: 'var(--form-input-pad, 0.5rem)' }}
             />
             {hasQuery && results.length === 0 && (
-                <p className="muted small" style={{ margin: '0.5rem 0 0 0' }}>No matches.</p>
+                <p className="muted" style={{ margin: '0.5rem 0 0 0' }}>No matches.</p>
             )}
             {hasQuery && results.length > 0 && (
                 <ul style={{
@@ -370,7 +370,7 @@ function SearchBox({ value, onChange, results, onPick }) {
                         <li key={`${r.kind}:${r.item.id}`}>
                             <button
                                 type="button"
-                                className="btn btn--small"
+                                className="btn"
                                 onClick={() => onPick(r)}
                                 style={{ width: '100%', display: 'flex', justifyContent: 'space-between', gap: '0.5rem', textAlign: 'left' }}
                             >
@@ -394,11 +394,11 @@ function Column({ title, onAdd, items, renderItem, footer, emptyText }) {
                 <div>
                     <h3 style={{ margin: 0, fontSize: '0.95rem' }}>{title}</h3>
                 </div>
-                <button className="btn btn--small btn--primary" onClick={onAdd} title="Add">+ New</button>
+                <button className="btn btn--primary" onClick={onAdd} title="Add">+ New</button>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem', minHeight: '60px' }}>
                 {(!items || items.length === 0) ? (
-                    <p className="muted small" style={{ margin: 0, padding: '0.5rem 0.25rem' }}>
+                    <p className="muted" style={{ margin: 0, padding: '0.5rem 0.25rem' }}>
                         {emptyText || 'Nothing here.'}
                     </p>
                 ) : (
@@ -523,11 +523,11 @@ function Row({
                 >
                     {note && <span className="muted" style={{ fontSize: '0.72rem', marginRight: 'auto' }}>{note}</span>}
                     {actions}
-                    {onEdit && <button className="btn btn--small" onClick={onEdit} style={{ fontSize: '0.72rem' }}>Edit</button>}
+                    {onEdit && <button className="btn" onClick={onEdit} style={{ fontSize: '0.72rem' }}>Edit</button>}
                     {onDelete && (
                         <span title={deleteBlockedReason || undefined}>
                             <button
-                                className="btn btn--small btn--danger"
+                                className="btn btn--danger"
                                 onClick={onDelete}
                                 disabled={!!deleteBlockedReason}
                                 style={{ fontSize: '0.72rem', color: 'var(--brand)' }}
@@ -579,7 +579,7 @@ function UnnormalizedSection({ data, openKey, onToggleLanguages, onCreate, onLin
     return (
         <div className="card" style={{ padding: '0.75rem 1rem' }}>
             <h3 style={{ margin: '0 0 0.4rem 0', fontSize: '1rem' }}>To assign ({totalUnnorm})</h3>
-            <p className="muted small" style={{ marginTop: 0 }}>
+            <p className="muted" style={{ marginTop: 0 }}>
                 Languages with these names appear in no box above.
             </p>
 
@@ -610,11 +610,11 @@ function UnnormGroup({ title, kind, rows, openKey, onToggleLanguages, onCreate, 
                                 ? `Probably a typo of "${r.similar.name}"`
                                 : `${kindLabel[0].toUpperCase()}${kindLabel.slice(1)} never created`}
                             actions={r.similar ? (
-                                <button className="btn btn--small" onClick={() => onLink(kind, r)} style={{ fontSize: '0.72rem' }}>
+                                <button className="btn" onClick={() => onLink(kind, r)} style={{ fontSize: '0.72rem' }}>
                                     Move to &quot;{r.similar.name}&quot;
                                 </button>
                             ) : (
-                                <button className="btn btn--small" onClick={() => onCreate(kind, r)} style={{ fontSize: '0.72rem' }}>
+                                <button className="btn" onClick={() => onCreate(kind, r)} style={{ fontSize: '0.72rem' }}>
                                     Create {kindLabel}
                                 </button>
                             )}
@@ -719,7 +719,7 @@ function EntityModal({ modal, allTops, allFamilies, unnormalized, onClose, onSav
                         </div>
                     )}
 
-                    {impact && <p className="muted small" style={{ margin: '0 0 0.75rem 0' }}>{impact}</p>}
+                    {impact && <p className="muted" style={{ margin: '0 0 0.75rem 0' }}>{impact}</p>}
 
                     {err && <div className="alert alert-error" style={{ marginBottom: '0.75rem' }}>{err}</div>}
 

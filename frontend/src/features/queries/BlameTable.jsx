@@ -110,7 +110,7 @@ export default function BlameTable({ q3Response, langId, depth = 0, cache: paren
                     <Link to={`/languages/${language.id}/debug#${parameter.id}`}>{parameter.id}</Link>
                     <span className="muted"> — {parameter.name}</span>
                 </div>
-                <div className="muted small">
+                <div className="muted">
                     in <Link to={`/languages/${language.id}/data`}>{language.name}</Link>
                 </div>
             </div>
@@ -120,7 +120,7 @@ export default function BlameTable({ q3Response, langId, depth = 0, cache: paren
                     <span className="muted">Current:</span>{' '}
                     <strong>{current_value ?? '—'}</strong>
                     {value_orig != null && value_orig !== current_value && (
-                        <span className="muted small"> (orig: {value_orig})</span>
+                        <span className="muted"> (orig: {value_orig})</span>
                     )}
                 </div>
                 {condition && (
@@ -338,7 +338,7 @@ function LeafRow({ leaf, canExpand, isOpen, isLoading, onClick, error, nestedRes
                             {isLoading ? '...' : isOpen ? 'Hide' : 'Explore'}
                         </button>
                     ) : (
-                        <span className="muted small" title="Max recursion depth reached">—</span>
+                        <span className="muted" title="Max recursion depth reached">—</span>
                     )}
                 </td>
             </tr>
@@ -369,7 +369,7 @@ function LeafRow({ leaf, canExpand, isOpen, isLoading, onClick, error, nestedRes
 export function AnswersList({ answers, languageId, title, emptyMessage, embedded }) {
     if (!answers || answers.length === 0) {
         if (embedded) return null;
-        return <div className="muted small" style={{ marginTop: embedded ? '0.5rem' : 0 }}>{emptyMessage || 'No answers recorded.'}</div>;
+        return <div className="muted" style={{ marginTop: embedded ? '0.5rem' : 0 }}>{emptyMessage || 'No answers recorded.'}</div>;
     }
     return (
         <div style={{ marginTop: embedded ? '0.75rem' : 0 }}>
@@ -393,10 +393,10 @@ export function AnswersList({ answers, languageId, title, emptyMessage, embedded
                                 </td>
                                 <td>
                                     <Link to={`/languages/${languageId}/data#q-${answer.q_id}`}>
-                                        <span className="muted small" style={{ marginRight: '0.4rem' }}>[{answer.q_id}]</span>
+                                        <span className="muted" style={{ marginRight: '0.4rem' }}>[{answer.q_id}]</span>
                                         {answer.q_text}
                                     </Link>
-                                    {answer.is_stop_question && <span className="muted small" style={{ marginLeft: '0.5rem' }}>(stop)</span>}
+                                    {answer.is_stop_question && <span className="muted" style={{ marginLeft: '0.5rem' }}>(stop)</span>}
                                 </td>
                             </tr>
                         ))}
@@ -409,7 +409,7 @@ export function AnswersList({ answers, languageId, title, emptyMessage, embedded
 
 function ParentsList({ parents, canExpand, nested, loading, error, onExpand, langId, depth, cache }) {
     if (!parents || parents.length === 0) {
-        return <div className="muted small">No parent parameters with active warnings.</div>;
+        return <div className="muted">No parent parameters with active warnings.</div>;
     }
     return (
         <div>
@@ -439,7 +439,7 @@ function ParentsList({ parents, canExpand, nested, loading, error, onExpand, lan
                                                 {loading[parent.id] ? '...' : nested[parent.id] ? 'Hide' : 'Why?'}
                                             </button>
                                         ) : (
-                                            <span className="muted small">—</span>
+                                            <span className="muted">—</span>
                                         )}
                                     </td>
                                 </tr>

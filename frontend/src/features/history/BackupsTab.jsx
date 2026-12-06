@@ -108,7 +108,7 @@ function LanguagesBackupsPanel() {
         <div>
             <div className="card" style={{ padding: 'var(--form-box-pad, 1.25rem)', border: '1px solid var(--border)', marginBottom: 'var(--form-col-gap, 1.5rem)' }}>
                 <h3 style={{ marginTop: 0 }}>Create global languages backup</h3>
-                <p className="small muted" style={{ marginTop: 0 }}>
+                <p className="muted" style={{ marginTop: 0 }}>
                     Snapshot of <strong>every language</strong> with answers and examples. Useful before major changes — backups remain until they are explicitly deleted.
                 </p>
 
@@ -150,10 +150,10 @@ function LanguagesBackupsPanel() {
                                 <td><strong>{formatBackendDate(f.timestamp)}</strong></td>
                                 <td>{f.note || '—'}</td>
                                 <td><span style={{ background: 'var(--surface-2)', padding: '0.1rem 0.55rem', borderRadius: '999px', fontSize: '0.78rem', fontWeight: 700 }}>{f.lang_count}</span></td>
-                                <td className="small">{f.user_email}</td>
+                                <td>{f.user_email}</td>
                                 <ActionsCell>
-                                    <Link to={`/admin/backups/${encodeURIComponent(f.timestamp)}`} className="btn btn--small btn--primary">Open</Link>
-                                    <button onClick={() => handleDelete(f.timestamp)} className="btn btn--small btn--danger" style={{ color: 'var(--brand)' }}>Delete</button>
+                                    <Link to={`/admin/backups/${encodeURIComponent(f.timestamp)}`} className="btn btn--primary">Open</Link>
+                                    <button onClick={() => handleDelete(f.timestamp)} className="btn btn--danger" style={{ color: 'var(--brand)' }}>Delete</button>
                                 </ActionsCell>
                             </tr>
                         ))}
@@ -220,7 +220,7 @@ function ParametersBackupsPanel() {
         <div>
             <div className="card" style={{ padding: 'var(--form-box-pad, 1.25rem)', border: '1px solid var(--border)', marginBottom: 'var(--form-col-gap, 1.5rem)' }}>
                 <h3 style={{ marginTop: 0 }}>Create global parameters backup</h3>
-                <p className="small muted" style={{ marginTop: 0 }}>
+                <p className="muted" style={{ marginTop: 0 }}>
                     Snapshot of <strong>every parameter definition</strong> with its questions and the motivations allowed for each question. The data filled in by linguists per language is not included here (see the Languages backup for that).
                 </p>
 
@@ -262,10 +262,10 @@ function ParametersBackupsPanel() {
                                 <td><strong>{formatBackendDate(f.timestamp)}</strong></td>
                                 <td>{f.note || '—'}</td>
                                 <td><span style={{ background: 'var(--surface-2)', padding: '0.1rem 0.55rem', borderRadius: '999px', fontSize: '0.78rem', fontWeight: 700 }}>{f.param_count}</span></td>
-                                <td className="small">{f.user_email}</td>
+                                <td>{f.user_email}</td>
                                 <ActionsCell>
-                                    <Link to={`/admin/backups/parameters/${encodeURIComponent(f.timestamp)}`} className="btn btn--small btn--primary">Open</Link>
-                                    <button onClick={() => handleDelete(f.timestamp)} className="btn btn--small btn--danger" style={{ color: 'var(--brand)' }}>Delete</button>
+                                    <Link to={`/admin/backups/parameters/${encodeURIComponent(f.timestamp)}`} className="btn btn--primary">Open</Link>
+                                    <button onClick={() => handleDelete(f.timestamp)} className="btn btn--danger" style={{ color: 'var(--brand)' }}>Delete</button>
                                 </ActionsCell>
                             </tr>
                         ))}

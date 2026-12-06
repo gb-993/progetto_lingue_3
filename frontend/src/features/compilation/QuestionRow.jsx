@@ -275,7 +275,7 @@ export default function QuestionRow({ question, value, onChange, currentLangId, 
                         {notices.map((notice) => (
                             <span key={notice.kind} className="question-notice" title={NOTICE_KINDS[notice.kind].onQuestion}>
                                 <NoticeIcon kind={notice.kind} />
-                                <span className="small muted">{NOTICE_KINDS[notice.kind].questionLabel}</span>
+                                <span className="muted">{NOTICE_KINDS[notice.kind].questionLabel}</span>
                             </span>
                         ))}
                     </div>
@@ -367,7 +367,7 @@ export default function QuestionRow({ question, value, onChange, currentLangId, 
                                 ))}
                             </div>
                         ) : (
-                            <span className="muted small" style={{ fontStyle: 'italic' }}>
+                            <span className="muted" style={{ fontStyle: 'italic' }}>
                                 No motivations available for this question.
                             </span>
                         )}
@@ -397,7 +397,7 @@ export default function QuestionRow({ question, value, onChange, currentLangId, 
                                         type="button"
                                         onClick={() => handleMoveExample(example.tempId, -1)}
                                         disabled={index === 0}
-                                        className="btn btn--small"
+                                        className="btn"
                                         style={{ borderColor: 'transparent', padding: '0.2rem 0.45rem' }}
                                         title="Move this example up"
                                         aria-label="Move example up"
@@ -408,7 +408,7 @@ export default function QuestionRow({ question, value, onChange, currentLangId, 
                                         type="button"
                                         onClick={() => handleMoveExample(example.tempId, 1)}
                                         disabled={index === value.examples.length - 1}
-                                        className="btn btn--small"
+                                        className="btn"
                                         style={{ borderColor: 'transparent', padding: '0.2rem 0.45rem' }}
                                         title="Move this example down"
                                         aria-label="Move example down"
@@ -419,13 +419,13 @@ export default function QuestionRow({ question, value, onChange, currentLangId, 
                                         type="button"
                                         onClick={() => handleCopyExample(example)}
                                        
-                                        className="btn btn--small"
+                                        className="btn"
                                         style={{ borderColor: 'transparent', color: recentlyCopiedTempId === example.tempId ? 'var(--ok)' : 'inherit' }}
                                         title="Copy this example to the clipboard (paste it into any question of this language)"
                                     >
                                         {recentlyCopiedTempId === example.tempId ? '✓ Copied!' : 'Copy'}
                                     </button>
-                                    <button type="button" onClick={() => handleRemoveExample(example.tempId)} className="btn btn--small" style={{ color: 'var(--brand)', borderColor: 'transparent' }}>Remove</button>
+                                    <button type="button" onClick={() => handleRemoveExample(example.tempId)} className="btn" style={{ color: 'var(--brand)', borderColor: 'transparent' }}>Remove</button>
                                 </div>
                                 <div className="example-card__head">
                                     <h4>Example #{index + 1}</h4>
@@ -442,15 +442,15 @@ export default function QuestionRow({ question, value, onChange, currentLangId, 
                                 </div>
 
                                 <div className="example-card__fields">
-                                    <label className="small" htmlFor={`ex-${example.tempId}-textarea`}>Example text</label>
+                                    <label htmlFor={`ex-${example.tempId}-textarea`}>Example text</label>
                                     <textarea id={`ex-${example.tempId}-textarea`} rows="1" value={example.textarea || ''} onChange={e => handleExampleChange(example.tempId, 'textarea', e.target.value)} style={{ width: '100%', resize: 'vertical', minHeight: 'unset' }} />
-                                    <label className="small" htmlFor={`ex-${example.tempId}-transliteration`}>Transliteration</label>
+                                    <label htmlFor={`ex-${example.tempId}-transliteration`}>Transliteration</label>
                                     <textarea id={`ex-${example.tempId}-transliteration`} rows="1" value={example.transliteration || ''} onChange={e => handleExampleChange(example.tempId, 'transliteration', e.target.value)} style={{ width: '100%', resize: 'vertical', minHeight: 'unset' }} />
-                                    <label className="small" htmlFor={`ex-${example.tempId}-gloss`}>Gloss</label>
+                                    <label htmlFor={`ex-${example.tempId}-gloss`}>Gloss</label>
                                     <textarea id={`ex-${example.tempId}-gloss`} rows="1" value={example.gloss || ''} onChange={e => handleExampleChange(example.tempId, 'gloss', e.target.value)} style={{ width: '100%', resize: 'vertical', minHeight: 'unset' }} />
-                                    <label className="small" htmlFor={`ex-${example.tempId}-translation`}>English Translation</label>
+                                    <label htmlFor={`ex-${example.tempId}-translation`}>English Translation</label>
                                     <textarea id={`ex-${example.tempId}-translation`} rows="1" value={example.translation || ''} onChange={e => handleExampleChange(example.tempId, 'translation', e.target.value)} style={{ width: '100%', resize: 'vertical', minHeight: 'unset' }} />
-                                    <label className="small" htmlFor={`ex-${example.tempId}-reference`}>Reference</label>
+                                    <label htmlFor={`ex-${example.tempId}-reference`}>Reference</label>
                                     <input id={`ex-${example.tempId}-reference`} type="text" value={example.reference || ''} onChange={e => handleExampleChange(example.tempId, 'reference', e.target.value)} style={{ width: '100%' }} />
                                 </div>
                             </div>
@@ -459,7 +459,7 @@ export default function QuestionRow({ question, value, onChange, currentLangId, 
 
                     {removedExamples.length > 0 && (
                         <div role="status" className="example-undo">
-                            <span className="small muted">
+                            <span className="muted">
                                 {removedExamples.length} {removedExamples.length > 1 ? 'examples' : 'example'} removed
                             </span>
                             <button
@@ -490,7 +490,7 @@ export default function QuestionRow({ question, value, onChange, currentLangId, 
                                     type="button"
                                     onClick={handlePasteFromClipboard}
                                    
-                                    className="btn btn--small"
+                                    className="btn"
                                     style={{ borderColor: 'transparent', color: 'var(--ok)', fontWeight: 600 }}
                                     title="Paste the copied example(s) as new examples here (clipboard remains, you can paste into more questions)"
                                 >
@@ -499,7 +499,7 @@ export default function QuestionRow({ question, value, onChange, currentLangId, 
                                 <button
                                     type="button"
                                     onClick={clearClipboard}
-                                    className="btn btn--small"
+                                    className="btn"
                                     style={{ color: 'var(--brand)', borderColor: 'transparent' }}
                                     title="Clear the clipboard"
                                 >
@@ -516,23 +516,23 @@ export default function QuestionRow({ question, value, onChange, currentLangId, 
                             {copied.examples.length === 1 ? (
                                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 'var(--form-grid-gap, 1rem)' }}>
                                     <div>
-                                        <label className="small">Example text</label>
+                                        <label>Example text</label>
                                         <div style={clipboardFieldStyle}>{copied.examples[0].textarea || <span className="muted" style={{ fontStyle: 'italic' }}>—</span>}</div>
                                     </div>
                                     <div>
-                                        <label className="small">Transliteration</label>
+                                        <label>Transliteration</label>
                                         <div style={clipboardFieldStyle}>{copied.examples[0].transliteration || <span className="muted" style={{ fontStyle: 'italic' }}>—</span>}</div>
                                     </div>
                                     <div>
-                                        <label className="small">Gloss</label>
+                                        <label>Gloss</label>
                                         <div style={clipboardFieldStyle}>{copied.examples[0].gloss || <span className="muted" style={{ fontStyle: 'italic' }}>—</span>}</div>
                                     </div>
                                     <div>
-                                        <label className="small">English Translation</label>
+                                        <label>English Translation</label>
                                         <div style={clipboardFieldStyle}>{copied.examples[0].translation || <span className="muted" style={{ fontStyle: 'italic' }}>—</span>}</div>
                                     </div>
                                     <div style={{ gridColumn: '1 / -1' }}>
-                                        <label className="small">Reference</label>
+                                        <label>Reference</label>
                                         <div style={{ ...clipboardFieldStyle, minHeight: 'auto' }}>{copied.examples[0].reference || <span className="muted" style={{ fontStyle: 'italic' }}>—</span>}</div>
                                     </div>
                                 </div>

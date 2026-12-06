@@ -260,15 +260,15 @@ export default function ParameterByLanguage() {
                         </p>
                     )}
                     {meta && !meta.is_active && (
-                        <p className="small muted" style={{ marginTop: '0.4rem' }}>
+                        <p className="muted" style={{ marginTop: '0.4rem' }}>
                             <span className="status bad">parameter disabled</span>
                         </p>
                     )}
                 </div>
                 {isAdmin && (
                     <div style={{ display: 'flex', gap: '0.5rem' }}>
-                        <Link to={`/admin/parameters/${paramId}/edit`} className="btn btn--small">Edit definition</Link>
-                        <Link to="/admin/parameters" className="btn btn--small">← Parameters</Link>
+                        <Link to={`/admin/parameters/${paramId}/edit`} className="btn">Edit definition</Link>
+                        <Link to="/admin/parameters" className="btn">← Parameters</Link>
                     </div>
                 )}
             </header>
@@ -325,8 +325,8 @@ export default function ParameterByLanguage() {
 
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 'var(--filter-card-actions-top, 0.85rem)', flexWrap: 'wrap', gap: '0.5rem' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-                        <button onClick={resetAll} className="btn btn--small">Reset filters</button>
-                        <div className="small muted">
+                        <button onClick={resetAll} className="btn">Reset filters</button>
+                        <div className="muted">
                             {filteredLanguages.length} of {languages.length} languages
                             {activeFilterCount > 0 && <span> · {activeFilterCount} active filters</span>}
                         </div>
@@ -376,7 +376,7 @@ export default function ParameterByLanguage() {
                                     {selectedLang.id} <span className="muted" style={{ fontWeight: 400 }}>— {selectedLang.name_full}</span>
                                 </h3>
                                 {isAdmin && (
-                                    <Link to={`/languages/${selectedLang.id}/data`} className="btn btn--small" title="Open the full compilation page of this language">
+                                    <Link to={`/languages/${selectedLang.id}/data`} className="btn" title="Open the full compilation page of this language">
                                         Open full language ↗
                                     </Link>
                                 )}

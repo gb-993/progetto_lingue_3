@@ -413,11 +413,11 @@ function AdminDashboard() {
                                 </label>
                             ))}
                         </MenuButton>
-                        <button type="button" className="btn btn--small" onClick={() => changeLayout(DEFAULT_LAYOUT)}>Reset</button>
-                        <button type="button" className="btn btn--primary btn--small" onClick={() => setEditing(false)}>Done</button>
+                        <button type="button" className="btn" onClick={() => changeLayout(DEFAULT_LAYOUT)}>Reset</button>
+                        <button type="button" className="btn btn--primary" onClick={() => setEditing(false)}>Done</button>
                     </>
                 ) : (
-                    <button type="button" className="btn btn--small" onClick={() => setEditing(true)}>Edit dashboard</button>
+                    <button type="button" className="btn" onClick={() => setEditing(true)}>Edit dashboard</button>
                 )}
             </div>
             <div className="dashboard-grid-admin">{panels}{emptySlots}</div>
@@ -441,7 +441,7 @@ function PendingApprovalsCard({ items }) {
                     ))}
                 </div>
             ) : (
-                <p className="muted small" style={{ margin: '0.15rem 0 0' }}>No waiting reviews.</p>
+                <p className="muted" style={{ margin: '0.15rem 0 0' }}>No waiting reviews.</p>
             )}
         </div>
     );
@@ -514,7 +514,7 @@ function LanguagesByStatusCard({ byStatus, byStatusList }) {
                             </button>
                         </div>
                         {expandedList.length === 0 ? (
-                            <p className="muted small" style={{ margin: 0, padding: '0.4rem 0.5rem' }}>
+                            <p className="muted" style={{ margin: 0, padding: '0.4rem 0.5rem' }}>
                                 No languages with this status.
                             </p>
                         ) : (
@@ -558,7 +558,7 @@ function LastWorkedOnCard({ items }) {
             <h3 className="admin-label">Last worked on</h3>
             <div className="counter-list">
                 {items.length === 0 ? (
-                    <p className="muted small" style={{ margin: '0.25rem 0 0' }}>Nothing yet.</p>
+                    <p className="muted" style={{ margin: '0.25rem 0 0' }}>Nothing yet.</p>
                 ) : items.map(item => {
                     const { label, to } = workedOnLink(item);
                     return (
@@ -589,7 +589,7 @@ function TeamActivityCard({ people }) {
             <h3 className="admin-label">Team activity · last 7 days</h3>
             <div className="counter-list">
                 {people.length === 0 ? (
-                    <p className="muted small" style={{ margin: '0.25rem 0 0' }}>No activity.</p>
+                    <p className="muted" style={{ margin: '0.25rem 0 0' }}>No activity.</p>
                 ) : people.map(person => (
                     <div key={person.user} className="team-row hover-row">
                         <strong>{person.user}</strong>
@@ -713,7 +713,7 @@ function ToFixCard({ data }) {
             <h3 className="admin-label">To fix</h3>
             <div className="counter-list">
                 {rows.length === 0
-                    ? <p className="muted small" style={{ margin: '0.25rem 0 0' }}>Nothing to fix.</p>
+                    ? <p className="muted" style={{ margin: '0.25rem 0 0' }}>Nothing to fix.</p>
                     : rows.map(({ key, ...row }) => (
                         <ToFixRow key={key} {...row} open={openRows.has(key)} onToggle={(open) => toggleRow(key, open)} />
                     ))}
@@ -744,7 +744,7 @@ function LatestChangesCard({ items }) {
             <h3 className="admin-label">Latest Changes</h3>
             <div className="counter-list">
                 {items.length === 0 ? (
-                    <p className="muted small" style={{ margin: '0.25rem 0 0' }}>No recent changes found.</p>
+                    <p className="muted" style={{ margin: '0.25rem 0 0' }}>No recent changes found.</p>
                 ) : items.map(c => {
                     const truncated = truncateWords(c.change_note, 10);
                     const isTruncated = c.change_note && truncated !== c.change_note;

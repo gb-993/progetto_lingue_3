@@ -195,7 +195,7 @@ export default function PublicHome() {
                         gap: '0.35rem 0.9rem',
                         alignItems: 'center',
                     }}>
-                        <span className="small" style={{ fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', fontSize: '0.7rem', marginRight: '0.4rem' }}>
+                        <span style={{ fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', fontSize: '0.7rem', marginRight: '0.4rem' }}>
                             Top-Family
                         </span>
                         {familyColors.map(({ name, color }) => {

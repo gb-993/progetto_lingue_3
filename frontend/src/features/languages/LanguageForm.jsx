@@ -339,7 +339,7 @@ export default function LanguageForm() {
                     <div data-presence-section="taxonomy" className="form-box">
                         <div className="form-box-title">
                             <span>Taxonomy<PresenceDot presence={presence.at('taxonomy')} /></span>
-                            <Link to="/admin/taxonomy" className="small" style={{ fontSize: '0.78rem', fontWeight: 400 }}>Manage taxonomy →</Link>
+                            <Link to="/admin/taxonomy" style={{ fontSize: '0.78rem', fontWeight: 400 }}>Manage taxonomy →</Link>
                         </div>
 
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 'var(--form-grid-gap, 0.75rem)' }}>

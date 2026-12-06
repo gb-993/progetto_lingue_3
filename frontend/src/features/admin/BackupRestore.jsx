@@ -221,7 +221,7 @@ export default function BackupRestore() {
 
             <div className="card" style={{ padding: 'var(--form-box-pad-lg, 1.5rem)', marginBottom: 'var(--form-col-gap, 1.5rem)' }}>
                 <h3 style={{ marginTop: 0 }}>Export full backup</h3>
-                <p className="small" style={{ marginTop: 0, marginBottom: '0.75rem' }}>
+                <p style={{ marginTop: 0, marginBottom: '0.75rem' }}>
                     Generates a <code>PCM_full_backup_*.zip</code> with everything the
                     standard backup contains plus the site&apos;s satellite data:
                     editable site content, submission history, parameter submission
@@ -229,10 +229,10 @@ export default function BackupRestore() {
                     (manage them via your DB tooling).
                 </p>
                 <details style={{ marginBottom: '0.75rem' }}>
-                    <summary className="small muted" style={{ cursor: 'pointer' }}>
+                    <summary className="muted" style={{ cursor: 'pointer' }}>
                         What&apos;s the difference vs the standard backup?
                     </summary>
-                    <ul className="small" style={{ lineHeight: 1.7, marginTop: '0.5rem', marginBottom: 0 }}>
+                    <ul style={{ lineHeight: 1.7, marginTop: '0.5rem', marginBottom: 0 }}>
                         <li>
                             The standard <code>PCM_backup.zip</code> (from <em>Languages → Download data</em>)
                             contains schema + languages + glossary. Use it for sharing or partial restore.
@@ -274,7 +274,7 @@ export default function BackupRestore() {
 
             <div className="card" style={{ padding: 'var(--form-box-pad-lg, 1.5rem)', marginBottom: 'var(--form-col-gap, 1.5rem)' }}>
                 <h3 style={{ marginTop: 0 }}>How to get the bundle for restore</h3>
-                <ol className="small" style={{ lineHeight: 1.7, marginTop: 0, marginBottom: '0.75rem', paddingLeft: '1.25rem' }}>
+                <ol style={{ lineHeight: 1.7, marginTop: 0, marginBottom: '0.75rem', paddingLeft: '1.25rem' }}>
                     <li>
                         Use the <strong>Download full backup</strong> button above for a
                         disaster-recovery snapshot, or open the{' '}
@@ -287,10 +287,10 @@ export default function BackupRestore() {
                     <li>Save the <code>PCM_*backup_*.zip</code> file and upload it below.</li>
                 </ol>
                 <details>
-                    <summary className="small muted" style={{ cursor: 'pointer' }}>
+                    <summary className="muted" style={{ cursor: 'pointer' }}>
                         Files contained in the zip (technical reference)
                     </summary>
-                    <ul className="small" style={{ lineHeight: 1.7, marginTop: '0.5rem', marginBottom: 0 }}>
+                    <ul style={{ lineHeight: 1.7, marginTop: '0.5rem', marginBottom: 0 }}>
                         <li><code>schema.xlsx</code> — Motivations / Parameters / Questions / QAM</li>
                         <li><code>languages_metadata.xlsx</code> — metadata for all languages</li>
                         <li><code>glossary.xlsx</code> — Word / Description</li>
@@ -303,7 +303,7 @@ export default function BackupRestore() {
             {wipe && (
                 <div className="card" style={{ padding: 'var(--form-box-pad-lg, 1.5rem)', marginBottom: 'var(--form-col-gap, 1.5rem)', borderLeft: '4px solid var(--brand)' }}>
                     <h3 style={{ marginTop: 0, color: 'var(--brand)' }}>⚠ Destructive operation</h3>
-                    <ul className="small" style={{ lineHeight: 1.7, marginBottom: 0 }}>
+                    <ul style={{ lineHeight: 1.7, marginBottom: 0 }}>
                         <li>With <code>wipe</code> enabled, <strong>all data tables are deleted</strong> before the restore (schema, languages, answers, examples, motivations, glossary, snapshots, change logs, taxonomy, site content, archived questions, parameter submissions).</li>
                         <li>Users are NOT affected.</li>
                         <li>Without wipe, the restore is an <strong>upsert</strong>: it updates or adds the rows present in the bundle and does not remove those not mentioned, except that for each language in the bundle the answers it contains replace the current ones.</li>
@@ -326,7 +326,7 @@ export default function BackupRestore() {
                             style={{ display: 'block', marginTop: '0.4rem' }}
                         />
                         {file && (
-                            <div className="small muted" style={{ marginTop: '0.4rem' }}>
+                            <div className="muted" style={{ marginTop: '0.4rem' }}>
                                 Selected: <strong>{file.name}</strong> · {(file.size / (1024 * 1024)).toFixed(2)} MB
                             </div>
                         )}
@@ -344,7 +344,7 @@ export default function BackupRestore() {
 
                     {wipe && (
                         <div style={{ marginBottom: '1rem' }}>
-                            <label className="form-label small" htmlFor="wipeConfirm">
+                            <label className="form-label" htmlFor="wipeConfirm">
                                 Type <code>WIPE</code> to confirm:
                             </label>
                             <input
@@ -362,7 +362,7 @@ export default function BackupRestore() {
                         <button type="submit" className="btn btn--primary" disabled={!canSubmit}>
                             {busy ? 'Restoring…' : 'Start restore'}
                         </button>
-                        <Link to="/admin/import-excel" className="btn btn--ghost btn--small" style={{ alignSelf: 'center' }}>
+                        <Link to="/admin/import-excel" className="btn btn--ghost" style={{ alignSelf: 'center' }}>
                             Emergency: import from Excel
                         </Link>
                     </div>
@@ -397,7 +397,7 @@ function ProgressPanel({ jobState, elapsed }) {
         <div className="card" style={{ padding: 'var(--form-box-pad-lg, 1.5rem)', marginBottom: 'var(--form-col-gap, 1.5rem)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '0.6rem', flexWrap: 'wrap', gap: '0.5rem' }}>
                 <h3 style={{ margin: 0 }}>Restore in progress</h3>
-                <span className="small muted">
+                <span className="muted">
                     Elapsed: {formatElapsed(elapsed)}
                 </span>
             </div>
@@ -429,12 +429,12 @@ function ProgressPanel({ jobState, elapsed }) {
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
-                <div className="small">
+                <div>
                     <strong>Phase:</strong> {phase}{' '}
                     <span className="muted">— {label}</span>
                 </div>
                 {showCounter && (
-                    <div className="small muted" style={{ whiteSpace: 'nowrap' }}>
+                    <div className="muted" style={{ whiteSpace: 'nowrap' }}>
                         {current} / {total}
                     </div>
                 )}
@@ -456,8 +456,8 @@ function ExportProgressPanel({ jobState, elapsed, error, retrying }) {
     return (
         <div style={{ marginTop: '1rem' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '0.4rem', flexWrap: 'wrap', gap: '0.5rem' }}>
-                <span className="small"><strong>{label}</strong></span>
-                <span className="small muted">
+                <span><strong>{label}</strong></span>
+                <span className="muted">
                     {total > 0 && `${current} / ${total} · `}
                     Elapsed: {formatElapsed(elapsed)}
                 </span>
@@ -489,7 +489,7 @@ function ExportProgressPanel({ jobState, elapsed, error, retrying }) {
                 </div>
             </div>
             {error && (
-                <div className="small" style={{ marginTop: '0.5rem', color: 'var(--brand)' }}>
+                <div style={{ marginTop: '0.5rem', color: 'var(--brand)' }}>
                     <strong>Error:</strong> {error}
                 </div>
             )}
@@ -511,7 +511,7 @@ function RestoreReport({ report }) {
             <h3 style={{ marginTop: 0 }}>
                 {hasErrors ? 'Restore completed with warnings' : 'Restore completed'}
             </h3>
-            <div className="small" style={{ marginBottom: '0.75rem' }}>
+            <div style={{ marginBottom: '0.75rem' }}>
                 <strong>Files processed:</strong> {filesProcessed.length}
                 {filesSkipped.length > 0 && (
                     <span className="muted"> · {filesSkipped.length} skipped</span>
@@ -526,7 +526,7 @@ function RestoreReport({ report }) {
             </div>
 
             {langsFailed.length > 0 && (
-                <div className="small" style={{ marginBottom: '0.5rem' }}>
+                <div style={{ marginBottom: '0.5rem' }}>
                     <strong style={{ color: 'var(--brand)' }}>Failed languages:</strong>{' '}
                     {langsFailed.join(', ')}
                 </div>
@@ -534,10 +534,10 @@ function RestoreReport({ report }) {
 
             {errors.length > 0 && (
                 <details style={{ marginTop: '0.75rem' }}>
-                    <summary className="small" style={{ cursor: 'pointer' }}>
+                    <summary style={{ cursor: 'pointer' }}>
                         Show {errors.length} error(s)
                     </summary>
-                    <ul className="small" style={{ marginTop: '0.5rem', maxHeight: '300px', overflow: 'auto' }}>
+                    <ul style={{ marginTop: '0.5rem', maxHeight: '300px', overflow: 'auto' }}>
                         {errors.slice(0, 200).map((errorEntry, index) => (
                             <li key={index}>
                                 <code>{errorEntry._file || errorEntry.sheet || '?'}</code>
