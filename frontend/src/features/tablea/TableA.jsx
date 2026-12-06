@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo } from 'react';
+import { useState, useEffect, useRef, useMemo, useCallback, memo } from 'react';
 import { Link } from 'react-router-dom';
 import Select from 'react-select';
 import api from '../../api';
@@ -104,7 +104,7 @@ export default function TableA() {
     });
     const [excludedLangs, setExcludedLangs] = usePersistentState('tablea:excludedLangs', []);
     const [addedLangs, setAddedLangs] = usePersistentState('tablea:addedLangs', []);
-    const [langPickFilter, setLangPickFilter] = useState('');
+    const [langPickFilter, setLangPickFilter] = usePersistentState('tablea:langSearch', '');
     const filtersCardRef = useRef(null);
     const [filtersHeight, setFiltersHeight] = useState(null);
     const [listExtra, setListExtra] = useState(0);
@@ -141,6 +141,8 @@ export default function TableA() {
     };
 
     const [selectedRows, setSelectedRows] = useState([]);
+    const [optionsLoaded, setOptionsLoaded] = useState(false);
+    const [appliedQuery, setAppliedQuery] = useState(null);
 
     const [matrixData, setMatrixData] = useState({ languages: [], rows: [] });
     const [loading, setLoading] = useState(true);
@@ -182,15 +184,20 @@ export default function TableA() {
         return [...langsById.values()].sort((a, b) => (a.id || '').localeCompare(b.id || ''));
     }, [baseLangs, addedLangs, allLangs]);
 
+    const visibleCandidateLangs = useMemo(
+        () => candidateLangs.filter(lang => searchMatchesOrIdList(lang, langPickFilter, ['id', 'name'])),
+        [candidateLangs, langPickFilter]
+    );
+
     const resolvedLangIds = useMemo(
-        () => candidateLangs.filter(lang => !excludedSet.has(lang.id)).map(lang => lang.id),
-        [candidateLangs, excludedSet]
+        () => visibleCandidateLangs.filter(lang => !excludedSet.has(lang.id)).map(lang => lang.id),
+        [visibleCandidateLangs, excludedSet]
     );
 
     const hasLangIntent =
         langFilters.top_family.length > 0 || langFilters.family.length > 0 ||
         langFilters.grp.length > 0 || langFilters.historical !== 'all' ||
-        excludedLangs.length > 0 || addedLangs.length > 0;
+        excludedLangs.length > 0 || addedLangs.length > 0 || langPickFilter.trim() !== '';
 
     // [] per il backend = tutte le lingue
     const langSelectionEmpty = hasLangIntent && resolvedLangIds.length === 0;
@@ -207,6 +214,8 @@ export default function TableA() {
                 setOptions(res.data);
             } catch (err) {
                 console.error("Errore caricamento opzioni", err);
+            } finally {
+                setOptionsLoaded(true);
             }
         };
         fetchOptions();
@@ -215,18 +224,14 @@ export default function TableA() {
     const fetchMatrix = async () => {
         setLoading(true);
         setError('');
+        const query = { view, filters, langIds: langPayloadIds, langEmpty: langSelectionEmpty };
+        setAppliedQuery(query);
         try {
-            if (langSelectionEmpty) {
+            if (query.langEmpty) {
                 setMatrixData({ languages: [], rows: [] });
                 return;
             }
-            const payload = {
-                view,
-                ...filters,
-                f_lang_specific: langPayloadIds,
-                selected_ids: selectedRows
-            };
-            const res = await api.post('/api/tablea/matrix', payload);
+            const res = await api.post('/api/tablea/matrix', { view, ...filters, f_lang_specific: langPayloadIds });
             setMatrixData(res.data);
         } catch (err) {
             console.error("Errore caricamento matrice", err);
@@ -237,11 +242,12 @@ export default function TableA() {
     };
 
     useEffect(() => {
+        if (!optionsLoaded) return;
         setSelectedRows([]);
         setSearch('');
         fetchMatrix();
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [view]);
+    }, [view, optionsLoaded]);
 
     const setItemFilter = (name, value) => {
         setFilters(prev => ({ ...prev, [name]: value }));
@@ -262,7 +268,16 @@ export default function TableA() {
     }, [selectedRows, filteredRows, search]);
 
     const hasFilterIntent = selectedRows.length > 0 || search.trim() !== '';
-    const wouldExportNothing = (hasFilterIntent && exportIds.length === 0) || langSelectionEmpty;
+    const appliedLangEmpty = !appliedQuery || appliedQuery.langEmpty;
+    const wouldExportNothing = (hasFilterIntent && exportIds.length === 0) || appliedLangEmpty;
+
+    const exportPayload = (extra = {}) => ({
+        view: appliedQuery.view,
+        ...appliedQuery.filters,
+        f_lang_specific: appliedQuery.langIds,
+        selected_ids: exportIds,
+        ...extra,
+    });
 
     const familyOpts = useMemo(
         () => familyOptionsFor(allLangs, langFilters, 'top_family', options.opt_families),
@@ -299,27 +314,20 @@ export default function TableA() {
         }
     };
 
-    const visibleCandidateLangs = useMemo(() => {
-        const query = langPickFilter.trim().toLowerCase();
-        if (!query) return candidateLangs;
-        return candidateLangs.filter(lang =>
-            (lang.id || '').toLowerCase().includes(query) || (lang.name || '').toLowerCase().includes(query));
-    }, [candidateLangs, langPickFilter]);
-
-    const handleRowCheckbox = (id) => {
+    const handleRowCheckbox = useCallback((id) => {
         setSelectedRows(prev =>
             prev.includes(id) ? prev.filter(rowId => rowId !== id) : [...prev, id]
         );
-    };
+    }, []);
 
-    const handleMasterCheckbox = (e) => {
+    const handleMasterCheckbox = useCallback((e) => {
         const isChecked = e.target.checked;
         if (isChecked) {
             setSelectedRows(filteredRows.map(row => row.item.id));
         } else {
             setSelectedRows([]);
         }
-    };
+    }, [filteredRows]);
 
     const resetFilters = () => {
         setFilters(EMPTY_ITEM_FILTERS);
@@ -332,10 +340,10 @@ export default function TableA() {
     };
 
     const handleDownload = async (endpoint, filename, mimeType) => {
-        if (langSelectionEmpty) { alert('No language selected. Adjust the language selection first.'); return; }
+        if (appliedLangEmpty) { alert('No language selected. Adjust the language selection first.'); return; }
         if (HEAVY_EXPORT_NAMES[endpoint]) setHeavyExportName(HEAVY_EXPORT_NAMES[endpoint]);
         try {
-            const payload = { view, ...filters, f_lang_specific: langPayloadIds, selected_ids: exportIds };
+            const payload = exportPayload();
             const response = await api.post(`/api/tablea/export/${endpoint}`, payload, { responseType: 'blob' });
 
             const skippedHeader = response.headers['x-skipped-languages'];
@@ -362,17 +370,14 @@ export default function TableA() {
             alert("Select at least 2 distances for the Mantel test.");
             return;
         }
-        if (langSelectionEmpty) { alert('No language selected. Adjust the language selection first.'); return; }
+        if (appliedLangEmpty) { alert('No language selected. Adjust the language selection first.'); return; }
         setMantelRunning(true);
         try {
-            const payload = {
-                view, ...filters,
-                f_lang_specific: langPayloadIds,
-                selected_ids: exportIds,
+            const payload = exportPayload({
                 include_gcd: mantelOpts.gcd,
                 include_hamming: mantelOpts.hamming,
                 include_jaccard: mantelOpts.jaccard,
-            };
+            });
             const res = await api.post('/api/tablea/export/mantel', payload, { responseType: 'blob' });
 
             const skippedHeader = res.headers['x-skipped-languages'];
@@ -404,16 +409,13 @@ export default function TableA() {
             alert("Threshold coefficient must be in (0, 1].");
             return;
         }
-        if (langSelectionEmpty) { alert('No language selected. Adjust the language selection first.'); return; }
+        if (appliedLangEmpty) { alert('No language selected. Adjust the language selection first.'); return; }
         setClusterMapRunning(true);
         try {
-            const payload = {
-                view, ...filters,
-                f_lang_specific: langPayloadIds,
-                selected_ids: exportIds,
+            const payload = exportPayload({
                 distance: clusterMapOpts.distance,
                 threshold_coeff: coeff,
-            };
+            });
             const res = await api.post('/api/tablea/export/cluster_map', payload, { responseType: 'blob' });
 
             const skippedHeader = res.headers['x-skipped-languages'];
@@ -493,6 +495,7 @@ export default function TableA() {
                             <input
                                 type="search"
                                 placeholder="Search..."
+                                title={ID_LIST_SEARCH_TITLE}
                                 value={langPickFilter}
                                 onChange={(e) => setLangPickFilter(e.target.value)}
                                 style={{ height: 'calc(var(--control-lh) * 1em + 0.6rem + 2px)', padding: '0 0.5rem', fontSize: 'var(--fs-md)', borderRadius: '10px' }}
@@ -660,74 +663,14 @@ export default function TableA() {
                             No rows match the search "{search}". Clear the search box to see all {matrixData.rows.length} rows.
                         </div>
                     ) : (
-                        <table className="table table--freeze" style={{ margin: 0, whiteSpace: 'nowrap' }}>
-                            <thead className="table-light" style={{ position: 'sticky', top: 0, zIndex: 10, background: 'var(--surface-2)' }}>
-                            <tr>
-                                <th style={{ width: '45px', textAlign: 'center', position: 'sticky', left: 0, background: 'var(--surface-2)', zIndex: 11, borderRight: '1px solid var(--border)' }}>
-                                    <input type="checkbox" onChange={handleMasterCheckbox} checked={filteredRows.length > 0 && filteredRows.every(row => selectedRows.includes(row.item.id))} />
-                                </th>
-                                <th style={{ position: 'sticky', left: '45px', background: 'var(--surface-2)', zIndex: 11, minWidth: '80px', borderRight: '1px solid var(--border)' }}>
-                                    {view === 'params' ? 'ID' : 'Q.ID'}
-                                </th>
-                                <th style={{ minWidth: view === 'params' ? '200px' : '400px', whiteSpace: 'normal', borderRight: '1px solid var(--border)' }}>
-                                    {view === 'params' ? 'Parameter Name' : 'Question Text'}
-                                </th>
-                                {view === 'params' && (
-                                    <th style={{ minWidth: '250px' }}>Implicational conditions</th>
-                                )}
-                                {matrixData.languages.map(lang => (
-                                    <th key={lang.id} style={{ textAlign: 'center', padding: '0.5rem' }}>{lang.id}</th>
-                                ))}
-                            </tr>
-                            </thead>
-                            <tbody>
-                            {filteredRows.map(row => (
-                                <tr key={row.item.id} style={{ borderBottom: '1px solid var(--border)' }}>
-                                    <td style={{ textAlign: 'center', position: 'sticky', left: 0, background: 'var(--surface)', zIndex: 5, borderRight: '1px solid var(--border)' }}>
-                                        <input
-                                            type="checkbox"
-                                            checked={selectedRows.includes(row.item.id)}
-                                            onChange={() => handleRowCheckbox(row.item.id)}
-                                        />
-                                    </td>
-                                    <td style={{ position: 'sticky', left: '45px', background: 'var(--surface)', zIndex: 5, fontWeight: 'var(--fw-bold)', borderRight: '1px solid var(--border)' }}>
-                                        {row.item.id}
-                                    </td>
-                                    <td style={{ whiteSpace: 'normal', borderRight: '1px solid var(--border)' }}>
-                                        {row.item.name}
-                                    </td>
-                                    {view === 'params' && (
-                                        <td style={{ color: 'var(--text-muted)', whiteSpace: 'normal', fontSize: '0.85em' }}>
-                                            {row.item.extra}
-                                        </td>
-                                    )}
-                                    {row.cells.map((cell, idx) => (
-                                        <td
-                                            key={`${row.item.id}-${idx}`}
-                                            style={{
-                                                textAlign: 'center',
-                                                fontWeight: cell.val ? 'var(--fw-bold)' : 'var(--fw-regular)',
-                                                background: cell.is_incomplete ? 'color-mix(in oklab, var(--brand) 15%, transparent)' : undefined,
-                                            }}
-                                            title={
-                                                cell.is_incomplete ? 'Parameter partially compiled for this language'
-                                                : (cell.val === '0' && cell.init === '+') ? 'Final value 0 (initial value was +, zeroed by the implicational condition)'
-                                                : undefined
-                                            }
-                                        >
-                                            {cell.val ? (
-                                                <Link to={`/languages/${cell.lang_id}/data#${view === 'questions' ? 'q_' : ''}${row.item.id}`} style={{ textDecoration: 'none', color: cellColor(cell.val) }}>
-                                                    {(cell.val === '0' && cell.init === '+') ? '0+' : cell.val}
-                                                </Link>
-                                            ) : (
-                                                <span style={{ opacity: 0.3 }}>—</span>
-                                            )}
-                                        </td>
-                                    ))}
-                                </tr>
-                            ))}
-                            </tbody>
-                        </table>
+                        <MatrixTable
+                            view={view}
+                            languages={matrixData.languages}
+                            rows={filteredRows}
+                            selectedRows={selectedRows}
+                            onToggleRow={handleRowCheckbox}
+                            onToggleAll={handleMasterCheckbox}
+                        />
                     )}
                 </div>
             </div>
@@ -851,6 +794,80 @@ export default function TableA() {
         </div>
     );
 }
+
+const MatrixTable = memo(function MatrixTable({ view, languages, rows, selectedRows, onToggleRow, onToggleAll }) {
+    const selectedSet = useMemo(() => new Set(selectedRows), [selectedRows]);
+    return (
+        <table className="table table--freeze" style={{ margin: 0, whiteSpace: 'nowrap' }}>
+            <thead className="table-light" style={{ position: 'sticky', top: 0, zIndex: 10, background: 'var(--surface-2)' }}>
+            <tr>
+                <th style={{ width: '45px', textAlign: 'center', position: 'sticky', left: 0, background: 'var(--surface-2)', zIndex: 11, borderRight: '1px solid var(--border)' }}>
+                    <input type="checkbox" onChange={onToggleAll} checked={rows.length > 0 && rows.every(row => selectedSet.has(row.item.id))} />
+                </th>
+                <th style={{ position: 'sticky', left: '45px', background: 'var(--surface-2)', zIndex: 11, minWidth: '80px', borderRight: '1px solid var(--border)' }}>
+                    {view === 'params' ? 'ID' : 'Q.ID'}
+                </th>
+                <th style={{ minWidth: view === 'params' ? '200px' : '400px', whiteSpace: 'normal', borderRight: '1px solid var(--border)' }}>
+                    {view === 'params' ? 'Parameter Name' : 'Question Text'}
+                </th>
+                {view === 'params' && (
+                    <th style={{ minWidth: '250px' }}>Implicational conditions</th>
+                )}
+                {languages.map(lang => (
+                    <th key={lang.id} style={{ textAlign: 'center', padding: '0.5rem' }}>{lang.id}</th>
+                ))}
+            </tr>
+            </thead>
+            <tbody>
+            {rows.map(row => (
+                <tr key={row.item.id} style={{ borderBottom: '1px solid var(--border)' }}>
+                    <td style={{ textAlign: 'center', position: 'sticky', left: 0, background: 'var(--surface)', zIndex: 5, borderRight: '1px solid var(--border)' }}>
+                        <input
+                            type="checkbox"
+                            checked={selectedSet.has(row.item.id)}
+                            onChange={() => onToggleRow(row.item.id)}
+                        />
+                    </td>
+                    <td style={{ position: 'sticky', left: '45px', background: 'var(--surface)', zIndex: 5, fontWeight: 'var(--fw-bold)', borderRight: '1px solid var(--border)' }}>
+                        {row.item.id}
+                    </td>
+                    <td style={{ whiteSpace: 'normal', borderRight: '1px solid var(--border)' }}>
+                        {row.item.name}
+                    </td>
+                    {view === 'params' && (
+                        <td style={{ color: 'var(--text-muted)', whiteSpace: 'normal', fontSize: '0.85em' }}>
+                            {row.item.extra}
+                        </td>
+                    )}
+                    {row.cells.map((cell, idx) => (
+                        <td
+                            key={`${row.item.id}-${idx}`}
+                            style={{
+                                textAlign: 'center',
+                                fontWeight: cell.val ? 'var(--fw-bold)' : 'var(--fw-regular)',
+                                background: cell.is_incomplete ? 'color-mix(in oklab, var(--brand) 15%, transparent)' : undefined,
+                            }}
+                            title={
+                                cell.is_incomplete ? 'Parameter partially compiled for this language'
+                                : (cell.val === '0' && cell.init === '+') ? 'Final value 0 (initial value was +, zeroed by the implicational condition)'
+                                : undefined
+                            }
+                        >
+                            {cell.val ? (
+                                <Link to={`/languages/${cell.lang_id}/data#${view === 'questions' ? 'q_' : ''}${row.item.id}`} style={{ textDecoration: 'none', color: cellColor(cell.val) }}>
+                                    {(cell.val === '0' && cell.init === '+') ? '0+' : cell.val}
+                                </Link>
+                            ) : (
+                                <span style={{ opacity: 0.3 }}>—</span>
+                            )}
+                        </td>
+                    ))}
+                </tr>
+            ))}
+            </tbody>
+        </table>
+    );
+});
 
 function DropItem({ onClick, children }) {
     return (
