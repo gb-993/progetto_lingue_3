@@ -388,7 +388,7 @@ export default function ParameterList() {
                     <thead>
                         <tr>
                             <th style={{ paddingRight: 0 }} title="Checked = included in the selected-parameters export">
-                                <span style={{ display: 'block', fontSize: '0.65rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.5px', color: 'var(--text-muted)' }}>
+                                <span style={{ display: 'block', fontSize: 'var(--fs-xs)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.5px', color: 'var(--text-muted)' }}>
                                     Incl.
                                 </span>
                                 <input
@@ -471,7 +471,7 @@ export default function ParameterList() {
                                                 to={`/admin/parameters/${param.id}/edit?focus=${firstNeedsWorkSection(param.needs_work)}`}
                                                 title={`Needs work: ${needsWorkLabels(param.needs_work).join(', ')}`}
                                                 className="btn"
-                                                style={{ padding: '0.25rem 0.6rem', fontSize: '0.8rem', gap: '0.35rem', whiteSpace: 'nowrap' }}
+                                                style={{ padding: '0.25rem 0.6rem', fontSize: 'var(--fs-sm)', gap: '0.35rem', whiteSpace: 'nowrap' }}
                                             >
                                                 <NoticeIcon kind="needs-work" />
                                                 Check
@@ -524,12 +524,12 @@ export default function ParameterList() {
     );
 }
 
-const inputStyle = { width: '100%', padding: 'var(--filter-card-input-pad, 0.45rem)', fontSize: '0.85rem' };
+const inputStyle = { width: '100%', padding: 'var(--filter-card-input-pad, 0.45rem)', fontSize: 'var(--fs-md)' };
 
 function FilterField({ label, children }) {
     return (
         <div>
-            <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 700, marginBottom: '0.25rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+            <label style={{ display: 'block', fontSize: 'var(--fs-xs)', fontWeight: 700, marginBottom: '0.25rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                 {label}
             </label>
             {children}

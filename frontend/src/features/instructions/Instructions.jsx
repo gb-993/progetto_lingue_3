@@ -118,7 +118,7 @@ export default function Instructions() {
                             />
                         </Suspense>
 
-                        <p className="muted" style={{ marginTop: '.6rem', fontSize: '.85rem' }}>
+                        <p className="muted" style={{ marginTop: '.6rem', fontSize: 'var(--fs-sm)' }}>
                             Use the toolbar to format text and insert tables. Click the “&lt;/&gt;” icon to edit raw HTML if needed.
                         </p>
 

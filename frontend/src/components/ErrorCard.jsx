@@ -30,7 +30,7 @@ export default function ErrorCard({
                     maxWidth: '920px',
                     width: '100%',
                     marginBottom: '2rem',
-                    fontSize: '0.95rem',
+                    fontSize: 'var(--fs-1)',
                     color: 'var(--text-muted)',
                     letterSpacing: '0.01em',
                     textAlign: 'center',
@@ -81,7 +81,7 @@ export default function ErrorCard({
                         margin: '0 auto 2.25rem',
                         maxWidth: '420px',
                         color: 'var(--text-muted)',
-                        fontSize: '1.1rem',
+                        fontSize: 'var(--fs-2)',
                         lineHeight: 1.55,
                     }}
                 >
@@ -100,7 +100,7 @@ export default function ErrorCard({
                             border: '1px solid color-mix(in oklab, var(--brand) 75%, black)',
                             borderRadius: '10px',
                             font: 'inherit',
-                            fontSize: '1.05rem',
+                            fontSize: 'var(--fs-2)',
                             fontWeight: 600,
                             cursor: 'pointer',
                         }}
@@ -120,7 +120,7 @@ export default function ErrorCard({
                             border: 'none',
                             color: 'var(--text-muted)',
                             font: 'inherit',
-                            fontSize: '0.9rem',
+                            fontSize: 'var(--fs-1)',
                             textDecoration: 'none',
                             cursor: 'pointer',
                         }}

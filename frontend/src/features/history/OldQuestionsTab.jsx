@@ -115,8 +115,8 @@ export default function OldQuestionsTab() {
                                         <td style={{ fontSize: '0.9rem' }}>{isOpen ? '▾' : '▸'}</td>
                                         <td style={{ fontWeight: 'bold' }}>{key}</td>
                                         <td>
-                                            <code style={{ fontSize: '0.8rem' }}>{group.parameter_id}</code>
-                                            <span className="muted" style={{ marginLeft: '0.4rem', fontSize: '0.8rem' }}>{group.parameter_name}</span>
+                                            <code style={{ fontSize: 'var(--fs-md)' }}>{group.parameter_id}</code>
+                                            <span className="muted" style={{ marginLeft: '0.4rem', fontSize: 'var(--fs-sm)' }}>{group.parameter_name}</span>
                                         </td>
                                         <td>
                                             <span className="badge rounded-pill bg-secondary">{group.versions.length}</span>
@@ -132,23 +132,23 @@ export default function OldQuestionsTab() {
                                     {isOpen && group.versions.map((version) => (
                                         <tr key={version.id} style={{ background: 'var(--surface-2)' }}>
                                             <td></td>
-                                            <td colSpan="2" style={{ fontSize: '0.85rem' }}>
+                                            <td colSpan="2" style={{ fontSize: 'var(--fs-md)' }}>
                                                 <div style={{ marginBottom: '0.25rem' }}>
                                                     <strong>{formatBackendDate(version.archived_at)}</strong>
                                                     {' '}— by <em>{version.archived_by}</em>
                                                 </div>
                                                 {version.archive_note && (
-                                                    <div className="muted" style={{ fontSize: '0.78rem', marginBottom: '0.25rem' }}>
+                                                    <div className="muted" style={{ fontSize: 'var(--fs-sm)', marginBottom: '0.25rem' }}>
                                                         Note: {version.archive_note}
                                                     </div>
                                                 )}
-                                                <div style={{ fontSize: '0.78rem', fontStyle: 'italic', color: 'var(--text-muted)' }}>
+                                                <div style={{ fontSize: 'var(--fs-sm)', fontStyle: 'italic', color: 'var(--text-muted)' }}>
                                                     "{version.text_preview}{version.text_preview && version.text_preview.length >= 160 ? '…' : ''}"
                                                 </div>
                                             </td>
-                                            <td style={{ fontSize: '0.85rem' }}>
+                                            <td style={{ fontSize: 'var(--fs-md)' }}>
                                                 <div><strong>{version.answers_count}</strong> answers</div>
-                                                <div className="muted" style={{ fontSize: '0.78rem' }}>{version.examples_count} examples</div>
+                                                <div className="muted" style={{ fontSize: 'var(--fs-xs)' }}>{version.examples_count} examples</div>
                                             </td>
                                             <td></td>
                                             <ActionsCell>

@@ -32,7 +32,7 @@ export default function QuestionDataDialog({ questionId, title, describeData, no
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000 }}>
             <div className="card" style={{ width: '480px', maxWidth: '92vw' }}>
                 <h3 style={{ marginTop: 0 }}>{title}</h3>
-                <div style={{ background: 'var(--surface-2)', border: '1px solid var(--border)', borderRadius: '6px', padding: '0.6rem 0.85rem', margin: '0.75rem 0', fontSize: '0.85rem' }}>
+                <div style={{ background: 'var(--surface-2)', border: '1px solid var(--border)', borderRadius: '6px', padding: '0.6rem 0.85rem', margin: '0.75rem 0', fontSize: 'var(--fs-md)' }}>
                     {statsLoading && <span>Loading linked data…</span>}
                     {!statsLoading && stats && (
                         <LinkedDataSummary stats={stats} describeData={describeData} noDataText={noDataText} />

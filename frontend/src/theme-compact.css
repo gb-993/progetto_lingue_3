@@ -123,7 +123,7 @@
 /* Voci della sidebar: piu' basse e meno tonde */
 :root[data-density="compact"] .sidebar-nav .nav-list .btn {
   padding: .3rem .55rem;
-  font-size: .88rem;
+  font-size: var(--fs-md);
   min-height: 1.8rem;
   border-radius: 5px;
 }
@@ -148,13 +148,13 @@
   min-width: 1.8rem;
   height: 1.8rem;
   padding: 0 .5rem;
-  font-size: .82rem;
+  font-size: var(--fs-sm);
 }
 
 /* Badge ruolo: resta a pillola, padding ridotto */
 :root[data-density="compact"] .role-badge {
   padding: .2rem .5rem;
-  font-size: .76rem;
+  font-size: var(--fs-xs);
 }
 
 /* Form / input */
@@ -329,11 +329,10 @@
   margin-bottom: 0;
 }
 :root[data-density="compact"] .footer-col h4 {
-  font-size: .9rem;
+  font-size: var(--fs-md);
   margin-bottom: .25rem;
 }
 :root[data-density="compact"] .footer-col .muted-text {
-  font-size: .82rem;
   line-height: 1.35;
   margin-bottom: .4rem;
 }
@@ -342,14 +341,13 @@
 }
 :root[data-density="compact"] .footer-links {
   gap: .15rem;
-  font-size: .85rem;
+  font-size: var(--fs-md);
 }
 :root[data-density="compact"] .footer-parent-project {
   padding: .5rem .7rem;
 }
 :root[data-density="compact"] .footer-btn {
   padding: .3rem .7rem;
-  font-size: .8rem;
 }
 :root[data-density="compact"] .footer-bottom {
   padding-top: .8rem;

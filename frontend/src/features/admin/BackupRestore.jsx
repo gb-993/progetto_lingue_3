@@ -421,7 +421,7 @@ function ProgressPanel({ jobState, elapsed }) {
                 <div style={{
                     position: 'absolute', inset: 0,
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    fontSize: '0.78rem', fontWeight: 700, color: 'var(--text)',
+                    fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--text)',
                     mixBlendMode: 'difference',
                 }}>
                     {percent}%
@@ -482,7 +482,7 @@ function ExportProgressPanel({ jobState, elapsed, error, retrying }) {
                 <div style={{
                     position: 'absolute', inset: 0,
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    fontSize: '0.72rem', fontWeight: 700, color: 'var(--text)',
+                    fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--text)',
                     mixBlendMode: 'difference',
                 }}>
                     {displayPercent}%

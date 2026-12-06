@@ -452,7 +452,7 @@ export default function QuestionForm({ mode = 'page' }) {
                         background: 'var(--surface-2)',
                         cursor: 'pointer',
                         fontWeight: 600,
-                        fontSize: '0.85rem',
+                        fontSize: 'var(--fs-md)',
                         color: 'var(--link)',
                     }}
                     title="Open the modal to create a new motivation with code and description"
@@ -733,7 +733,7 @@ export default function QuestionForm({ mode = 'page' }) {
                         </div>
                     </div>
                     {isEditMode && initialData && formData.id !== initialData.id && (
-                        <div className="alert alert-warning" style={{ padding: '0.5rem 0.75rem', fontSize: '0.82rem' }}>
+                        <div className="alert alert-warning" style={{ padding: '0.5rem 0.75rem', fontSize: 'var(--fs-md)' }}>
                             The new ID must be unique and ≤ 40 characters.
                         </div>
                     )}
@@ -897,7 +897,7 @@ export default function QuestionForm({ mode = 'page' }) {
                     <div style={modalOverlayStyle}>
                         <div className="card" style={{ width: '460px', maxWidth: '92vw' }}>
                             <h3 style={{ marginTop: 0 }}>Edit motivation</h3>
-                            <div className="alert alert-warning" style={{ marginBottom: 'var(--form-field-mb, 1rem)', fontSize: '0.82rem' }}>
+                            <div className="alert alert-warning" style={{ marginBottom: 'var(--form-field-mb, 1rem)', fontSize: 'var(--fs-md)' }}>
                                 <strong>Warning.</strong> Changes to the <em>code</em> or the <em>label</em>
                                 are global: they propagate to every answer already given and to every
                                 question using it. {linkedCount > 0 && (

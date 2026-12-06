@@ -34,7 +34,7 @@ export default function ForgotPassword() {
                             shortly receive a message with the link to reset
                             your password.
                         </p>
-                        <p style={{ fontSize: '.9rem', color: 'var(--text-muted)' }}>
+                        <p style={{ fontSize: 'var(--fs-sm)', color: 'var(--text-muted)' }}>
                             The link is valid for 30 minutes. Please check your
                             spam folder too.
                         </p>

@@ -9,7 +9,7 @@ import usePersistentState from '../../utils/usePersistentState';
 import SegmentedToggle from '../../components/SegmentedToggle';
 import { saveBlob, saveResponse } from '../../utils/download';
 
-const labelStyle = { display: 'block', fontSize: '0.75rem', fontWeight: 700, marginBottom: '0.3rem', color: 'var(--text-muted)', textTransform: 'uppercase' };
+const labelStyle = { display: 'block', fontSize: 'var(--fs-xs)', fontWeight: 700, marginBottom: '0.3rem', color: 'var(--text-muted)', textTransform: 'uppercase' };
 
 // export che il backend esegue uno alla volta (routers/tablea.py)
 const HEAVY_EXPORT_NAMES = { dendrograms: 'dendrograms', pca: 'PCA scatterplot' };
@@ -495,7 +495,7 @@ export default function TableA() {
                                 placeholder="Search..."
                                 value={langPickFilter}
                                 onChange={(e) => setLangPickFilter(e.target.value)}
-                                style={{ height: 'calc(1.2em + 0.8rem + 2px)', padding: '0 0.5rem', fontSize: '0.85rem', borderRadius: '10px' }}
+                                style={{ height: 'calc(1.2em + 0.8rem + 2px)', padding: '0 0.5rem', fontSize: 'var(--fs-md)', borderRadius: '10px' }}
                             />
                         </div>
 
@@ -510,12 +510,12 @@ export default function TableA() {
                                 ) : visibleCandidateLangs.map(lang => {
                                     const included = !excludedSet.has(lang.id);
                                     return (
-                                        <label key={lang.id} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.15rem 0', cursor: 'pointer', fontSize: '0.85rem', opacity: included ? 1 : 0.5 }}>
+                                        <label key={lang.id} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.15rem 0', cursor: 'pointer', fontSize: 'var(--fs-md)', opacity: included ? 1 : 0.5 }}>
                                             <input type="checkbox" checked={included} onChange={() => toggleLangIncluded(lang.id)} />
                                             <span style={{ fontWeight: 700, minWidth: '3rem' }}>{lang.id}</span>
                                             <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{lang.name}</span>
                                             {!baseIdSet.has(lang.id) && (
-                                                <span className="status" style={{ fontSize: '0.65rem', padding: '0 0.35rem', marginLeft: 'auto', background: 'var(--surface-2)', color: 'var(--text-muted)' }}>added</span>
+                                                <span className="status" style={{ padding: '0 0.35rem', marginLeft: 'auto', background: 'var(--surface-2)', color: 'var(--text-muted)' }}>added</span>
                                             )}
                                         </label>
                                     );
@@ -633,15 +633,15 @@ export default function TableA() {
                     gap: '0.75rem',
                     flexWrap: 'wrap',
                 }}>
-                    <button className="btn" style={{ padding: '0.4rem 0.8rem', fontSize: '0.8rem' }} onClick={() => setSelectedRows(filteredRows.map(row => row.item.id))}>Select All</button>
-                    <button className="btn" style={{ padding: '0.4rem 0.8rem', fontSize: '0.8rem' }} onClick={() => setSelectedRows([])}>Deselect All</button>
+                    <button className="btn" style={{ padding: '0.4rem 0.8rem', fontSize: 'var(--fs-sm)' }} onClick={() => setSelectedRows(filteredRows.map(row => row.item.id))}>Select All</button>
+                    <button className="btn" style={{ padding: '0.4rem 0.8rem', fontSize: 'var(--fs-sm)' }} onClick={() => setSelectedRows([])}>Deselect All</button>
                     <input
                         type="search"
                         placeholder={view === 'params' ? 'Search ID, name, conditions...' : 'Search Q.ID, text, parameter...'}
                         title={ID_LIST_SEARCH_TITLE}
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
-                        style={{ flex: '0 1 300px', minWidth: '160px', padding: '0.4rem 0.6rem', fontSize: '0.8rem', border: '1px solid var(--border)', borderRadius: '4px', background: 'var(--surface)', color: 'var(--text)' }}
+                        style={{ flex: '0 1 300px', minWidth: '160px', padding: '0.4rem 0.6rem', fontSize: 'var(--fs-sm)', border: '1px solid var(--border)', borderRadius: '4px', background: 'var(--surface)', color: 'var(--text)' }}
                     />
                     <span className="muted" style={{ marginLeft: 'auto' }}>
                         {search
@@ -798,14 +798,14 @@ export default function TableA() {
                         </p>
 
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', margin: '1rem 0' }}>
-                            <label style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '0.2rem' }}>Distance</label>
-                            <label style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', cursor: 'pointer', fontSize: '0.92rem' }}>
+                            <label style={{ fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '0.2rem' }}>Distance</label>
+                            <label style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', cursor: 'pointer', fontSize: 'var(--fs-1)' }}>
                                 <input type="radio" name="cmap_dist" value="hamming"
                                     checked={clusterMapOpts.distance === 'hamming'}
                                     onChange={() => setClusterMapOpts(prev => ({ ...prev, distance: 'hamming' }))} />
                                 <span>Hamming (default)</span>
                             </label>
-                            <label style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', cursor: 'pointer', fontSize: '0.92rem' }}>
+                            <label style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', cursor: 'pointer', fontSize: 'var(--fs-1)' }}>
                                 <input type="radio" name="cmap_dist" value="jaccard"
                                     checked={clusterMapOpts.distance === 'jaccard'}
                                     onChange={() => setClusterMapOpts(prev => ({ ...prev, distance: 'jaccard' }))} />
@@ -814,7 +814,7 @@ export default function TableA() {
                         </div>
 
                         <div style={{ margin: '1rem 0' }}>
-                            <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '0.3rem' }}>
+                            <label style={{ display: 'block', fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '0.3rem' }}>
                                 Cluster threshold (× max linkage distance)
                             </label>
                             <input
@@ -861,7 +861,7 @@ function DropItem({ onClick, children }) {
             style={{
                 display: 'block', width: '100%', textAlign: 'left',
                 padding: '0.6rem 0.9rem', border: 'none', background: 'transparent',
-                color: 'var(--text)', cursor: 'pointer', fontSize: '0.88rem',
+                color: 'var(--text)', cursor: 'pointer', fontSize: 'var(--fs-md)',
             }}
             onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--surface-2)'; }}
             onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
@@ -873,7 +873,7 @@ function DropItem({ onClick, children }) {
 
 function CheckRow({ label, checked, onChange }) {
     return (
-        <label style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', cursor: 'pointer', fontSize: '0.92rem' }}>
+        <label style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', cursor: 'pointer', fontSize: 'var(--fs-1)' }}>
             <input
                 type="checkbox"
                 checked={checked}

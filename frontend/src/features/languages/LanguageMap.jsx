@@ -446,7 +446,7 @@ function LanguageMap({ languages, filters, allTopFamilies, allFamilies, allGroup
                     border: '1px solid var(--border)',
                     borderRadius: '4px',
                     padding: '0.25rem 0.55rem',
-                    fontSize: '0.78rem',
+                    fontSize: 'var(--fs-sm)',
                     fontWeight: 600,
                     pointerEvents: 'none',
                     whiteSpace: 'nowrap',
@@ -462,7 +462,7 @@ function LanguageMap({ languages, filters, allTopFamilies, allFamilies, allGroup
                 gap: '0.35rem 0.9rem',
                 alignItems: 'center',
             }}>
-                <span style={{ fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', fontSize: '0.7rem', marginRight: '0.4rem' }}>
+                <span style={{ fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', fontSize: 'var(--fs-xs)', marginRight: '0.4rem' }}>
                     Coloring {plan.modeLabel}
                 </span>
                 {plan.entries.length === 0 ? (
@@ -479,7 +479,7 @@ function LanguageMap({ languages, filters, allTopFamilies, allFamilies, allGroup
                                     display: 'inline-flex',
                                     alignItems: 'center',
                                     gap: '0.35rem',
-                                    fontSize: '0.78rem',
+                                    fontSize: 'var(--fs-sm)',
                                     cursor: 'pointer',
                                     padding: '0.15rem 0.4rem',
                                     borderRadius: '4px',
@@ -497,7 +497,7 @@ function LanguageMap({ languages, filters, allTopFamilies, allFamilies, allGroup
                                     flexShrink: 0,
                                 }} />
                                 <span>{key}</span>
-                                <span className="muted" style={{ fontSize: '0.7rem' }}>({counts[key] || 0})</span>
+                                <span className="muted" style={{ fontSize: 'var(--fs-xs)' }}>({counts[key] || 0})</span>
                             </span>
                         );
                     })

@@ -101,12 +101,12 @@ export default function BlameTable({ q3Response, langId, depth = 0, cache: paren
                         padding: compact ? '0.2rem 0.5rem' : '0.4rem 0.75rem',
                         borderRadius: 4, fontWeight: 700,
                         background: meta.bg, color: meta.fg,
-                        fontSize: compact ? '0.72rem' : '0.85rem',
+                        fontSize: compact ? 'var(--fs-xs)' : 'var(--fs-md)',
                     }}>
                         {meta.label}
                     </div>
                 )}
-                <div style={{ fontWeight: 600, fontSize: compact ? '0.85rem' : 'inherit' }}>
+                <div style={{ fontWeight: 600, fontSize: compact ? 'var(--fs-md)' : 'inherit' }}>
                     <Link to={`/languages/${language.id}/debug#${parameter.id}`}>{parameter.id}</Link>
                     <span className="muted"> — {parameter.name}</span>
                 </div>
@@ -115,7 +115,7 @@ export default function BlameTable({ q3Response, langId, depth = 0, cache: paren
                 </div>
             </div>
 
-            <div style={{ display: 'flex', gap: compact ? '1rem' : '1.5rem', flexWrap: 'wrap', marginBottom: compact ? '0.45rem' : '1rem', fontSize: compact ? '0.82rem' : '0.9rem' }}>
+            <div style={{ display: 'flex', gap: compact ? '1rem' : '1.5rem', flexWrap: 'wrap', marginBottom: compact ? '0.45rem' : '1rem', fontSize: compact ? 'var(--fs-sm)' : 'var(--fs-1)' }}>
                 <div>
                     <span className="muted">Current:</span>{' '}
                     <strong>{current_value ?? '—'}</strong>
@@ -151,7 +151,7 @@ export default function BlameTable({ q3Response, langId, depth = 0, cache: paren
                             <button
                                 type="button"
                                 className="btn"
-                                style={{ background: 'transparent', padding: '0.25rem 0.5rem', fontSize: '0.85rem' }}
+                                style={{ background: 'transparent', padding: '0.25rem 0.5rem', fontSize: 'var(--fs-sm)' }}
                                 onClick={() => setShowAnswers(shown => !shown)}
                             >
                                 {showAnswers ? '▾' : '▸'} Answers given for this parameter ({explanation.answers.length})
@@ -229,7 +229,7 @@ function BlameLeavesView({ explanation, canExpand, nested, loading, error, onExp
 
     return (
         <div>
-            <h4 style={{ fontSize: '0.95rem', margin: '0 0 0.5rem 0' }}>
+            <h4 style={{ fontSize: 'var(--fs-2)', margin: '0 0 0.5rem 0' }}>
                 {isFailed
                     ? 'Parameters responsible for the neutralization'
                     : 'Parameters that satisfy the condition'}
@@ -273,7 +273,7 @@ function BlameLeavesView({ explanation, canExpand, nested, loading, error, onExp
                     <button
                         type="button"
                         className="btn"
-                        style={{ background: 'transparent', padding: '0.25rem 0.5rem', fontSize: '0.85rem' }}
+                        style={{ background: 'transparent', padding: '0.25rem 0.5rem', fontSize: 'var(--fs-sm)' }}
                         onClick={() => setShowOther(shown => !shown)}
                     >
                         {showOther ? '▾' : '▸'} Other tokens in condition ({other.length})
@@ -331,7 +331,7 @@ function LeafRow({ leaf, canExpand, isOpen, isLoading, onClick, error, nestedRes
                         <button
                             type="button"
                             className="btn btn--primary"
-                            style={{ padding: '0.25rem 0.6rem', fontSize: '0.8rem' }}
+                            style={{ padding: '0.25rem 0.6rem', fontSize: 'var(--fs-sm)' }}
                             onClick={onClick}
                             disabled={isLoading}
                         >
@@ -373,7 +373,7 @@ export function AnswersList({ answers, languageId, title, emptyMessage, embedded
     }
     return (
         <div style={{ marginTop: embedded ? '0.75rem' : 0 }}>
-            {title && <h4 style={{ fontSize: '0.95rem', margin: '0 0 0.5rem 0' }}>{title}</h4>}
+            {title && <h4 style={{ fontSize: 'var(--fs-2)', margin: '0 0 0.5rem 0' }}>{title}</h4>}
             <div className="card" style={{ padding: 0, overflowX: 'auto' }}>
                 <table className="table" style={{ margin: 0 }}>
                     <thead className="table-light">
@@ -413,7 +413,7 @@ function ParentsList({ parents, canExpand, nested, loading, error, onExpand, lan
     }
     return (
         <div>
-            <h4 style={{ fontSize: '0.95rem', margin: '0 0 0.5rem 0' }}>Parent parameters with warnings</h4>
+            <h4 style={{ fontSize: 'var(--fs-2)', margin: '0 0 0.5rem 0' }}>Parent parameters with warnings</h4>
             <div className="card" style={{ padding: 0, overflowX: 'auto' }}>
                 <table className="table" style={{ margin: 0 }}>
                     <thead className="table-light">
@@ -432,7 +432,7 @@ function ParentsList({ parents, canExpand, nested, loading, error, onExpand, lan
                                             <button
                                                 type="button"
                                                 className="btn btn--primary"
-                                                style={{ padding: '0.25rem 0.6rem', fontSize: '0.8rem' }}
+                                                style={{ padding: '0.25rem 0.6rem', fontSize: 'var(--fs-sm)' }}
                                                 onClick={() => onExpand(parent.id)}
                                                 disabled={!!loading[parent.id]}
                                             >

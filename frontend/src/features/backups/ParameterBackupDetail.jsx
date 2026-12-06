@@ -13,7 +13,7 @@ const AccordionItem = ({ title, defaultOpen = false, children }) => {
                 className="backup-accordion-head"
                 style={{ padding: '1rem 1.5rem', cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', userSelect: 'none', transition: 'background 0.2s' }}
             >
-                <strong style={{ fontSize: '1.1rem', color: 'var(--text)' }}>{title}</strong>
+                <strong style={{ fontSize: 'var(--fs-2)', color: 'var(--text)' }}>{title}</strong>
                 <span style={{
                     fontSize: '0.8rem', color: 'var(--text-muted)',
                     transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)',
@@ -83,7 +83,7 @@ export default function ParameterBackupDetail() {
 
             <div className="card" style={{ padding: 'var(--ld-header-pad, 1.5rem 2rem)', marginBottom: 'var(--form-col-gap, 2rem)', border: '1px solid var(--border)' }}>
                 <div style={{ marginBottom: '1.5rem' }}>
-                    <h2 style={{ margin: 0, fontSize: '1.8rem', color: 'var(--brand)' }}>
+                    <h2 style={{ margin: 0, fontSize: 'var(--fs-5)', color: 'var(--brand)' }}>
                         {p.name || 'Unknown Parameter'}
                         <span className="muted" style={{ fontWeight: 400, fontSize: '0.7em', verticalAlign: 'middle', marginLeft: '0.5rem' }}>
                             ({p.id || 'N/A'})
@@ -197,8 +197,8 @@ export default function ParameterBackupDetail() {
 function HeaderRow({ label, value, fullRow = false }) {
     return (
         <div style={{ display: 'grid', gridTemplateColumns: '180px 1fr', gap: '1rem', alignItems: 'baseline', gridColumn: fullRow ? '1 / -1' : undefined }}>
-            <span style={{ fontSize: '0.75rem', fontWeight: 800, textTransform: 'uppercase', color: 'var(--text-muted)', textAlign: 'right' }}>{label}</span>
-            <span style={{ fontSize: '1rem', fontWeight: 500 }}>{value}</span>
+            <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 800, textTransform: 'uppercase', color: 'var(--text-muted)', textAlign: 'right' }}>{label}</span>
+            <span style={{ fontSize: 'var(--fs-1)', fontWeight: 500 }}>{value}</span>
         </div>
     );
 }

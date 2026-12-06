@@ -52,10 +52,10 @@ export default function ArchivedQuestionDetail() {
             <header className="dashboard-hero" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '1rem', flexWrap: 'wrap' }}>
                 <div>
                     <h1 style={{ marginBottom: '0.25rem' }}>Archived: {data.original_question_id}</h1>
-                    <div className="muted" style={{ fontSize: '0.9rem' }}>
+                    <div className="muted" style={{ fontSize: 'var(--fs-sm)' }}>
                         Parameter <code>{data.parameter_id}</code> — {data.parameter_name}
                     </div>
-                    <div className="muted" style={{ fontSize: '0.85rem', marginTop: '0.25rem' }}>
+                    <div className="muted" style={{ fontSize: 'var(--fs-sm)', marginTop: '0.25rem' }}>
                         Archived on <strong>{new Date(data.archived_at).toLocaleString()}</strong> by <em>{data.archived_by}</em>
                     </div>
                 </div>
@@ -79,7 +79,7 @@ export default function ArchivedQuestionDetail() {
                     <div style={{ marginTop: '1rem' }}>
                         <strong>Allowed motivations:</strong>{' '}
                         {data.allowed_motivations.map((m, i) => (
-                            <span key={i} style={{ display: 'inline-block', background: 'var(--surface-2)', border: '1px solid var(--border)', borderRadius: '4px', padding: '0.15rem 0.5rem', marginRight: '0.4rem', fontSize: '0.82rem' }}>
+                            <span key={i} style={{ display: 'inline-block', background: 'var(--surface-2)', border: '1px solid var(--border)', borderRadius: '4px', padding: '0.15rem 0.5rem', marginRight: '0.4rem', fontSize: 'var(--fs-xs)' }}>
                                 <code>{m.code}</code> {m.label && <span className="muted">— {m.label}</span>}
                             </span>
                         ))}
@@ -118,17 +118,17 @@ export default function ArchivedQuestionDetail() {
                                 <tr key={a.id}>
                                     <td>
                                         <div style={{ fontWeight: 'bold' }}>{a.language_name_full || '-'}</div>
-                                        <div className="muted" style={{ fontSize: '0.78rem' }}>{a.language_id}</div>
+                                        <div className="muted" style={{ fontSize: 'var(--fs-xs)' }}>{a.language_id}</div>
                                     </td>
                                     <td>
                                         {a.response_text === 'yes' && <span style={{ color: 'var(--ok)', fontWeight: 'bold' }}>YES</span>}
                                         {a.response_text === 'no' && <span style={{ color: 'var(--brand)', fontWeight: 'bold' }}>NO</span>}
                                         {!a.response_text && <span className="muted">—</span>}
                                     </td>
-                                    <td style={{ whiteSpace: 'pre-wrap', fontSize: '0.85rem' }}>{a.comments || ''}</td>
+                                    <td style={{ whiteSpace: 'pre-wrap', fontSize: 'var(--fs-md)' }}>{a.comments || ''}</td>
                                     <td>
                                         {a.motivations?.length > 0 ? (
-                                            <ul style={{ margin: 0, paddingLeft: '1rem', fontSize: '0.82rem' }}>
+                                            <ul style={{ margin: 0, paddingLeft: '1rem', fontSize: 'var(--fs-md)' }}>
                                                 {a.motivations.map((m, i) => (
                                                     <li key={i}><code>{m.code}</code> {m.label && <span className="muted">— {m.label}</span>}</li>
                                                 ))}
@@ -139,8 +139,8 @@ export default function ArchivedQuestionDetail() {
                                         {a.examples?.length > 0 ? (
                                             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                                                 {a.examples.map((ex, i) => (
-                                                    <div key={i} style={{ background: 'var(--surface-2)', border: '1px solid var(--border)', borderRadius: '4px', padding: '0.4rem 0.6rem', fontSize: '0.82rem' }}>
-                                                        {ex.number && <div className="muted" style={{ fontSize: '0.72rem' }}>#{ex.number}</div>}
+                                                    <div key={i} style={{ background: 'var(--surface-2)', border: '1px solid var(--border)', borderRadius: '4px', padding: '0.4rem 0.6rem', fontSize: 'var(--fs-md)' }}>
+                                                        {ex.number && <div className="muted" style={{ fontSize: 'var(--fs-xs)' }}>#{ex.number}</div>}
                                                         {ex.textarea && <div><strong>Text:</strong> {ex.textarea}</div>}
                                                         {ex.transliteration && <div><strong>Translit:</strong> {ex.transliteration}</div>}
                                                         {ex.gloss && <div><strong>Gloss:</strong> {ex.gloss}</div>}
@@ -167,8 +167,8 @@ function SnapField({ label, value, accent }) {
         : '4px solid var(--border)';
     return (
         <div style={{ borderLeft, paddingLeft: '0.75rem' }}>
-            <div style={{ fontWeight: 'bold', color: 'var(--text-muted)', fontSize: '0.78rem', textTransform: 'uppercase', letterSpacing: '0.5px' }}>{label}</div>
-            <div style={{ whiteSpace: 'pre-wrap', fontSize: '0.95rem' }}>{value}</div>
+            <div style={{ fontWeight: 'bold', color: 'var(--text-muted)', fontSize: 'var(--fs-xs)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>{label}</div>
+            <div style={{ whiteSpace: 'pre-wrap', fontSize: 'var(--fs-1)' }}>{value}</div>
         </div>
     );
 }

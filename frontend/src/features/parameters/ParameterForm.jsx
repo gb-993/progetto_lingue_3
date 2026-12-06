@@ -538,7 +538,7 @@ export default function ParameterForm() {
                             <div>
                                 <label className="form-label">Parameter ID<PresenceDot presence={presence.at('id')} /></label>
                                 <input type="text" name="id" value={formData.id} onChange={handleIdChange} required maxLength={10} style={{width: '100%', borderColor: idWarning ? 'var(--brand)' : 'inherit'}} />
-                                {idWarning && <p style={{color: 'var(--brand)', fontSize: '0.85rem', marginTop: '0.4rem', fontWeight: 'bold'}}>{idWarning}</p>}
+                                {idWarning && <p style={{color: 'var(--brand)', fontSize: 'var(--fs-md)', marginTop: '0.4rem', fontWeight: 'bold'}}>{idWarning}</p>}
                             </div>
                             <div>
                                 <label className="form-label">Position<PresenceDot presence={presence.at('position')} /></label>
@@ -547,7 +547,7 @@ export default function ParameterForm() {
                         </div>
 
                         {isEditMode && initialData && formData.id !== initialData.id && (
-                            <div className="alert alert-warning" style={{ padding: '0.5rem 0.75rem', fontSize: '0.82rem' }}>
+                            <div className="alert alert-warning" style={{ padding: '0.5rem 0.75rem', fontSize: 'var(--fs-md)' }}>
                                 The new ID must be unique, ≤ 10 characters and contain only letters, digits or underscore.
                             </div>
                         )}
@@ -632,7 +632,7 @@ export default function ParameterForm() {
                                 placeholder="e.g. (+FGM | -ABC)"
                                 style={{width: '100%', borderColor: syntaxError ? 'var(--brand)' : 'inherit'}}
                             />
-                            {syntaxError && <p style={{color: 'var(--brand)', fontSize: '0.85rem', marginTop: '0.4rem', fontWeight: 'bold'}}>{syntaxError}</p>}
+                            {syntaxError && <p style={{color: 'var(--brand)', fontSize: 'var(--fs-md)', marginTop: '0.4rem', fontWeight: 'bold'}}>{syntaxError}</p>}
                         </div>
 
                         <div data-needs-work-section="description_of_the_implicational_condition">
@@ -846,7 +846,7 @@ export default function ParameterForm() {
                             </button>
                         )}
                         {usedByActiveParams && formData.is_active && (
-                            <span style={{ flexBasis: '100%', fontSize: '0.8rem', color: 'var(--text-muted)' }}>Locked by dependencies</span>
+                            <span style={{ flexBasis: '100%', fontSize: 'var(--fs-sm)', color: 'var(--text-muted)' }}>Locked by dependencies</span>
                         )}
                     </ActiveStatus>
 
@@ -857,7 +857,7 @@ export default function ParameterForm() {
 
                     <div style={{display: 'flex', flexDirection: 'column', gap: '0.5rem'}}>
                         {usage.map(parameter => (
-                            <Link key={parameter.id} to={`/admin/parameters/${parameter.id}/edit`} style={{padding: '0.4rem 0', fontSize: '0.85rem', textDecoration: 'none', borderBottom: '1px solid var(--border)'}}>
+                            <Link key={parameter.id} to={`/admin/parameters/${parameter.id}/edit`} style={{padding: '0.4rem 0', fontSize: 'var(--fs-md)', textDecoration: 'none', borderBottom: '1px solid var(--border)'}}>
                                 <strong>{parameter.id}</strong>: {parameter.name}
                                 {!parameter.is_active && <span className="muted"> (Inactive)</span>}
                             </Link>
@@ -947,7 +947,7 @@ function LookupField({
                     overflowY: 'auto',
                 }}>
                     {items.length === 0 ? (
-                        <div style={{ padding: '0.4rem 0.5rem', fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                        <div style={{ padding: '0.4rem 0.5rem', fontSize: 'var(--fs-sm)', color: 'var(--text-muted)' }}>
                             No entries.
                         </div>
                     ) : items.map(item => (
@@ -956,7 +956,7 @@ function LookupField({
                             alignItems: 'center',
                             justifyContent: 'space-between',
                             padding: '0.3rem 0.5rem',
-                            fontSize: '0.8rem',
+                            fontSize: 'var(--fs-md)',
                             borderBottom: '1px solid var(--border)',
                         }}>
                             <span>{item.label}</span>

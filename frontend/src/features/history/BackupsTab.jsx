@@ -48,7 +48,7 @@ function SubTabButton({ active, onClick, children }) {
                 border: '1px solid var(--border)',
                 color: active ? 'var(--text)' : 'var(--text-muted)',
                 fontWeight: active ? 700 : 500,
-                fontSize: '0.85rem',
+                fontSize: 'var(--fs-sm)',
                 borderRadius: '6px',
                 cursor: 'pointer',
             }}
@@ -117,7 +117,7 @@ function LanguagesBackupsPanel() {
                 ) : (
                     <form onSubmit={handleCreateBackup} style={{ display: 'flex', gap: '0.5rem', alignItems: 'flex-end', flexWrap: 'wrap' }}>
                         <div style={{ flex: '1 1 300px' }}>
-                            <label htmlFor="lang-note" style={{ fontSize: '0.85rem', fontWeight: 600, display: 'block', marginBottom: '0.3rem' }}>Note (optional)</label>
+                            <label htmlFor="lang-note" style={{ fontSize: 'var(--fs-1)', fontWeight: 600, display: 'block', marginBottom: '0.3rem' }}>Note (optional)</label>
                             <input
                                 id="lang-note" type="text"
                                 value={backupNote}
@@ -149,7 +149,7 @@ function LanguagesBackupsPanel() {
                             <tr key={idx}>
                                 <td><strong>{formatBackendDate(f.timestamp)}</strong></td>
                                 <td>{f.note || '—'}</td>
-                                <td><span style={{ background: 'var(--surface-2)', padding: '0.1rem 0.55rem', borderRadius: '999px', fontSize: '0.78rem', fontWeight: 700 }}>{f.lang_count}</span></td>
+                                <td><span style={{ background: 'var(--surface-2)', padding: '0.1rem 0.55rem', borderRadius: '999px', fontSize: 'var(--fs-xs)', fontWeight: 700 }}>{f.lang_count}</span></td>
                                 <td>{f.user_email}</td>
                                 <ActionsCell>
                                     <Link to={`/admin/backups/${encodeURIComponent(f.timestamp)}`} className="btn btn--primary">Open</Link>
@@ -229,7 +229,7 @@ function ParametersBackupsPanel() {
                 ) : (
                     <form onSubmit={handleCreateBackup} style={{ display: 'flex', gap: '0.5rem', alignItems: 'flex-end', flexWrap: 'wrap' }}>
                         <div style={{ flex: '1 1 300px' }}>
-                            <label htmlFor="param-note" style={{ fontSize: '0.85rem', fontWeight: 600, display: 'block', marginBottom: '0.3rem' }}>Note (optional)</label>
+                            <label htmlFor="param-note" style={{ fontSize: 'var(--fs-1)', fontWeight: 600, display: 'block', marginBottom: '0.3rem' }}>Note (optional)</label>
                             <input
                                 id="param-note" type="text"
                                 value={backupNote}
@@ -261,7 +261,7 @@ function ParametersBackupsPanel() {
                             <tr key={idx}>
                                 <td><strong>{formatBackendDate(f.timestamp)}</strong></td>
                                 <td>{f.note || '—'}</td>
-                                <td><span style={{ background: 'var(--surface-2)', padding: '0.1rem 0.55rem', borderRadius: '999px', fontSize: '0.78rem', fontWeight: 700 }}>{f.param_count}</span></td>
+                                <td><span style={{ background: 'var(--surface-2)', padding: '0.1rem 0.55rem', borderRadius: '999px', fontSize: 'var(--fs-xs)', fontWeight: 700 }}>{f.param_count}</span></td>
                                 <td>{f.user_email}</td>
                                 <ActionsCell>
                                     <Link to={`/admin/backups/parameters/${encodeURIComponent(f.timestamp)}`} className="btn btn--primary">Open</Link>
@@ -289,7 +289,7 @@ function BackupProgress({ label }) {
             <div style={{ width: '100%', background: 'var(--surface-2)', height: '10px', borderRadius: '5px', overflow: 'hidden', margin: '1rem 0', position: 'relative' }}>
                 <div className="progress-bar-moving" style={{ height: '100%', background: 'var(--brand)', borderRadius: '5px', position: 'absolute', width: '30%', animation: 'progress-loop 2s infinite linear' }}></div>
             </div>
-            <div className="alert" style={{ backgroundColor: 'var(--pill-bad-bg)', color: 'var(--brand)', padding: '0.6rem', display: 'inline-block', borderRadius: '4px', fontWeight: '600', fontSize: '0.85rem' }}>
+            <div className="alert" style={{ backgroundColor: 'var(--pill-bad-bg)', color: 'var(--brand)', padding: '0.6rem', display: 'inline-block', borderRadius: '4px', fontWeight: '600', fontSize: 'var(--fs-md)' }}>
                 Do not close or refresh the page!
             </div>
         </div>

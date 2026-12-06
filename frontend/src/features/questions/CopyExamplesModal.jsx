@@ -91,7 +91,7 @@ export default function CopyExamplesModal({ sourceQuestionId, onClose, onCopied 
                     <h3 style={{ marginTop: 0 }}>Examples copied</h3>
                     <div style={{
                         background: 'var(--surface-2)', border: '1px solid var(--border)',
-                        borderRadius: '6px', padding: '0.7rem 0.9rem', marginBottom: '1rem', fontSize: '0.88rem', lineHeight: 1.5,
+                        borderRadius: '6px', padding: '0.7rem 0.9rem', marginBottom: '1rem', fontSize: 'var(--fs-1)', lineHeight: 1.5,
                     }}>
                         <div>
                             <strong>{result.examples_copied}</strong> example{result.examples_copied === 1 ? '' : 's'} copied
@@ -128,7 +128,7 @@ export default function CopyExamplesModal({ sourceQuestionId, onClose, onCopied 
         <div style={modalOverlayStyle}>
             <div className="card" style={{ width: '640px', maxWidth: '94vw', maxHeight: '88vh', overflowY: 'auto' }}>
                 <h3 style={{ marginTop: 0 }}>Copy examples to another question</h3>
-                <p style={{ fontSize: '0.9rem', lineHeight: 1.45 }}>
+                <p style={{ fontSize: 'var(--fs-1)', lineHeight: 1.45 }}>
                     Copies the examples of <strong>{sourceQuestionId}</strong> into the destination question,
                     language by language. </p>
                 <p>Languages where the destination has no answer are
@@ -153,19 +153,19 @@ export default function CopyExamplesModal({ sourceQuestionId, onClose, onCopied 
                 {loading && <p className="muted">Loading preview…</p>}
 
                 {!loading && preview && preview.error && (
-                    <div className="alert alert-error" style={{ fontSize: '0.85rem' }}>{preview.error}</div>
+                    <div className="alert alert-error" style={{ fontSize: 'var(--fs-md)' }}>{preview.error}</div>
                 )}
 
                 {!loading && preview && !preview.error && (
                     <>
                         {(preview.copyable || []).length === 0 && (preview.skipped || []).length === 0 ? (
-                            <div className="alert alert-warning" style={{ fontSize: '0.85rem' }}>
+                            <div className="alert alert-warning" style={{ fontSize: 'var(--fs-md)' }}>
                                 This question has no examples to copy.
                             </div>
                         ) : (
                             <div style={{
                                 background: 'var(--surface-2)', border: '1px solid var(--border)',
-                                borderRadius: '6px', padding: '0.6rem 0.85rem', marginBottom: 'var(--form-field-mb, 1rem)', fontSize: '0.85rem',
+                                borderRadius: '6px', padding: '0.6rem 0.85rem', marginBottom: 'var(--form-field-mb, 1rem)', fontSize: 'var(--fs-md)',
                             }}>
                                 <strong>{preview.copyable_examples_total}</strong> example{preview.copyable_examples_total === 1 ? '' : 's'} will be copied
                                 {preview.duplicates_total > 0 && (
@@ -178,7 +178,7 @@ export default function CopyExamplesModal({ sourceQuestionId, onClose, onCopied 
                             <div style={{ border: '1px solid var(--border)', borderRadius: '6px', maxHeight: '200px', overflowY: 'auto', marginBottom: 'var(--form-field-mb, 1rem)' }}>
                                 {preview.copyable.map((entry, index) => (
                                     <div key={entry.language_id} style={{
-                                        padding: '0.45rem 0.7rem', fontSize: '0.82rem',
+                                        padding: '0.45rem 0.7rem', fontSize: 'var(--fs-md)',
                                         borderTop: index === 0 ? 'none' : '1px solid var(--border)',
                                         display: 'flex', justifyContent: 'space-between', gap: '0.5rem',
                                     }}>
@@ -193,7 +193,7 @@ export default function CopyExamplesModal({ sourceQuestionId, onClose, onCopied 
                         )}
 
                         {(preview.skipped || []).length > 0 && (
-                            <div className="alert alert-warning" style={{ fontSize: '0.82rem', marginBottom: 'var(--form-field-mb, 1rem)' }}>
+                            <div className="alert alert-warning" style={{ fontSize: 'var(--fs-md)', marginBottom: 'var(--form-field-mb, 1rem)' }}>
                                 <strong>Skipped languages</strong> (the destination has no answer to attach the examples to):{' '}
                                 {preview.skipped.map(entry => `${entry.language_name || entry.language_id} (${entry.examples_count} ex)`).join(', ')}.
                             </div>

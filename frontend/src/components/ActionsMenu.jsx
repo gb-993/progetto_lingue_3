@@ -16,7 +16,7 @@ export function DropdownItem({ onClick, disabled, danger, children }) {
                 border: 'none',
                 color: danger ? 'var(--brand)' : 'var(--text)',
                 cursor: disabled ? 'not-allowed' : 'pointer',
-                fontSize: '0.85rem',
+                fontSize: 'var(--fs-md)',
                 opacity: disabled ? 0.55 : 1,
             }}
             onMouseEnter={(e) => { if (!disabled) e.currentTarget.style.background = 'var(--surface-2)'; }}

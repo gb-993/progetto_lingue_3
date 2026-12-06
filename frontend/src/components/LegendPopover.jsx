@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 
 export function LegendGroup({ title }) {
     return (
-        <span style={{ gridColumn: '1 / -1', marginTop: '0.45rem', fontSize: '0.7rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--text-muted)' }}>
+        <span style={{ gridColumn: '1 / -1', marginTop: '0.45rem', fontSize: 'var(--fs-xs)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--text-muted)' }}>
             {title}
         </span>
     );
@@ -44,7 +44,7 @@ export default function LegendPopover({ children, width = 'min(25rem, 85vw)' }) 
                 className="btn"
                 aria-expanded={open}
                 onClick={() => setOpen(isOpen => !isOpen)}
-                style={{ padding: '0.3rem 0.65rem', fontSize: '0.8rem' }}
+                style={{ padding: '0.3rem 0.65rem', fontSize: 'var(--fs-sm)' }}
             >
                 Legend {open ? '▴' : '▾'}
             </button>
@@ -57,7 +57,7 @@ export default function LegendPopover({ children, width = 'min(25rem, 85vw)' }) 
                         padding: '0.35rem 0.9rem 0.7rem', background: 'var(--surface)', color: 'var(--text)',
                         border: '1px solid var(--border)', borderRadius: '10px', boxShadow: 'var(--shadow)',
                         display: 'grid', gridTemplateColumns: 'max-content 1fr', columnGap: '0.75rem', rowGap: '0.2rem',
-                        alignItems: 'center', fontSize: '0.8rem', textAlign: 'left',
+                        alignItems: 'center', fontSize: 'var(--fs-md)', textAlign: 'left',
                     }}
                 >
                     {children}

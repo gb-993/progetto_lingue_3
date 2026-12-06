@@ -9,7 +9,7 @@ const SHOW_INACTIVE_KEY = 'language-debug.show-inactive-questions';
 // '0+' solo a schermo: nei calcoli resta 0
 const displayFinalValue = (initial, final) => (initial === '+' && final === '0' ? '0+' : final);
 
-const badgeStyle = { padding: '0.2rem 0.5rem', borderRadius: '4px', fontSize: '0.8rem', fontWeight: 'bold' };
+const badgeStyle = { padding: '0.2rem 0.5rem', borderRadius: '4px', fontSize: 'var(--fs-xs)', fontWeight: 'bold' };
 
 const TrueBadge = () => <span style={{ ...badgeStyle, background: 'var(--pill-ok-bg)', color: 'var(--ok)' }}>TRUE</span>;
 const FalseBadge = () => <span style={{ ...badgeStyle, background: 'var(--pill-bad-bg)', color: 'var(--brand)' }}>FALSE</span>;
@@ -71,7 +71,7 @@ export default function LanguageDebug() {
                 borderRadius: '12px', border: '1px solid var(--border)',
                 background: 'color-mix(in oklab, var(--surface) 75%, transparent)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)',
             }}>
-                <h1 style={{ margin: '0 0 1rem 0', fontSize: '1.5rem', color: 'var(--text)' }}>
+                <h1 style={{ margin: '0 0 1rem 0', fontSize: 'var(--fs-5)', color: 'var(--text)' }}>
                     Parameters Debug — {debugData.language.name_full} ({debugData.language.id})
                 </h1>
 
@@ -84,7 +84,7 @@ export default function LanguageDebug() {
                     >
                         {isRunningDag ? 'Processing...' : 'Apply implicational condition(s)'}
                     </button>
-                    <label style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.85rem', color: 'var(--text-muted)', cursor: 'pointer' }}>
+                    <label style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: 'var(--fs-1)', color: 'var(--text-muted)', cursor: 'pointer' }}>
                         <input
                             type="checkbox"
                             checked={showInactive}

@@ -22,7 +22,7 @@ const STATUS_BADGE = {
 function StatusBadge({ status }) {
     const meta = STATUS_BADGE[status] || STATUS_BADGE.draft;
     return (
-        <span className={`status ${meta.cls}`} style={{ fontSize: '0.75rem', padding: '0.15rem 0.55rem' }}>
+        <span className={`status ${meta.cls}`} style={{ padding: '0.15rem 0.55rem' }}>
             {meta.label}
         </span>
     );
@@ -602,12 +602,12 @@ export default function LanguageList() {
                     }}
                 >
                     <span style={{
-                        fontWeight: 700, fontSize: '0.78rem', textTransform: 'uppercase',
+                        fontWeight: 700, fontSize: 'var(--fs-xs)', textTransform: 'uppercase',
                         letterSpacing: '0.6px', color: 'var(--text-muted)',
                     }}>
                         Map · {effectiveLanguages.length} languages
                     </span>
-                    <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>
+                    <span style={{ color: 'var(--text-muted)', fontSize: 'var(--fs-sm)' }}>
                         {mapOpen ? '▾ Hide' : '▸ Show'}
                     </span>
                 </button>
@@ -629,7 +629,7 @@ export default function LanguageList() {
                     <thead>
                         <tr>
                             <th style={{ width: '56px' }} title="Checked = included in map, distances and exports">
-                                <span style={{ display: 'block', fontSize: '0.65rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.5px', color: 'var(--text-muted)' }}>
+                                <span style={{ display: 'block', fontSize: 'var(--fs-xs)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.5px', color: 'var(--text-muted)' }}>
                                     Incl.
                                 </span>
                                 <input
@@ -721,12 +721,12 @@ export default function LanguageList() {
     );
 }
 
-const inputStyle = { width: '100%', padding: 'var(--filter-card-input-pad, 0.45rem)', fontSize: '0.85rem' };
+const inputStyle = { width: '100%', padding: 'var(--filter-card-input-pad, 0.45rem)', fontSize: 'var(--fs-md)' };
 
 function FilterField({ label, children }) {
     return (
         <div>
-            <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 700, marginBottom: '0.25rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+            <label style={{ display: 'block', fontSize: 'var(--fs-xs)', fontWeight: 700, marginBottom: '0.25rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                 {label}
             </label>
             {children}
@@ -835,7 +835,7 @@ function MultiSelect({ value, options, onChange, placeholder = 'All' }) {
                     }}
                 >
                     {options.length === 0 ? (
-                        <div style={{ padding: '0.6rem 0.75rem', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                        <div style={{ padding: '0.6rem 0.75rem', fontSize: 'var(--fs-sm)', color: 'var(--text-muted)' }}>
                             No options
                         </div>
                     ) : options.map(option => {
@@ -848,7 +848,7 @@ function MultiSelect({ value, options, onChange, placeholder = 'All' }) {
                                     alignItems: 'center',
                                     gap: '0.5rem',
                                     padding: '0.45rem 0.75rem',
-                                    fontSize: '0.82rem',
+                                    fontSize: 'var(--fs-md)',
                                     cursor: 'pointer',
                                     background: checked ? 'var(--surface-2)' : 'transparent',
                                 }}
@@ -912,7 +912,7 @@ function ProgressToast({
                 marginBottom: '0.5rem',
                 gap: '0.5rem',
             }}>
-                <strong style={{ fontSize: '0.9rem' }}>
+                <strong style={{ fontSize: 'var(--fs-1)' }}>
                     {errored ? titleErrored : finished ? titleDone : titleBuilding}
                 </strong>
                 <button

@@ -325,7 +325,7 @@ export default function LanguageForm() {
                     </div>
 
                     {isEditMode && formData.id !== originalId && (
-                        <div className="alert alert-warning" style={{ padding: '0.5rem 0.75rem', fontSize: '0.82rem' }}>
+                        <div className="alert alert-warning" style={{ padding: '0.5rem 0.75rem', fontSize: 'var(--fs-md)' }}>
                             All answers, parameter values, parameter statuses and backups linked to this language will be re-pointed automatically.{' '}
                         </div>
                     )}
@@ -339,12 +339,12 @@ export default function LanguageForm() {
                     <div data-presence-section="taxonomy" className="form-box">
                         <div className="form-box-title">
                             <span>Taxonomy<PresenceDot presence={presence.at('taxonomy')} /></span>
-                            <Link to="/admin/taxonomy" style={{ fontSize: '0.78rem', fontWeight: 400 }}>Manage taxonomy →</Link>
+                            <Link to="/admin/taxonomy" style={{ fontSize: 'var(--fs-sm)', fontWeight: 400 }}>Manage taxonomy →</Link>
                         </div>
 
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 'var(--form-grid-gap, 0.75rem)' }}>
                             <div>
-                                <label style={{ display: 'block', fontWeight: 600, fontSize: '0.85rem' }}>Top-Family</label>
+                                <label style={{ display: 'block', fontWeight: 600, fontSize: 'var(--fs-1)' }}>Top-Family</label>
                                 <select
                                     value={formData.top_family_id}
                                     onChange={handleTopChange}
@@ -357,7 +357,7 @@ export default function LanguageForm() {
                                 </select>
                             </div>
                             <div>
-                                <label style={{ display: 'block', fontWeight: 600, fontSize: '0.85rem' }}>Subfamily</label>
+                                <label style={{ display: 'block', fontWeight: 600, fontSize: 'var(--fs-1)' }}>Subfamily</label>
                                 <select
                                     value={formData.family_id}
                                     onChange={handleFamilyChange}
@@ -372,7 +372,7 @@ export default function LanguageForm() {
                                 </select>
                             </div>
                             <div>
-                                <label style={{ display: 'block', fontWeight: 600, fontSize: '0.85rem' }}>Group</label>
+                                <label style={{ display: 'block', fontWeight: 600, fontSize: 'var(--fs-1)' }}>Group</label>
                                 <select
                                     value={formData.group_id}
                                     onChange={handleGroupChange}
@@ -389,7 +389,7 @@ export default function LanguageForm() {
                         </div>
 
                         {unknownTaxonomyWarnings.length > 0 && (
-                            <div className="alert alert-warning" style={{ marginTop: '0.6rem', padding: '0.4rem 0.6rem', fontSize: '0.78rem' }}>
+                            <div className="alert alert-warning" style={{ marginTop: '0.6rem', padding: '0.4rem 0.6rem', fontSize: 'var(--fs-md)' }}>
                                 <strong>Heads up:</strong>{' '}
                                 {unknownTaxonomyWarnings.join('; ')}.
                                 Create them in <Link to="/admin/taxonomy">Taxonomy</Link> with exactly the same name, or pick replacements above.

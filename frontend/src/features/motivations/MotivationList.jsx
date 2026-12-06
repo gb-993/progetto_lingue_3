@@ -148,7 +148,7 @@ export default function MotivationList() {
                                                     padding: '0.15rem 0.4rem',
                                                     borderRadius: '4px',
                                                     border: '1px solid var(--border)',
-                                                    fontSize: '0.78rem',
+                                                    fontSize: 'var(--fs-xs)',
                                                 }}>
                                                     {qid}
                                                 </code>

@@ -255,12 +255,12 @@ export default function ParameterBlock({
                         <span>Admin notes</span>
                         <PresenceDot presence={presence.at('admin-note')} />
                         {savedAdminNote && !adminNoteDirty && (
-                            <span className="status ok" style={{ fontSize: '0.7rem', padding: '0.1rem 0.45rem' }}>
+                            <span className="status ok" style={{ padding: '0.1rem 0.45rem' }}>
                                 saved
                             </span>
                         )}
                         {adminNoteDirty && (
-                            <span className="status warn" style={{ fontSize: '0.7rem', padding: '0.1rem 0.45rem' }}>
+                            <span className="status warn" style={{ padding: '0.1rem 0.45rem' }}>
                                 unsaved
                             </span>
                         )}

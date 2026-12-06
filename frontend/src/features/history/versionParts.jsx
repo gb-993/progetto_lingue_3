@@ -28,7 +28,7 @@ const fmtValue = (v) => {
         }
         return v.join(', ');
     }
-    if (typeof v === 'object') return <pre style={{ margin: 0, fontSize: '0.78rem' }}>{JSON.stringify(v, null, 2)}</pre>;
+    if (typeof v === 'object') return <pre style={{ margin: 0, fontSize: 'var(--fs-md)' }}>{JSON.stringify(v, null, 2)}</pre>;
     return String(v);
 };
 
@@ -164,18 +164,18 @@ function VersionDiffView({ data, showEditLink, onNavigate }) {
                 padding: '0.85rem', borderRadius: '6px', marginBottom: '1rem',
             }}>
                 <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap', marginBottom: '0.4rem' }}>
-                    <span style={{ fontSize: '0.75rem', color: ent.color, fontWeight: 700 }}>{ent.name.toUpperCase()}</span>
-                    <strong style={{ fontSize: '1.05rem' }}>{data.entity_id}</strong>
-                    <span style={{ background: op.color, color: '#fff', padding: '0.1rem 0.5rem', borderRadius: '999px', fontSize: '0.72rem', fontWeight: 700 }}>
+                    <span style={{ fontSize: 'var(--fs-xs)', color: ent.color, fontWeight: 700 }}>{ent.name.toUpperCase()}</span>
+                    <strong style={{ fontSize: 'var(--fs-2)' }}>{data.entity_id}</strong>
+                    <span style={{ background: op.color, color: '#fff', padding: '0.1rem 0.5rem', borderRadius: '999px', fontSize: 'var(--fs-xs)', fontWeight: 700 }}>
                         {op.label}
                     </span>
                 </div>
-                <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+                <div style={{ fontSize: 'var(--fs-sm)', color: 'var(--text-muted)' }}>
                     {formatBackendDate(data.created_at)} · {src.label}
                     {data.user && ` · ${data.user.name}`}
                 </div>
                 {data.note && (
-                    <div className="alert alert-warning" style={{ marginTop: '0.5rem', padding: '0.4rem 0.6rem', borderLeft: '3px solid var(--warn)', fontSize: '0.85rem' }}>
+                    <div className="alert alert-warning" style={{ marginTop: '0.5rem', padding: '0.4rem 0.6rem', borderLeft: '3px solid var(--warn)', fontSize: 'var(--fs-md)' }}>
                         <strong>Note:</strong> {data.note}
                     </div>
                 )}
@@ -202,10 +202,10 @@ function VersionDiffView({ data, showEditLink, onNavigate }) {
                                 {changedFields.map(f => (
                                     <tr key={f}>
                                         <td style={{ fontWeight: 700 }}>{f}</td>
-                                        <td style={{ background: 'var(--pill-bad-bg)', whiteSpace: 'pre-wrap', fontSize: '0.85rem' }}>
+                                        <td style={{ background: 'var(--pill-bad-bg)', whiteSpace: 'pre-wrap', fontSize: 'var(--fs-md)' }}>
                                             {fmtValue(data.diff[f].old)}
                                         </td>
-                                        <td style={{ background: 'var(--pill-ok-bg)', whiteSpace: 'pre-wrap', fontSize: '0.85rem' }}>
+                                        <td style={{ background: 'var(--pill-ok-bg)', whiteSpace: 'pre-wrap', fontSize: 'var(--fs-md)' }}>
                                             {fmtValue(data.diff[f].new)}
                                         </td>
                                     </tr>
@@ -235,7 +235,7 @@ function VersionDiffView({ data, showEditLink, onNavigate }) {
             </button>
             {snapshotOpen && (
                 <div style={{ border: '1px solid var(--border)', borderRadius: '6px', overflowX: 'auto' }}>
-                    <table className="table" style={{ marginBottom: 0, fontSize: '0.85rem' }}>
+                    <table className="table" style={{ marginBottom: 0, fontSize: 'var(--fs-md)' }}>
                         <thead>
                             <tr>
                                 <th>Field</th>

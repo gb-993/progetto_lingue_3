@@ -105,7 +105,7 @@ export default function ConfirmDialog({ config, onClose }) {
                 {fields.map((f, i) => (
                     <label key={f.name} style={{ display: 'block', marginBottom: '0.8rem' }}>
                         <span style={{
-                            display: 'block', fontSize: '0.72rem', fontWeight: 700,
+                            display: 'block', fontSize: 'var(--fs-xs)', fontWeight: 700,
                             textTransform: 'uppercase', letterSpacing: '0.5px',
                             color: 'var(--text-muted)', marginBottom: '0.25rem',
                         }}>

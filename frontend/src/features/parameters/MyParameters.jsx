@@ -59,7 +59,7 @@ function AssignedParameterList() {
                                     <td style={{ fontWeight: 'bold' }}>{parameter.id}</td>
                                     <td>{parameter.name}</td>
                                     <td className="hide-mobile">
-                                        <span className={`status ${badge.cls}`} style={{ fontSize: '0.75rem', padding: '0.15rem 0.55rem' }}>
+                                        <span className={`status ${badge.cls}`} style={{ padding: '0.15rem 0.55rem' }}>
                                             {badge.label}
                                         </span>
                                     </td>

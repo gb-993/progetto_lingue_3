@@ -17,7 +17,7 @@ const STATUS_BADGE = {
 function StatusBadge({ status }) {
     const meta = STATUS_BADGE[status] || STATUS_BADGE.draft;
     return (
-        <span className={`status ${meta.cls}`} style={{ fontSize: '0.72rem', padding: '0.1rem 0.5rem' }}>
+        <span className={`status ${meta.cls}`} style={{ padding: '0.1rem 0.5rem' }}>
             {meta.label}
         </span>
     );
@@ -497,7 +497,7 @@ function LanguagesByStatusCard({ byStatus, byStatusList }) {
                         <div style={{
                             display: 'flex', justifyContent: 'space-between', alignItems: 'center',
                             padding: '0.25rem 0.5rem', borderBottom: '1px solid var(--border)',
-                            fontSize: '0.72rem', fontWeight: 600, color: 'var(--text-muted)',
+                            fontSize: 'var(--fs-sm)', fontWeight: 600, color: 'var(--text-muted)',
                         }}>
                             <span>{expandedCell?.label} ({expandedList.length})</span>
                             <button
@@ -522,10 +522,10 @@ function LanguagesByStatusCard({ byStatus, byStatusList }) {
                                 {expandedList.map(l => (
                                     <Link key={l.id} to={`/languages/${l.id}/data`} title={l.name_full} className="hover-row" style={{
                                         display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                                        fontSize: '0.78rem', paddingBlock: '0.15rem',
+                                        fontSize: 'var(--fs-sm)', paddingBlock: '0.15rem',
                                     }}>
                                         <span className="row-main">{l.name_full}</span>
-                                        <span className="muted" style={{ fontSize: '0.7rem' }}>{l.id}</span>
+                                        <span className="muted" style={{ fontSize: 'var(--fs-xs)' }}>{l.id}</span>
                                     </Link>
                                 ))}
                             </div>

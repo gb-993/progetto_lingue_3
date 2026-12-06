@@ -26,7 +26,7 @@ export default function SegmentedToggle({ value, onChange, options, ariaLabel })
                             padding: '.4rem .9rem',
                             borderRadius: 'calc(var(--radius) - 3px)',
                             fontWeight: 600,
-                            fontSize: '.9rem',
+                            fontSize: 'var(--fs-1)',
                             lineHeight: 1.2,
                             whiteSpace: 'nowrap',
                             background: active ? 'var(--brand)' : 'transparent',

@@ -48,7 +48,7 @@ export default function History() {
                                 fontWeight: active ? 700 : 500,
                                 color: active ? 'var(--text)' : 'var(--text-muted)',
                                 borderRadius: '6px 6px 0 0',
-                                fontSize: '0.95rem',
+                                fontSize: 'var(--fs-1)',
                                 transition: 'background 0.15s ease, color 0.15s ease',
                             }}
                         >
@@ -194,12 +194,12 @@ function ChangesTab() {
     );
 }
 
-const inputStyle = { width: '100%', padding: 'var(--filter-card-input-pad, 0.45rem)', fontSize: '0.85rem' };
+const inputStyle = { width: '100%', padding: 'var(--filter-card-input-pad, 0.45rem)', fontSize: 'var(--fs-md)' };
 
 function FilterField({ label, children }) {
     return (
         <div>
-            <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 700, marginBottom: '0.25rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+            <label style={{ display: 'block', fontSize: 'var(--fs-xs)', fontWeight: 700, marginBottom: '0.25rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                 {label}
             </label>
             {children}

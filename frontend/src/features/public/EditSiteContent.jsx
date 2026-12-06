@@ -59,7 +59,7 @@ export default function EditSiteContent() {
                             onChange={(e) => setContent(e.target.value)}
                             style={{
                                 width: '100%', padding: 'var(--form-box-pad, 1rem)', fontFamily: 'monospace',
-                                fontSize: '0.95rem', border: '1px solid var(--border)', borderRadius: '4px'
+                                fontSize: 'var(--fs-1)', border: '1px solid var(--border)', borderRadius: '4px'
                             }}
                         />
                     </div>

@@ -374,7 +374,7 @@ export default function ParameterGraph() {
 
             <div className="card" style={{ padding: '0.6rem 0.8rem' }}>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem', alignItems: 'center' }}>
-                    <label style={{ display: 'flex', flexDirection: 'column', fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                    <label style={{ display: 'flex', flexDirection: 'column', fontSize: 'var(--fs-xs)', color: 'var(--text-muted)' }}>
                         Language
                         <select value={selectedLang} onChange={e => setSelectedLang(e.target.value)} style={{ minWidth: 160 }}>
                             <option value="">— none —</option>
@@ -384,7 +384,7 @@ export default function ParameterGraph() {
                         </select>
                     </label>
 
-                    <label style={{ display: 'flex', flexDirection: 'column', fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                    <label style={{ display: 'flex', flexDirection: 'column', fontSize: 'var(--fs-xs)', color: 'var(--text-muted)' }}>
                         Schema
                         <select value={filters.schema} onChange={e => setFilters(prev => ({ ...prev, schema: e.target.value }))}>
                             <option value="">All</option>
@@ -392,7 +392,7 @@ export default function ParameterGraph() {
                         </select>
                     </label>
 
-                    <label style={{ display: 'flex', flexDirection: 'column', fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                    <label style={{ display: 'flex', flexDirection: 'column', fontSize: 'var(--fs-xs)', color: 'var(--text-muted)' }}>
                         Type
                         <select value={filters.param_type} onChange={e => setFilters(prev => ({ ...prev, param_type: e.target.value }))}>
                             <option value="">All</option>
@@ -400,7 +400,7 @@ export default function ParameterGraph() {
                         </select>
                     </label>
 
-                    <label style={{ display: 'flex', flexDirection: 'column', fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                    <label style={{ display: 'flex', flexDirection: 'column', fontSize: 'var(--fs-xs)', color: 'var(--text-muted)' }}>
                         Level
                         <select value={filters.level} onChange={e => setFilters(prev => ({ ...prev, level: e.target.value }))}>
                             <option value="">All</option>
@@ -408,7 +408,7 @@ export default function ParameterGraph() {
                         </select>
                     </label>
 
-                    <label style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.85rem' }}>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', fontSize: 'var(--fs-1)' }}>
                         <input type="checkbox" checked={includeInactive} onChange={e => setIncludeInactive(e.target.checked)} />
                         Show inactive
                     </label>
@@ -470,7 +470,7 @@ export default function ParameterGraph() {
 
 // fuori da Legend per non ricrearli a ogni render
 const Item = ({ swatch, label }) => (
-    <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.72rem' }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: 'var(--fs-sm)' }}>
         {swatch}
         <span>{label}</span>
     </div>
@@ -490,7 +490,7 @@ function Legend({ hasLang, ref }) {
         }}>
             {hasLang && (
                 <>
-                    <strong style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>VALUE</strong>
+                    <strong style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-muted)' }}>VALUE</strong>
                     <Item swatch={colorBox(VALUE_COLORS['+'].bg)} label="+" />
                     <Item swatch={colorBox(VALUE_COLORS['-'].bg)} label="−" />
                     <Item swatch={colorBox(VALUE_COLORS['0'].bg)} label="0" />
@@ -498,7 +498,7 @@ function Legend({ hasLang, ref }) {
                     <Item swatch={colorBox(VALUE_COLORS.unset.bg, VALUE_COLORS.unset.border)} label="unset" />
                 </>
             )}
-            <strong style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginLeft: hasLang ? '0.75rem' : 0 }}>CHAIN (on click)</strong>
+            <strong style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-muted)', marginLeft: hasLang ? '0.75rem' : 0 }}>CHAIN (on click)</strong>
             <Item swatch={colorBox('transparent', 'var(--text)')} label="selected" />
             <Item swatch={lineBox(CHAIN_COLOR)} label="linked" />
             {hasLang && <Item swatch={lineBox('var(--text-muted)', true)} label="dashed = not satisfied" />}
@@ -513,12 +513,12 @@ function SidePanel({ chain, finalValueOf, onJump, langValues, edgeSatisfiedById 
 
     return (
         <div className="card" style={{ padding: 'var(--form-box-pad, 0.7rem 0.9rem)', overflow: 'auto', minHeight: 0 }}>
-            <h4 style={{ margin: '0 0 0.4rem', fontSize: '0.85rem' }}>
+            <h4 style={{ margin: '0 0 0.4rem', fontSize: 'var(--fs-1)' }}>
                 {chain ? `Selected: ${chain.label}` : 'No node selected'}
             </h4>
             {!chain && <p className="muted" style={{ margin: 0 }}>Click a node in the graph to see its dependency chain.</p>}
             {chain && finalForSelected && (
-                <div style={{ marginBottom: '0.4rem', fontSize: '0.78rem' }}>
+                <div style={{ marginBottom: '0.4rem', fontSize: 'var(--fs-sm)' }}>
                     <span className="muted">Final value: </span>
                     <strong>{finalForSelected.final === 'unset' ? '—' : finalForSelected.final}</strong>
                     {finalForSelected.condition_satisfied != null && (
@@ -538,7 +538,7 @@ function SidePanel({ chain, finalValueOf, onJump, langValues, edgeSatisfiedById 
                 />
             )}
             {chain?.condition && (
-                <div style={{ marginTop: '0.6rem', fontSize: '0.75rem' }}>
+                <div style={{ marginTop: '0.6rem', fontSize: 'var(--fs-sm)' }}>
                     <span className="muted">Condition: </span>
                     <code>{chain.condition}</code>
                 </div>
@@ -568,7 +568,7 @@ function ChainDiagram({ chain, finalValueOf, hasLang, edgeSatisfiedById, onJump 
 
     return (
         <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.72rem', color: 'var(--text-muted)', marginBottom: '0.3rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--fs-sm)', color: 'var(--text-muted)', marginBottom: '0.3rem' }}>
                 <strong>Antecedents</strong>
                 <strong>Consequents</strong>
             </div>

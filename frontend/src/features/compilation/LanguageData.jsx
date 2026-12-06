@@ -247,10 +247,10 @@ export default function LanguageData() {
             }}>
                 <div style={{ flex: '1 1 300px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
-                        <span style={{ fontWeight: 'bold', fontSize: 'var(--ld-banner-title-fs, 1.05rem)' }}>{meta.label}</span>
+                        <span style={{ fontWeight: 'bold', fontSize: 'var(--ld-banner-title-fs, var(--fs-2))' }}>{meta.label}</span>
                         <span
                             className={`status ${completionMeta.cls}`}
-                            style={{ fontSize: '0.72rem', padding: '0.1rem 0.5rem' }}
+                            style={{ padding: '0.1rem 0.5rem' }}
                             title={hasOverride ? 'Completion forced by a super-admin' : 'Computed from the parameter squares'}
                         >
                             {completionMeta.label}{hasOverride ? ' (forced)' : ''}
@@ -452,14 +452,14 @@ function MetaRow({ label, value }) {
     return (
         <div style={{ display: 'grid', gridTemplateColumns: 'var(--ld-meta-label-w, 140px) 1fr', alignItems: 'baseline', gap: 'var(--ld-meta-gap, 1rem)' }}>
             <span style={{
-                fontSize: '0.75rem',
+                fontSize: 'var(--fs-xs)',
                 fontWeight: 800,
                 textTransform: 'uppercase',
                 letterSpacing: '0.05em',
                 color: 'var(--text-muted)',
                 textAlign: 'right',
             }}>{label}</span>
-            <span style={{ fontSize: 'var(--ld-meta-fs, 0.95rem)', fontWeight: 500, color: 'var(--text)', lineHeight: 1.4, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+            <span style={{ fontSize: 'var(--ld-meta-fs, var(--fs-1))', fontWeight: 500, color: 'var(--text)', lineHeight: 1.4, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
                 {display}
             </span>
         </div>
@@ -599,7 +599,7 @@ function DropdownItem({ onClick, children }) {
                 border: 'none',
                 color: 'var(--text)',
                 cursor: 'pointer',
-                fontSize: '0.85rem',
+                fontSize: 'var(--fs-md)',
             }}
             onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--surface-2)'; }}
             onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}

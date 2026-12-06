@@ -197,7 +197,7 @@ export default function QueriesDashboard() {
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 'var(--form-grid-gap, 1rem)', alignItems: 'end' }}>
                     {needsLang && (
                         <div>
-                            <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, marginBottom: '0.3rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>
+                            <label style={{ display: 'block', fontSize: 'var(--fs-xs)', fontWeight: 700, marginBottom: '0.3rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>
                                 {activeTab === 'q7' ? 'First Language' : 'Language'}
                             </label>
                             <select className="form-control" value={langId} onChange={e => setLangId(e.target.value)} required>
@@ -208,7 +208,7 @@ export default function QueriesDashboard() {
                     )}
                     {needsLangB && (
                         <div>
-                            <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, marginBottom: '0.3rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>
+                            <label style={{ display: 'block', fontSize: 'var(--fs-xs)', fontWeight: 700, marginBottom: '0.3rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>
                                 Second Language
                             </label>
                             <select className="form-control" value={langIdB} onChange={e => setLangIdB(e.target.value)} required>
@@ -219,7 +219,7 @@ export default function QueriesDashboard() {
                     )}
                     {needsParam && (
                         <div>
-                            <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, marginBottom: '0.3rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>
+                            <label style={{ display: 'block', fontSize: 'var(--fs-xs)', fontWeight: 700, marginBottom: '0.3rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>
                                 Parameter
                             </label>
                             <select className="form-control" value={paramId} onChange={e => setParamId(e.target.value)} required>
@@ -322,7 +322,7 @@ export default function QueriesDashboard() {
                                         fontWeight: active ? 'bold' : 'normal',
                                         color: active ? 'var(--brand)' : 'inherit',
                                         cursor: 'pointer', transition: 'background 0.2s',
-                                        fontSize: '0.9rem',
+                                        fontSize: 'var(--fs-1)',
                                     }}
                                     onClick={() => handleTabChange(tab.id)}
                                 >
@@ -333,7 +333,7 @@ export default function QueriesDashboard() {
                                         {Icon ? (
                                             <Icon size={18} />
                                         ) : (
-                                            <span style={{ fontSize: '1.05rem', fontWeight: 700, lineHeight: 1 }}>
+                                            <span style={{ fontSize: 'var(--fs-2)', fontWeight: 700, lineHeight: 1 }}>
                                                 {tab.symbol}
                                             </span>
                                         )}
@@ -380,7 +380,7 @@ export default function QueriesDashboard() {
 
                                     <div style={{ display: 'flex', alignItems: 'flex-start', gap: '1.5rem' }}>
                                         <div>
-                                            <h3 style={{ fontSize: '1rem', margin: '0 0 0.6rem' }}>Implicant</h3>
+                                            <h3 style={{ fontSize: 'var(--fs-2)', margin: '0 0 0.6rem' }}>Implicant</h3>
                                             {results.implicating.length > 0 ? (
                                                 <ul style={{ margin: 0, paddingLeft: '1.1rem' }}>
                                                     {results.implicating.map(param => (
@@ -395,7 +395,7 @@ export default function QueriesDashboard() {
                                         <div aria-hidden="true" style={{ display: 'flex', alignItems: 'center', height: '1.2rem', fontSize: '1.5rem', fontWeight: 700, lineHeight: 1 }}>→</div>
 
                                         <div>
-                                            <h3 style={{ fontSize: '1rem', margin: '0 0 0.6rem' }}>Implicated</h3>
+                                            <h3 style={{ fontSize: 'var(--fs-2)', margin: '0 0 0.6rem' }}>Implicated</h3>
                                             {results.implicated.length > 0 ? (
                                                 <ul style={{ margin: 0, paddingLeft: '1.1rem' }}>
                                                     {results.implicated.map(param => (
@@ -667,7 +667,7 @@ function ParamValueRowsTable({ params, language, activeTab, onJumpToQ3 }) {
                                             <button
                                                 type="button"
                                                 className="btn btn--primary q6-action-btn"
-                                                style={{ padding: '0.25rem 0.6rem', fontSize: '0.8rem' }}
+                                                style={{ padding: '0.25rem 0.6rem', fontSize: 'var(--fs-sm)' }}
                                                 onClick={() => onJumpToQ3(language.id, param.id)}
                                             >
                                                 Why is 0?
@@ -706,7 +706,7 @@ function Q10QuestionPicker({
     questionId, setQuestionId, langFilterReady,
 }) {
     const labelStyle = {
-        display: 'block', fontSize: '0.75rem', fontWeight: 700,
+        display: 'block', fontSize: 'var(--fs-xs)', fontWeight: 700,
         marginBottom: '0.3rem', color: 'var(--text-muted)',
         textTransform: 'uppercase',
     };

@@ -31,7 +31,7 @@ const clipboardFieldStyle = {
     background: 'var(--surface)',
     border: '1px solid var(--border)',
     borderRadius: '4px',
-    fontSize: '0.9rem',
+    fontSize: 'var(--fs-1)',
     whiteSpace: 'pre-wrap',
     wordBreak: 'break-word',
     color: 'var(--text)',
@@ -506,7 +506,7 @@ export default function QuestionRow({ question, value, onChange, currentLangId, 
                                     Clear
                                 </button>
                             </div>
-                            <h4 style={{ marginTop: 0, marginBottom: '0.85rem', fontSize: '0.9rem', color: 'var(--brand)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                            <h4 style={{ marginTop: 0, marginBottom: '0.85rem', fontSize: 'var(--fs-xs)', color: 'var(--brand)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                                 {copied.examples.length > 1
                                     ? `${copied.examples.length} examples in clipboard`
                                     : 'Example in clipboard'}

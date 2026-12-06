@@ -11,7 +11,7 @@ export default function ChangeNote({ enabled, noteLabel, notePlaceholder, value,
                     <label className="form-label" style={{ margin: 0 }}>{noteLabel}</label>
                     <label
                         style={{
-                            display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.82rem',
+                            display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: 'var(--fs-sm)',
                             opacity: enabled ? 1 : 0.5, cursor: enabled ? 'pointer' : 'not-allowed',
                         }}
                         title="If checked, this entry will be excluded from change history (dashboard and edit pages)"
@@ -48,7 +48,7 @@ function LatestChanges({ title, logs, historyLink }) {
         <div>
             <div style={headerStyle}>
                 <span className="form-label" style={{ margin: 0 }}>{title}</span>
-                {historyLink && <span style={{ marginLeft: 'auto', fontSize: '0.82rem' }}>{historyLink}</span>}
+                {historyLink && <span style={{ marginLeft: 'auto', fontSize: 'var(--fs-sm)' }}>{historyLink}</span>}
             </div>
             <div style={{
                 height: bodyHeight, overflowY: 'auto',
@@ -56,12 +56,12 @@ function LatestChanges({ title, logs, historyLink }) {
                 display: 'flex', flexDirection: 'column', gap: '0.4rem',
             }}>
                 {visibleLogs.map(log => (
-                    <div key={log.id} style={{ fontSize: '0.8rem', borderBottom: '1px solid var(--border)', paddingBottom: '0.25rem' }}>
+                    <div key={log.id} style={{ fontSize: 'var(--fs-sm)', borderBottom: '1px solid var(--border)', paddingBottom: '0.25rem' }}>
                         <strong style={{ color: 'var(--link)' }}>{new Date(log.created_at).toLocaleDateString()}</strong>: {log.change_note}
                     </div>
                 ))}
                 {visibleLogs.length === 0 && (
-                    <span className="muted" style={{ fontSize: '0.8rem' }}>No recent changes recorded.</span>
+                    <span className="muted" style={{ fontSize: 'var(--fs-sm)' }}>No recent changes recorded.</span>
                 )}
             </div>
         </div>
