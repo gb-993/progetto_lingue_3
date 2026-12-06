@@ -514,7 +514,7 @@ export default function ParameterForm() {
                             background: 'var(--surface)',
                         } : {}),
                     }}>
-                        <h2 style={{margin: 0}}>{isEditMode ? `Edit Parameter: ${id}` : 'Add New Parameter'}</h2>
+                        <h1 style={{margin: 0}}>{isEditMode ? `Edit Parameter: ${id}` : 'Add New Parameter'}</h1>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
                             <PresencePill people={presence.people} title="Also editing this parameter right now. The yellow dot shows which field. If you both change the same field, one of you will be asked which version to keep." />
                             {isEditMode && (

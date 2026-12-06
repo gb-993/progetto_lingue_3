@@ -25,7 +25,7 @@ export default function AccountCreate() {
     return (
         <div className="container page-form" style={{ marginTop: 'var(--form-page-top, 2rem)' }}>
             <div className="card">
-                <header style={{ marginBottom: 'var(--form-card-header-mb, 1.5rem)' }}><h2 style={{ margin: 0 }}>Create New Account</h2></header>
+                <header style={{ marginBottom: 'var(--form-card-header-mb, 1.5rem)' }}><h1 style={{ margin: 0 }}>Create New Account</h1></header>
                 {error && <div className="alert alert-error" style={{ marginBottom: 'var(--form-field-mb, 1rem)' }}>{error}</div>}
 
                 <form onSubmit={handleSubmit} className="form-stack">

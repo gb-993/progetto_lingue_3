@@ -56,7 +56,7 @@ export default function GlossaryForm() {
         <div className="container page-form" style={{marginTop: 'var(--form-page-top, 2rem)'}}>
             <div className="card">
                 <header style={{marginBottom: 'var(--form-card-header-mb, 1.5rem)'}}>
-                    <h2 style={{ margin: 0 }}>{isEditMode ? 'Edit Term' : 'Add Term to Glossary'}</h2>
+                    <h1 style={{ margin: 0 }}>{isEditMode ? 'Edit Term' : 'Add Term to Glossary'}</h1>
                 </header>
 
                 {error && <div className="alert alert-error" style={{marginBottom: 'var(--form-field-mb, 1rem)'}}>{error}</div>}

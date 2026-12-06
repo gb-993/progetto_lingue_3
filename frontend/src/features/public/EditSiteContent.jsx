@@ -39,7 +39,7 @@ export default function EditSiteContent() {
     return (
         <div className="container" style={{ marginTop: 'var(--form-page-top, 2rem)' }}>
             <header style={{ marginBottom: 'var(--form-card-header-mb, 1.5rem)' }}>
-                <h2>Edit visible text</h2>
+                <h1>Edit visible text</h1>
                 <p className="muted">You are editing: <strong>{key}</strong></p>
             </header>
 

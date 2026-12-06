@@ -93,20 +93,20 @@ export default function MyAccount() {
                 <h3 className="mb-2">Profile</h3>
                 <form onSubmit={handleProfileSubmit} className="grid grid-2">
                     <div className="form-group">
-                        <label>Name</label>
+                        <label className="form-label">Name</label>
                         <input type="text" name="name" value={profile.name} onChange={handleProfileChange} required />
                     </div>
                     <div className="form-group">
-                        <label>Surname</label>
+                        <label className="form-label">Surname</label>
                         <input type="text" name="surname" value={profile.surname} onChange={handleProfileChange} required />
                     </div>
                     <div className="form-group">
-                        <label>Email</label>
+                        <label className="form-label">Email</label>
                         <input type="email" name="email" value={profile.email} onChange={handleProfileChange} required />
                     </div>
                     {emailChanged && (
                         <div className="form-group">
-                            <label>Current password (required to change the email)</label>
+                            <label className="form-label">Current password (required to change the email)</label>
                             <input type="password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} required autoComplete="current-password" />
                         </div>
                     )}
@@ -133,15 +133,15 @@ export default function MyAccount() {
                 <h3 className="mb-2">Change Password</h3>
                 <form onSubmit={handlePasswordSubmit} className="grid grid-2">
                     <div className="form-group">
-                        <label>Current Password</label>
+                        <label className="form-label">Current Password</label>
                         <input type="password" name="old_password" value={passwords.old_password} onChange={handlePasswordChange} required />
                     </div>
                     <div className="form-group">
-                        <label>New Password (min 8 characters)</label>
+                        <label className="form-label">New Password (min 8 characters)</label>
                         <input type="password" name="new_password1" value={passwords.new_password1} onChange={handlePasswordChange} required minLength={8} />
                     </div>
                     <div className="form-group">
-                        <label>Confirm New Password</label>
+                        <label className="form-label">Confirm New Password</label>
                         <input type="password" name="new_password2" value={passwords.new_password2} onChange={handlePasswordChange} required minLength={8} />
                     </div>
                     <div className="toolbar" style={{gridColumn: '1 / -1', justifyContent: 'flex-end', marginTop: 'var(--acc-action-top, 1rem)'}}>

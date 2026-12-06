@@ -640,7 +640,7 @@ export default function QuestionForm({ mode = 'page' }) {
                         background: 'var(--surface)',
                     } : {}),
                 }}>
-                    <h2 style={{ margin: 0 }}>{isEditMode ? `Edit Question: ${id}` : 'Add New Question'}</h2>
+                    <h1 style={{ margin: 0 }}>{isEditMode ? `Edit Question: ${id}` : 'Add New Question'}</h1>
                     <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
                         <PresencePill people={presence.people} title="Also editing this question right now. The yellow dot shows which field. If you both change the same field, one of you will be asked which version to keep." />
                     </div>

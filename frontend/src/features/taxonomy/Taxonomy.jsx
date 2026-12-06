@@ -392,7 +392,7 @@ function Column({ title, onAdd, items, renderItem, footer, emptyText }) {
         <div className="card" style={{ padding: '0.75rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
                 <div>
-                    <h3 style={{ margin: 0, fontSize: 'var(--fs-1)' }}>{title}</h3>
+                    <h3 style={{ margin: 0 }}>{title}</h3>
                 </div>
                 <button className="btn btn--primary" onClick={onAdd} title="Add">+ New</button>
             </div>
@@ -523,14 +523,14 @@ function Row({
                 >
                     {note && <span className="muted" style={{ fontSize: 'var(--fs-sm)', marginRight: 'auto' }}>{note}</span>}
                     {actions}
-                    {onEdit && <button className="btn" onClick={onEdit} style={{ fontSize: 'var(--fs-sm)' }}>Edit</button>}
+                    {onEdit && <button className="btn" onClick={onEdit}>Edit</button>}
                     {onDelete && (
                         <span title={deleteBlockedReason || undefined}>
                             <button
                                 className="btn btn--danger"
                                 onClick={onDelete}
                                 disabled={!!deleteBlockedReason}
-                                style={{ fontSize: 'var(--fs-sm)', color: 'var(--brand)' }}
+                                style={{ color: 'var(--brand)' }}
                             >
                                 Delete
                             </button>
@@ -578,7 +578,7 @@ function UnnormalizedSection({ data, openKey, onToggleLanguages, onCreate, onLin
 
     return (
         <div className="card" style={{ padding: '0.75rem 1rem' }}>
-            <h3 style={{ margin: '0 0 0.4rem 0', fontSize: 'var(--fs-1)' }}>To assign ({totalUnnorm})</h3>
+            <h3 style={{ margin: '0 0 0.4rem 0' }}>To assign ({totalUnnorm})</h3>
             <p className="muted" style={{ marginTop: 0 }}>
                 Languages with these names appear in no box above.
             </p>

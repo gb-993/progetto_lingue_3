@@ -1,6 +1,7 @@
 // colori di react-select presi dal tema (per il dark mode)
 
 const reactSelectStyles = {
+    container: (base) => ({ ...base, fontSize: 'var(--fs-md)' }),
     control: (base, state) => ({
         ...base,
         background: 'var(--surface)',
@@ -41,7 +42,6 @@ export const compactSelectStyles = {
     control: (base, state) => ({
         ...reactSelectStyles.control(base, state),
         minHeight: 'calc(1.2em + 0.8rem + 2px)',
-        fontSize: 'var(--fs-md)',
         borderRadius: '10px',
     }),
     valueContainer: (base) => ({ ...base, padding: '0 0.4rem' }),
@@ -51,7 +51,6 @@ export const compactSelectStyles = {
     clearIndicator: (base) => ({ ...reactSelectStyles.clearIndicator(base), padding: '0 0.3rem' }),
     multiValue: (base) => ({ ...reactSelectStyles.multiValue(base), margin: '1px 2px' }),
     multiValueLabel: (base) => ({ ...reactSelectStyles.multiValueLabel(base), padding: '0 4px' }),
-    menu: (base) => ({ ...reactSelectStyles.menu(base), fontSize: 'var(--fs-md)' }),
 };
 
 export default reactSelectStyles;

@@ -510,7 +510,7 @@ export default function TableA() {
                                 ) : visibleCandidateLangs.map(lang => {
                                     const included = !excludedSet.has(lang.id);
                                     return (
-                                        <label key={lang.id} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.15rem 0', cursor: 'pointer', fontSize: 'var(--fs-md)', opacity: included ? 1 : 0.5 }}>
+                                        <label key={lang.id} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.15rem 0', cursor: 'pointer', fontSize: 'var(--fs-md)', fontWeight: 'var(--fw-regular)', opacity: included ? 1 : 0.5 }}>
                                             <input type="checkbox" checked={included} onChange={() => toggleLangIncluded(lang.id)} />
                                             <span style={{ fontWeight: 'var(--fw-bold)', minWidth: '3rem' }}>{lang.id}</span>
                                             <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{lang.name}</span>
@@ -641,7 +641,7 @@ export default function TableA() {
                         title={ID_LIST_SEARCH_TITLE}
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
-                        style={{ flex: '0 1 300px', minWidth: '160px', padding: '0.4rem 0.6rem', fontSize: 'var(--fs-sm)', border: '1px solid var(--border)', borderRadius: '4px', background: 'var(--surface)', color: 'var(--text)' }}
+                        style={{ flex: '0 1 300px', minWidth: '160px', padding: '0.4rem 0.6rem', border: '1px solid var(--border)', borderRadius: '4px', background: 'var(--surface)', color: 'var(--text)' }}
                     />
                     <span className="muted" style={{ marginLeft: 'auto' }}>
                         {search

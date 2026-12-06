@@ -227,9 +227,9 @@ export default function LanguageData() {
 
             <div className="card lang-header-card" style={{ marginBottom: '1rem', padding: 'var(--ld-header-pad, 1.5rem 2rem)' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: 'var(--form-col-gap, 1.5rem)' }}>
-                    <h2 style={{ margin: 0 }}>
+                    <h1 style={{ margin: 0 }}>
                         {language.name_full} <span className="muted" style={{ fontWeight: 'var(--fw-regular)', fontSize: '0.7em' }}>({language.id})</span>
-                    </h2>
+                    </h1>
                     <ExportParametricButton languageId={language.id} isAdmin={isAdmin} />
                 </div>
 
