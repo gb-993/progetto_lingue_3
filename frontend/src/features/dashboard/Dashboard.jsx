@@ -523,10 +523,10 @@ function LanguagesByStatusCard({ byStatus, byStatusList }) {
                                 {expandedList.map(l => (
                                     <Link key={l.id} to={`/languages/${l.id}/data`} title={l.name_full} className="hover-row" style={{
                                         display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                                        fontSize: 'var(--fs-sm)', paddingBlock: '0.15rem',
+                                        fontSize: 'var(--fs-md)', paddingBlock: '0.15rem',
                                     }}>
                                         <span className="row-main">{l.name_full}</span>
-                                        <span className="muted" style={{ fontSize: 'var(--fs-sm)' }}>{l.id}</span>
+                                        <span className="muted">{l.id}</span>
                                     </Link>
                                 ))}
                             </div>

@@ -747,7 +747,7 @@ a:hover{text-decoration:underline}
   align-items: center;
   gap: var(--sp-3);
   padding: 0.2rem 0;
-  font-size: var(--fs-sm);
+  font-size: var(--fs-md);
   color: var(--text);
 }
 .team-row{
@@ -755,7 +755,7 @@ a:hover{text-decoration:underline}
   grid-template-columns: 9rem minmax(0, 1fr) auto;
   gap: var(--sp-3);
   padding: 0.15rem 0;
-  font-size: var(--fs-sm);
+  font-size: var(--fs-md);
 }
 .team-row strong{ overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .worked-row{
@@ -763,7 +763,7 @@ a:hover{text-decoration:underline}
   justify-content: space-between;
   gap: var(--sp-3);
   padding: 0.1rem 0;
-  font-size: var(--fs-sm);
+  font-size: var(--fs-md);
   font-variant-numeric: tabular-nums;
 }
 .progress-row__name,
@@ -1951,9 +1951,9 @@ details.help-info > div { padding: .35rem .5rem; border-left: 3px solid var(--bo
 
 .to-fix-row {
   display: flex; align-items: flex-start; gap: 0.5rem;
-  font-size: var(--fs-sm); line-height: 1.4; padding: 0.35rem 0;
+  font-size: var(--fs-md); line-height: 1.4; padding: 0.35rem 0;
 }
-.to-fix-row .notice-icon { margin-top: calc((var(--fs-sm) * 1.4 - var(--notice-size)) / 2); }
+.to-fix-row .notice-icon { margin-top: calc((var(--fs-md) * 1.4 - var(--notice-size)) / 2); }
 .to-fix-title { flex: 0 0 11rem; font-weight: var(--fw-bold); white-space: nowrap; }
 .to-fix-links { display: flex; flex-wrap: wrap; gap: 0.15rem 0.75rem; }
 .to-fix-more {
@@ -2018,7 +2018,7 @@ details.help-info > div { padding: .35rem .5rem; border-left: 3px solid var(--bo
   gap: var(--sp-3);
   align-items: baseline;
   padding: 0.2rem 0;
-  font-size: var(--fs-sm);
+  font-size: var(--fs-md);
   cursor: pointer;
 }
 .change-row__param { font-weight: var(--fw-semibold); }
