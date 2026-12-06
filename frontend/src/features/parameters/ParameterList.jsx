@@ -288,7 +288,7 @@ export default function ParameterList() {
     return (
         <div className="container">
             <header className="dashboard-hero">
-                <h1>Parameter Management</h1>
+                <h1>Parameters</h1>
             </header>
 
             <div className={`card filter-card${filtersOpen ? '' : ' is-collapsed'}`} style={{

@@ -486,7 +486,7 @@ Pagina: **Sidebar > Parameters** (`/admin/parameters`).
 
 ### Lista parametri
 
-![Pagina Parameter Management: filtri (Search, Schema, Type, Level, Active), pulsanti Reset filters/Download parameters info (.pdf)/+ Full Parameters Backup/Add Parameter, e tabella con i pulsanti PDF/Backup/Edit per riga](img/manuale/parameters-list.png)
+![Pagina Parameters: filtri (Search, Schema, Type, Level, Active), pulsanti Reset filters/Download parameters info (.pdf)/+ Full Parameters Backup/Add Parameter, e tabella con i pulsanti PDF/Backup/Edit per riga](img/manuale/parameters-list.png)
 
 Tabella con: ID, nome, position, schema, type, level of comparison, contatori `questions_count` (domande normali) e `stop_count` (domande di chiusura), stato attivo/disattivo.
 
