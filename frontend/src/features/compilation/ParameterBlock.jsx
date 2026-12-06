@@ -231,7 +231,7 @@ export default function ParameterBlock({
             <div style={{
                 display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                 gap: '1rem', flexWrap: 'wrap',
-                borderBottom: '1px solid var(--border)', paddingBottom: '0.5rem',
+                paddingBottom: '0.5rem',
                 ...(presence.others > 0 ? {
                     position: 'sticky',
                     top: 'var(--topbar-height)',

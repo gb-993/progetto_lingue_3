@@ -2278,17 +2278,20 @@ label.notice-toggle { cursor: pointer; }
   display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .9rem;
   min-height: 1.9rem; margin-bottom: .1rem;
 }
-.example-card__actions { display: flex; margin-left: auto; }
-.example-card__actions .btn { font-size: var(--fs-1); }
-.example-card .example-card__actions .btn { padding: .2rem .15rem; border-color: transparent; color: var(--text); font-weight: 400; }
+.example-card__actions, .clipboard-box__actions { display: flex; gap: .25rem; margin-left: auto; }
+.example-card .example-card__actions .btn, .clipboard-box__actions .btn {
+  height: 1.3rem; padding: 0 .5rem; border-radius: 5px;
+  border-color: var(--border); background: var(--surface); color: var(--text); font-weight: 400;
+}
 .example-card .example-card__actions .example-card__remove:hover:not(:disabled) { color: var(--brand); }
+.example-card .example-card__actions .example-card__move { width: 1.3rem; padding: 0; font-size: .55rem; }
 .example-card__head .notice-toggle .muted { color: var(--text); }
-.example-card__head .notice-toggle, .example-card__actions .example-card__copy, .example-card__actions .example-card__remove { font-size: var(--fs-sm); }
+.example-card__head .notice-toggle, .example-card__actions .example-card__copy, .example-card__actions .example-card__remove, .clipboard-box__actions .btn { font-size: var(--fs-sm); }
 .example-card__fields {
   display: grid; grid-template-columns: max-content minmax(0, 1fr);
   align-items: center; gap: .35rem .7rem;
 }
-.example-card .example-card__fields > label { font-size: var(--fs-sm); font-weight: 400; color: var(--text); white-space: nowrap; }
+.example-card .example-card__fields > label, .clipboard-box label { font-size: var(--fs-sm); font-weight: 400; color: var(--text); white-space: nowrap; }
 .example-card textarea, .example-card input[type="text"] { padding: .3rem .45rem !important; }
 .qsec-title__count {
   margin-left: 1rem; font-size: var(--fs-sm); font-weight: 400; letter-spacing: 0; text-transform: none;
@@ -2317,6 +2320,7 @@ label.notice-toggle { cursor: pointer; }
 .answer-choice__btn.is-selected:disabled { opacity: .8; }
 
 .motivations { margin-top: 1rem; }
+.motivations label { font-weight: 400; }
 
 
 .ex-toolbar {

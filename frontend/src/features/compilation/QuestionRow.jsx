@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { Fragment, useState, useEffect, useRef, useCallback } from 'react';
 import AsyncSelect from 'react-select/async';
 import api from '../../api';
 import reactSelectStyles from '../../utils/reactSelectStyles';
@@ -24,13 +24,22 @@ const exampleSelectStyles = {
     clearIndicator: (base) => ({ ...base, padding: '0 6px', color: 'var(--text-muted)' }),
 };
 
+const EXAMPLE_FIELDS = [
+    ['textarea', 'Example text'],
+    ['transliteration', 'Transliteration'],
+    ['gloss', 'Gloss'],
+    ['translation', 'English Translation'],
+    ['reference', 'Reference'],
+];
+
+const exampleFieldStyle = { width: '100%', resize: 'vertical', minHeight: 'unset' };
+
 const clipboardFieldStyle = {
     width: '100%',
-    minHeight: '3.4rem',
-    padding: '0.4rem 0.5rem',
+    padding: '.3rem .45rem',
     background: 'var(--surface)',
     border: '1px solid var(--border)',
-    borderRadius: '4px',
+    borderRadius: '5px',
     fontSize: 'var(--fs-1)',
     whiteSpace: 'pre-wrap',
     wordBreak: 'break-word',
@@ -339,7 +348,7 @@ export default function QuestionRow({ question, value, onChange, currentLangId, 
 
                 {value.response_text === 'no' && (
                     <div className="motivations">
-                        <div className="qguide__label">Motivations</div>
+                        <SectionTitle>Motivations</SectionTitle>
                         {question.allowed_motivations.length > 0 ? (
                             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', background: 'var(--surface-2)', padding: 'var(--form-box-pad, 1rem)', borderRadius: '6px' }}>
                                 {question.allowed_motivations.map(motivation => (
@@ -350,7 +359,7 @@ export default function QuestionRow({ question, value, onChange, currentLangId, 
                                             onChange={() => handleMotivationToggle(motivation.id)}
                                            
                                         />
-                                        <strong>{motivation.label}</strong>
+                                        {motivation.label}
                                     </label>
                                 ))}
                             </div>
@@ -398,7 +407,7 @@ export default function QuestionRow({ question, value, onChange, currentLangId, 
                                                 type="button"
                                                 onClick={() => handleMoveExample(example.tempId, -1)}
                                                 disabled={index === 0}
-                                                className="btn"
+                                                className="btn example-card__move"
                                                 title="Move this example up"
                                                 aria-label="Move example up"
                                             >
@@ -408,7 +417,7 @@ export default function QuestionRow({ question, value, onChange, currentLangId, 
                                                 type="button"
                                                 onClick={() => handleMoveExample(example.tempId, 1)}
                                                 disabled={index === value.examples.length - 1}
-                                                className="btn"
+                                                className="btn example-card__move"
                                                 title="Move this example down"
                                                 aria-label="Move example down"
                                             >
@@ -426,16 +435,12 @@ export default function QuestionRow({ question, value, onChange, currentLangId, 
                                             <button type="button" onClick={() => handleRemoveExample(example.tempId)} className="btn example-card__remove">Remove</button>
                                         </div>
                                     </div>
-                                    <label htmlFor={`ex-${example.tempId}-textarea`}>Example text</label>
-                                    <textarea id={`ex-${example.tempId}-textarea`} rows="1" value={example.textarea || ''} onChange={e => handleExampleChange(example.tempId, 'textarea', e.target.value)} style={{ width: '100%', resize: 'vertical', minHeight: 'unset' }} />
-                                    <label htmlFor={`ex-${example.tempId}-transliteration`}>Transliteration</label>
-                                    <textarea id={`ex-${example.tempId}-transliteration`} rows="1" value={example.transliteration || ''} onChange={e => handleExampleChange(example.tempId, 'transliteration', e.target.value)} style={{ width: '100%', resize: 'vertical', minHeight: 'unset' }} />
-                                    <label htmlFor={`ex-${example.tempId}-gloss`}>Gloss</label>
-                                    <textarea id={`ex-${example.tempId}-gloss`} rows="1" value={example.gloss || ''} onChange={e => handleExampleChange(example.tempId, 'gloss', e.target.value)} style={{ width: '100%', resize: 'vertical', minHeight: 'unset' }} />
-                                    <label htmlFor={`ex-${example.tempId}-translation`}>English Translation</label>
-                                    <textarea id={`ex-${example.tempId}-translation`} rows="1" value={example.translation || ''} onChange={e => handleExampleChange(example.tempId, 'translation', e.target.value)} style={{ width: '100%', resize: 'vertical', minHeight: 'unset' }} />
-                                    <label htmlFor={`ex-${example.tempId}-reference`}>Reference</label>
-                                    <input id={`ex-${example.tempId}-reference`} type="text" value={example.reference || ''} onChange={e => handleExampleChange(example.tempId, 'reference', e.target.value)} style={{ width: '100%' }} />
+                                    {EXAMPLE_FIELDS.map(([field, label]) => (
+                                        <Fragment key={field}>
+                                            <label htmlFor={`ex-${example.tempId}-${field}`}>{label}</label>
+                                            <textarea id={`ex-${example.tempId}-${field}`} rows="1" value={example[field] || ''} onChange={e => handleExampleChange(example.tempId, field, e.target.value)} style={exampleFieldStyle} />
+                                        </Fragment>
+                                    ))}
                                 </div>
                             </div>
                         ))}
@@ -444,21 +449,24 @@ export default function QuestionRow({ question, value, onChange, currentLangId, 
 
                     {copied && copied.langId === currentLangId && (
                         <div
+                            className="clipboard-box"
                             style={{
                                 marginBottom: 'var(--form-field-mb, 1rem)',
-                                padding: 'var(--form-box-pad, 1rem)',
-                                background: 'var(--surface-2)',
+                                padding: '0.65rem 0.8rem',
+                                background: 'color-mix(in oklab, var(--brand) 7%, var(--surface-2))',
+                                border: '1px dashed var(--brand)',
+                                boxShadow: '0 0 0 3px color-mix(in oklab, var(--brand) 10%, transparent)',
                                 borderRadius: 'var(--radius-sm)',
                                 position: 'relative',
                             }}
                         >
-                            <div style={{ position: 'absolute', top: '0.5rem', right: '0.5rem', display: 'flex', gap: '0.25rem' }}>
+                            <div className="clipboard-box__actions" style={{ position: 'absolute', top: '0.5rem', right: '0.5rem' }}>
                                 <button
                                     type="button"
                                     onClick={handlePasteFromClipboard}
-                                   
+
                                     className="btn"
-                                    style={{ borderColor: 'transparent', color: 'var(--ok)', fontWeight: 600 }}
+                                    style={{ color: 'var(--ok)' }}
                                     title="Paste the copied example(s) as new examples here (clipboard remains, you can paste into more questions)"
                                 >
                                     {copied.examples.length > 1 ? 'Paste all here' : 'Paste here'}
@@ -467,7 +475,7 @@ export default function QuestionRow({ question, value, onChange, currentLangId, 
                                     type="button"
                                     onClick={clearClipboard}
                                     className="btn"
-                                    style={{ color: 'var(--brand)', borderColor: 'transparent' }}
+                                    style={{ color: 'var(--brand)' }}
                                     title="Clear the clipboard"
                                 >
                                     Clear
@@ -481,32 +489,18 @@ export default function QuestionRow({ question, value, onChange, currentLangId, 
                             </h4>
 
                             {copied.examples.length === 1 ? (
-                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 'var(--form-grid-gap, 1rem)' }}>
-                                    <div>
-                                        <label>Example text</label>
-                                        <div style={clipboardFieldStyle}>{copied.examples[0].textarea || <span className="muted" style={{ fontStyle: 'italic' }}>—</span>}</div>
-                                    </div>
-                                    <div>
-                                        <label>Transliteration</label>
-                                        <div style={clipboardFieldStyle}>{copied.examples[0].transliteration || <span className="muted" style={{ fontStyle: 'italic' }}>—</span>}</div>
-                                    </div>
-                                    <div>
-                                        <label>Gloss</label>
-                                        <div style={clipboardFieldStyle}>{copied.examples[0].gloss || <span className="muted" style={{ fontStyle: 'italic' }}>—</span>}</div>
-                                    </div>
-                                    <div>
-                                        <label>English Translation</label>
-                                        <div style={clipboardFieldStyle}>{copied.examples[0].translation || <span className="muted" style={{ fontStyle: 'italic' }}>—</span>}</div>
-                                    </div>
-                                    <div style={{ gridColumn: '1 / -1' }}>
-                                        <label>Reference</label>
-                                        <div style={{ ...clipboardFieldStyle, minHeight: 'auto' }}>{copied.examples[0].reference || <span className="muted" style={{ fontStyle: 'italic' }}>—</span>}</div>
-                                    </div>
+                                <div className="example-card__fields">
+                                    {EXAMPLE_FIELDS.map(([field, label]) => (
+                                        <Fragment key={field}>
+                                            <label htmlFor={`clip-${question.id}-${field}`}>{label}</label>
+                                            <textarea id={`clip-${question.id}-${field}`} rows="1" readOnly value={copied.examples[0][field] || ''} style={exampleFieldStyle} />
+                                        </Fragment>
+                                    ))}
                                 </div>
                             ) : (
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
                                     {copied.examples.map((example, index) => (
-                                        <div key={index} style={{ ...clipboardFieldStyle, minHeight: 'auto', display: 'flex', gap: '0.6rem', alignItems: 'baseline' }}>
+                                        <div key={index} style={{ ...clipboardFieldStyle, display: 'flex', gap: '0.6rem', alignItems: 'baseline' }}>
                                             <span style={{ fontWeight: 700, color: 'var(--brand)', flex: '0 0 auto' }}>#{index + 1}</span>
                                             <span style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
                                                 {example.textarea || <span className="muted" style={{ fontStyle: 'italic' }}>(empty)</span>}
@@ -571,13 +565,13 @@ export default function QuestionRow({ question, value, onChange, currentLangId, 
                     Comments
                 </SectionTitle>
                 <textarea
-                    rows="3"
+                    rows="2"
                     aria-labelledby={`comments-label-${question.id}`}
                     value={value.comments || ''}
                     onChange={(e) => onChange({ comments: e.target.value })}
                    
                     placeholder={value.internal_variation ? 'Describe the internal variation (speakers, contexts...)' : undefined}
-                    style={{ width: '100%', padding: 'var(--form-input-pad, 0.5rem)', resize: 'vertical' }}
+                    style={{ width: '100%', minHeight: 'auto', padding: 'var(--form-input-pad, 0.5rem)', resize: 'vertical' }}
                 />
             </section>
         </div>
