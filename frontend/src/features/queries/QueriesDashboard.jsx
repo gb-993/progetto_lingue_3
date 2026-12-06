@@ -322,7 +322,7 @@ export default function QueriesDashboard() {
                                         fontWeight: active ? 'bold' : 'normal',
                                         color: active ? 'var(--brand)' : 'inherit',
                                         cursor: 'pointer', transition: 'background 0.2s',
-                                        fontSize: 'var(--fs-1)',
+                                        fontSize: 'var(--fs-md)',
                                     }}
                                     onClick={() => handleTabChange(tab.id)}
                                 >
