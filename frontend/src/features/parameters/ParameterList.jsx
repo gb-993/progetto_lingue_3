@@ -471,7 +471,7 @@ export default function ParameterList() {
                                                 to={`/admin/parameters/${param.id}/edit?focus=${firstNeedsWorkSection(param.needs_work)}`}
                                                 title={`Needs work: ${needsWorkLabels(param.needs_work).join(', ')}`}
                                                 className="btn"
-                                                style={{ padding: '0.25rem 0.6rem', fontSize: 'var(--fs-sm)', gap: '0.35rem', whiteSpace: 'nowrap' }}
+                                                style={{ gap: '0.35rem', whiteSpace: 'nowrap' }}
                                             >
                                                 <NoticeIcon kind="needs-work" />
                                                 Check

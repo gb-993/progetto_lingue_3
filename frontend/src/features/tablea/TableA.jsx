@@ -633,8 +633,8 @@ export default function TableA() {
                     gap: '0.75rem',
                     flexWrap: 'wrap',
                 }}>
-                    <button className="btn" style={{ padding: '0.4rem 0.8rem', fontSize: 'var(--fs-sm)' }} onClick={() => setSelectedRows(filteredRows.map(row => row.item.id))}>Select All</button>
-                    <button className="btn" style={{ padding: '0.4rem 0.8rem', fontSize: 'var(--fs-sm)' }} onClick={() => setSelectedRows([])}>Deselect All</button>
+                    <button className="btn" onClick={() => setSelectedRows(filteredRows.map(row => row.item.id))}>Select All</button>
+                    <button className="btn" onClick={() => setSelectedRows([])}>Deselect All</button>
                     <input
                         type="search"
                         placeholder={view === 'params' ? 'Search ID, name, conditions...' : 'Search Q.ID, text, parameter...'}

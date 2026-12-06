@@ -1046,7 +1046,7 @@ aside.card.sidebar a:hover{ text-decoration:underline }
 .btn{
   --btn-bg:var(--surface-2); --btn-fg:var(--text); --btn-bd:var(--border);
   appearance:none; display:inline-flex; align-items:center; justify-content:center; gap:.5rem;
-  padding:.28rem .55rem; border-radius:5px; border:1px solid var(--btn-bd);
+  padding:.2rem .45rem; border-radius:5px; border:1px solid var(--btn-bd);
   background:var(--btn-bg); color:var(--btn-fg); cursor:pointer; font-weight:var(--fw-semibold);
   transition:transform .04s ease, background .15s ease, border-color .15s ease;
   line-height:1.1; text-decoration:none;
@@ -1056,7 +1056,7 @@ button.btn {
   font-family: inherit;
   font-size: inherit;
   line-height: 1.1;
-  padding: .28rem .55rem;
+  padding: .2rem .45rem;
   border: 1px solid var(--btn-bd);
   border-radius: 5px;
   background: var(--btn-bg);
@@ -1289,7 +1289,6 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{ outline:2px sol
   align-items:center;
   justify-content:flex-end;
 }
-.row-actions .btn{ padding: .2rem .45rem}
 .card > .toolbar{ margin-top:.35rem }
 .card .toolbar + .muted{ margin-top:.25rem }
 .grid .form-row textarea{ min-height:4.25rem }
