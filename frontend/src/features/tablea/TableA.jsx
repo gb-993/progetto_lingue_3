@@ -221,17 +221,16 @@ export default function TableA() {
         fetchOptions();
     }, []);
 
-    const fetchMatrix = async () => {
+    const fetchMatrix = async (query = { view, filters, langIds: langPayloadIds, langEmpty: langSelectionEmpty }) => {
         setLoading(true);
         setError('');
-        const query = { view, filters, langIds: langPayloadIds, langEmpty: langSelectionEmpty };
         setAppliedQuery(query);
         try {
             if (query.langEmpty) {
                 setMatrixData({ languages: [], rows: [] });
                 return;
             }
-            const res = await api.post('/api/tablea/matrix', { view, ...filters, f_lang_specific: langPayloadIds });
+            const res = await api.post('/api/tablea/matrix', { view: query.view, ...query.filters, f_lang_specific: query.langIds });
             setMatrixData(res.data);
         } catch (err) {
             console.error("Errore caricamento matrice", err);
@@ -337,6 +336,7 @@ export default function TableA() {
         setLangPickFilter('');
         setSelectedRows([]);
         setSearch('');
+        fetchMatrix({ view, filters: EMPTY_ITEM_FILTERS, langIds: [], langEmpty: false });
     };
 
     const handleDownload = async (endpoint, filename, mimeType) => {
@@ -554,7 +554,7 @@ export default function TableA() {
 
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <div style={{ display: 'flex', gap: '1rem' }}>
-                        <button onClick={fetchMatrix} className="btn btn--primary">Apply Filters</button>
+                        <button onClick={() => fetchMatrix()} className="btn btn--primary">Apply Filters</button>
                         <button onClick={resetFilters} className="btn">Reset filters</button>
                     </div>
 
@@ -795,10 +795,14 @@ export default function TableA() {
     );
 }
 
+const fixedWidth = (width) => ({ width, minWidth: width, maxWidth: width, whiteSpace: 'normal', overflowWrap: 'anywhere' });
+
 const MatrixTable = memo(function MatrixTable({ view, languages, rows, selectedRows, onToggleRow, onToggleAll }) {
     const selectedSet = useMemo(() => new Set(selectedRows), [selectedRows]);
+    const nameWidth = fixedWidth(view === 'params' ? '200px' : '400px');
+    const conditionWidth = fixedWidth('250px');
     return (
-        <table className="table table--freeze" style={{ margin: 0, whiteSpace: 'nowrap' }}>
+        <table className="table table--freeze" style={{ margin: 0, whiteSpace: 'nowrap', width: 'auto' }}>
             <thead className="table-light" style={{ position: 'sticky', top: 0, zIndex: 10, background: 'var(--surface-2)' }}>
             <tr>
                 <th style={{ width: '45px', textAlign: 'center', position: 'sticky', left: 0, background: 'var(--surface-2)', zIndex: 11, borderRight: '1px solid var(--border)' }}>
@@ -807,11 +811,11 @@ const MatrixTable = memo(function MatrixTable({ view, languages, rows, selectedR
                 <th style={{ position: 'sticky', left: '45px', background: 'var(--surface-2)', zIndex: 11, minWidth: '80px', borderRight: '1px solid var(--border)' }}>
                     {view === 'params' ? 'ID' : 'Q.ID'}
                 </th>
-                <th style={{ minWidth: view === 'params' ? '200px' : '400px', whiteSpace: 'normal', borderRight: '1px solid var(--border)' }}>
+                <th style={{ ...nameWidth, borderRight: '1px solid var(--border)' }}>
                     {view === 'params' ? 'Parameter Name' : 'Question Text'}
                 </th>
                 {view === 'params' && (
-                    <th style={{ minWidth: '250px' }}>Implicational conditions</th>
+                    <th style={conditionWidth}>Implicational conditions</th>
                 )}
                 {languages.map(lang => (
                     <th key={lang.id} style={{ textAlign: 'center', padding: '0.5rem' }}>{lang.id}</th>
@@ -831,11 +835,11 @@ const MatrixTable = memo(function MatrixTable({ view, languages, rows, selectedR
                     <td style={{ position: 'sticky', left: '45px', background: 'var(--surface)', zIndex: 5, fontWeight: 'var(--fw-bold)', borderRight: '1px solid var(--border)' }}>
                         {row.item.id}
                     </td>
-                    <td style={{ whiteSpace: 'normal', borderRight: '1px solid var(--border)' }}>
+                    <td style={{ ...nameWidth, borderRight: '1px solid var(--border)' }}>
                         {row.item.name}
                     </td>
                     {view === 'params' && (
-                        <td style={{ color: 'var(--text-muted)', whiteSpace: 'normal', fontSize: '0.85em' }}>
+                        <td style={{ ...conditionWidth, color: 'var(--text-muted)', fontSize: '0.85em' }}>
                             {row.item.extra}
                         </td>
                     )}

@@ -1553,26 +1553,6 @@ details.help-info > div { padding: .35rem .5rem; border-left: 3px solid var(--bo
 }
 
 /* Table A: larghezza colonne */
-.table.table--freeze.tableA .col-sticky-left {
-  width: 5rem;
-  min-width: 5rem;
-}
-.table.table--freeze.tableA col.w-name {
-  width: 22rem;
-}
-.table.table--freeze.tableA col.w-implication {
-  width: 22rem;
-}
-
-.table.table--freeze.tableA thead th:nth-child(2),
-.table.table--freeze.tableA tbody td:nth-child(2) {
-  min-width: 10rem;
-}
-.table.table--freeze.tableA thead th:nth-child(3),
-.table.table--freeze.tableA tbody td:nth-child(3) {
-  min-width: 20rem;
-}
-
 .table details > summary {
   text-decoration: underline;
   text-underline-offset: 2px;
