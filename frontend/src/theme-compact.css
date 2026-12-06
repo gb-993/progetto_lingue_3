@@ -259,9 +259,6 @@
 :root[data-density="compact"] .dashboard-links-grid {
   gap: var(--sp-3);
 }
-:root[data-density="compact"] .news-item {
-  padding: var(--sp-2) 0;
-}
 
 /* Drawer */
 :root[data-density="compact"] .drawer-body {
