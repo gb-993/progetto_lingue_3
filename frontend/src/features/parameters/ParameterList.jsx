@@ -384,10 +384,10 @@ export default function ParameterList() {
             </div>
 
             <div className="card" style={{ padding: 0, overflowX: 'auto' }}>
-                <table className="table table--vcenter">
+                <table className="table table--vcenter table--even" style={{ '--even-cols': 4 }}>
                     <thead>
                         <tr>
-                            <th style={{ paddingRight: 0 }} title="Checked = included in the selected-parameters export">
+                            <th className="col-fit" style={{ paddingRight: 0 }} title="Checked = included in the selected-parameters export">
                                 <span style={{ display: 'block', fontSize: 'var(--fs-sm)', fontWeight: 'var(--fw-bold)', textTransform: 'uppercase', letterSpacing: 'var(--ls-caps)', color: 'var(--text-muted)' }}>
                                     Incl.
                                 </span>
@@ -398,16 +398,16 @@ export default function ParameterList() {
                                     title="Include / exclude all visible parameters"
                                 />
                             </th>
-                            {canReorder && <th style={{ paddingRight: 0 }} aria-label="Drag handle" />}
-                            <th>ID</th>
+                            {canReorder && <th className="col-fit" style={{ paddingRight: 0 }} aria-label="Drag handle" />}
+                            <th className="col-fit">ID</th>
                             <th>Name</th>
-                            <th style={{ whiteSpace: 'nowrap' }} title="Sections that still need work">To do</th>
+                            <th className="col-fit" title="Sections that still need work">To do</th>
                             <th className="hide-mobile">Schema</th>
                             <th className="hide-mobile">Type</th>
                             <th className="hide-mobile">Level</th>
-                            <th className="hide-mobile" title="Number of non-stop questions">#Q</th>
-                            <th className="hide-mobile" title="Number of stop questions">#QS</th>
-                            <th className="hide-mobile">Status</th>
+                            <th className="hide-mobile col-fit" title="Number of non-stop questions">#Q</th>
+                            <th className="hide-mobile col-fit" title="Number of stop questions">#QS</th>
+                            <th className="hide-mobile col-fit">Status</th>
                             <ActionsHeader />
                         </tr>
                     </thead>
@@ -439,7 +439,7 @@ export default function ParameterList() {
                                     }}
                                     {...rowDnDProps}
                                 >
-                                    <td style={{ paddingRight: 0 }}>
+                                    <td className="col-fit" style={{ paddingRight: 0 }}>
                                         <input
                                             type="checkbox"
                                             checked={!excludedIds.has(param.id)}
@@ -449,6 +449,7 @@ export default function ParameterList() {
                                     </td>
                                     {canReorder && (
                                         <td
+                                            className="col-fit"
                                             draggable
                                             onDragStart={(e) => handleDragStart(e, param.id)}
                                             onDragEnd={handleDragEnd}
@@ -463,9 +464,9 @@ export default function ParameterList() {
                                             ⋮⋮
                                         </td>
                                     )}
-                                    <td style={{ fontWeight: 'var(--fw-bold)' }}>{param.id}</td>
+                                    <td className="col-fit" style={{ fontWeight: 'var(--fw-bold)' }}>{param.id}</td>
                                     <td>{param.name}</td>
-                                    <td>
+                                    <td className="col-fit">
                                         {(param.needs_work || []).length > 0 && (
                                             <Link
                                                 to={`/admin/parameters/${param.id}/edit?focus=${firstNeedsWorkSection(param.needs_work)}`}
@@ -479,11 +480,11 @@ export default function ParameterList() {
                                         )}
                                     </td>
                                     <td className="muted hide-mobile">{param.schema || '—'}</td>
-                                    <td className="hide-mobile">{param.param_type ? <span className="badge">{param.param_type}</span> : '—'}</td>
+                                    <td className="muted hide-mobile">{param.param_type || '—'}</td>
                                     <td className="muted hide-mobile">{param.level_of_comparison || '—'}</td>
-                                    <td className="hide-mobile" style={{ textAlign: 'center' }}>{param.questions_count ?? 0}</td>
-                                    <td className="hide-mobile" style={{ textAlign: 'center' }}>{param.stop_count ?? 0}</td>
-                                    <td className="hide-mobile" style={{ textAlign: 'center' }}>
+                                    <td className="hide-mobile col-fit">{param.questions_count ?? 0}</td>
+                                    <td className="hide-mobile col-fit">{param.stop_count ?? 0}</td>
+                                    <td className="hide-mobile col-fit">
                                         <ActiveLabel isActive={param.is_active} />
                                     </td>
                                     <ActionsCell>

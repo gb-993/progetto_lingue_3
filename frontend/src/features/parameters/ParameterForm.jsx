@@ -40,6 +40,12 @@ const PARAMETER_FIELD_LABELS = {
 
 const PARAMETER_FIELDS = Object.keys(PARAMETER_FIELD_LABELS);
 
+const LOOKUP_KINDS = {
+    schemas: { field: 'schema', noun: 'schema' },
+    types: { field: 'param_type', noun: 'type' },
+    levels: { field: 'level_of_comparison', noun: 'level' },
+};
+
 const toParameterFormValues = (data) => {
     const values = { ...data };
     delete values.questions;
@@ -83,7 +89,7 @@ export default function ParameterForm() {
     const [reloadKey, setReloadKey] = useState(0);
 
     const [lookups, setLookups] = useState({ schemas: [], types: [], levels: [] });
-    const [newLookupInputs, setNewLookupInputs] = useState({ schema: '', type: '', level: '' });
+    const [lookupDialog, setLookupDialog] = useState(null);
 
     const [changeNote, setChangeNote] = useState('');
     const [changeLogs, setChangeLogs] = useState([]);
@@ -201,16 +207,25 @@ export default function ParameterForm() {
         setFormData(prev => ({ ...prev, id: cleaned }));
     };
 
-    const handleAddLookup = async (typeCategory, endpoint, inputKey) => {
-        const valueToAdd = newLookupInputs[inputKey].trim();
-        if (!valueToAdd) return;
-        try {
-            const res = await api.post(`/api/admin/parameters/lookups/${endpoint}`, { label: valueToAdd });
-            setLookups(prev => ({ ...prev, [typeCategory]: [...prev[typeCategory], res.data] }));
-            const field = inputKey === 'type' ? 'param_type' : (inputKey === 'level' ? 'level_of_comparison' : 'schema');
-            setFormData(prev => ({ ...prev, [field]: res.data.label }));
-            setNewLookupInputs(prev => ({ ...prev, [inputKey]: '' }));
-        } catch { alert("Error adding lookup"); }
+    const addLookup = async (kind, label) => {
+        const res = await api.post(`/api/admin/parameters/lookups/${kind}`, { label });
+        setLookups(prev => ({ ...prev, [kind]: [...prev[kind], res.data] }));
+        setFormData(prev => ({ ...prev, [LOOKUP_KINDS[kind].field]: res.data.label }));
+    };
+
+    const openDeleteLookup = (kind, item) => {
+        const { field, noun } = LOOKUP_KINDS[kind];
+        setLookupDialog({
+            title: `Delete ${noun}?`,
+            message: `Delete "${item.label}"? This cannot be undone.`,
+            confirmLabel: 'Delete',
+            danger: true,
+            onConfirm: async () => {
+                await api.delete(`/api/admin/parameters/lookups/${kind}/${item.id}`);
+                setLookups(prev => ({ ...prev, [kind]: prev[kind].filter(lookup => lookup.id !== item.id) }));
+                setFormData(prev => (prev[field] === item.label ? { ...prev, [field]: '' } : prev));
+            },
+        });
     };
 
     const handleSubmit = async (e) => {
@@ -271,22 +286,6 @@ export default function ParameterForm() {
             return;
         }
         setReloadKey(key => key + 1);
-    };
-
-    const handleDeleteLookup = async (kind, lookupId, label) => {
-        const labels = { schemas: 'schema', types: 'type', levels: 'level' };
-        if (!window.confirm(`Delete ${labels[kind]} "${label}"? This cannot be undone.`)) return;
-        try {
-            await api.delete(`/api/admin/parameters/lookups/${kind}/${lookupId}`);
-            setLookups(prev => ({ ...prev, [kind]: prev[kind].filter(lookup => lookup.id !== lookupId) }));
-            const fieldByKind = { schemas: 'schema', types: 'param_type', levels: 'level_of_comparison' };
-            const field = fieldByKind[kind];
-            if (field && formData[field] === label) {
-                setFormData(prev => ({ ...prev, [field]: '' }));
-            }
-        } catch (err) {
-            alert(err.response?.data?.detail || `Could not delete ${labels[kind]}.`);
-        }
     };
 
     const handleDownloadParameterPdf = async () => {
@@ -559,45 +558,19 @@ export default function ParameterForm() {
                         </div>
 
                         <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 'var(--form-grid-gap, 1rem)'}}>
-                            <LookupField
-                                label="Schema"
-                                name="schema"
-                                presence={presence.at('schema')}
-                                value={formData.schema}
-                                items={lookups.schemas}
-                                kind="schemas"
-                                onChange={handleChange}
-                                newInputValue={newLookupInputs.schema}
-                                onNewInputChange={(v) => setNewLookupInputs({ ...newLookupInputs, schema: v })}
-                                onAdd={() => handleAddLookup('schemas', 'schemas', 'schema')}
-                                onDelete={handleDeleteLookup}
-                            />
-                            <LookupField
-                                label="Type"
-                                name="param_type"
-                                presence={presence.at('param_type')}
-                                value={formData.param_type}
-                                items={lookups.types}
-                                kind="types"
-                                onChange={handleChange}
-                                newInputValue={newLookupInputs.type}
-                                onNewInputChange={(v) => setNewLookupInputs({ ...newLookupInputs, type: v })}
-                                onAdd={() => handleAddLookup('types', 'types', 'type')}
-                                onDelete={handleDeleteLookup}
-                            />
-                            <LookupField
-                                label="Level"
-                                name="level_of_comparison"
-                                presence={presence.at('level_of_comparison')}
-                                value={formData.level_of_comparison}
-                                items={lookups.levels}
-                                kind="levels"
-                                onChange={handleChange}
-                                newInputValue={newLookupInputs.level}
-                                onNewInputChange={(v) => setNewLookupInputs({ ...newLookupInputs, level: v })}
-                                onAdd={() => handleAddLookup('levels', 'levels', 'level')}
-                                onDelete={handleDeleteLookup}
-                            />
+                            {[['Schema', 'schemas'], ['Type', 'types'], ['Level', 'levels']].map(([label, kind]) => (
+                                <LookupField
+                                    key={kind}
+                                    label={label}
+                                    name={LOOKUP_KINDS[kind].field}
+                                    presence={presence.at(LOOKUP_KINDS[kind].field)}
+                                    value={formData[LOOKUP_KINDS[kind].field]}
+                                    items={lookups[kind]}
+                                    onChange={handleChange}
+                                    onAdd={(label) => addLookup(kind, label)}
+                                    onDelete={(item) => openDeleteLookup(kind, item)}
+                                />
+                            ))}
                         </div>
 
                         <div className="form-section">
@@ -866,6 +839,7 @@ export default function ParameterForm() {
 
         {staleDialog && <ConfirmDialog config={staleDialog} onClose={() => setStaleDialog(null)} />}
         {quickFillDialog && <ConfirmDialog config={quickFillDialog} onClose={() => setQuickFillDialog(null)} />}
+        {lookupDialog && <ConfirmDialog config={lookupDialog} onClose={() => setLookupDialog(null)} />}
 
         {deactivateCandidate && (
             <DeactivateQuestionDialog
@@ -902,79 +876,108 @@ export default function ParameterForm() {
     );
 }
 
-function LookupField({
-    label, name, value, items, kind, presence,
-    onChange, newInputValue, onNewInputChange, onAdd, onDelete,
-}) {
+function LookupField({ label, name, value, items, presence, onChange, onAdd, onDelete }) {
     const [manageOpen, setManageOpen] = useState(false);
+    const [newLabel, setNewLabel] = useState('');
+    const [addError, setAddError] = useState('');
+    const containerRef = useRef(null);
+
+    useEffect(() => {
+        if (!manageOpen) return undefined;
+        const closeOnOutsideClick = (event) => {
+            if (containerRef.current?.contains(event.target) || event.target.closest('[role="dialog"]')) return;
+            setManageOpen(false);
+        };
+        const closeOnEscape = (event) => {
+            if (event.key === 'Escape') setManageOpen(false);
+        };
+        document.addEventListener('mousedown', closeOnOutsideClick);
+        document.addEventListener('keydown', closeOnEscape);
+        return () => {
+            document.removeEventListener('mousedown', closeOnOutsideClick);
+            document.removeEventListener('keydown', closeOnEscape);
+        };
+    }, [manageOpen]);
+
+    const add = async () => {
+        if (!newLabel.trim()) return;
+        setAddError('');
+        try {
+            await onAdd(newLabel.trim());
+            setNewLabel('');
+        } catch (err) {
+            setAddError(getApiErrorMessage(err, `Could not add ${label.toLowerCase()}.`));
+        }
+    };
+
     return (
-        <div>
+        <div ref={containerRef}>
             <label className="form-label">{label}<PresenceDot presence={presence} /></label>
-            <select name={name} value={value} onChange={onChange} style={{ width: '100%', marginBottom: '0.5rem' }}>
-                <option value="">-- Select --</option>
-                {items.map(item => <option key={item.id} value={item.label}>{item.label}</option>)}
-            </select>
             <div style={{ display: 'flex', gap: '0.25rem' }}>
-                <input
-                    type="text"
-                    placeholder="New..."
-                    value={newInputValue}
-                    onChange={(e) => onNewInputChange(e.target.value)}
-                    style={{ flex: 1, padding: '0.25rem' }}
-                />
-                <button type="button" onClick={onAdd} className="btn">+</button>
-                <button
-                    type="button"
-                    onClick={() => setManageOpen(open => !open)}
-                    className="btn"
-                    title={manageOpen ? "Hide manage panel" : "Manage existing entries"}
-                    style={{ padding: '0.25rem 0.45rem' }}
-                >
-                    ⚙
+                <select name={name} value={value} onChange={onChange} style={{ flex: 1, minWidth: 0 }}>
+                    <option value="">-- Select --</option>
+                    {items.map(item => <option key={item.id} value={item.label}>{item.label}</option>)}
+                </select>
+                <button type="button" className="btn" onClick={() => setManageOpen(open => !open)} aria-expanded={manageOpen}>
+                    Manage
                 </button>
             </div>
             {manageOpen && (
                 <div style={{
                     marginTop: '0.4rem',
+                    padding: '0.5rem',
                     background: 'var(--surface)',
                     border: '1px solid var(--border)',
                     borderRadius: '4px',
-                    maxHeight: '160px',
-                    overflowY: 'auto',
                 }}>
-                    {items.length === 0 ? (
-                        <div style={{ padding: '0.4rem 0.5rem', fontSize: 'var(--fs-sm)', color: 'var(--text-muted)' }}>
-                            No entries.
-                        </div>
-                    ) : items.map(item => (
-                        <div key={item.id} style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            padding: '0.3rem 0.5rem',
-                            fontSize: 'var(--fs-md)',
-                            borderBottom: '1px solid var(--border)',
-                        }}>
-                            <span>{item.label}</span>
-                            <button
-                                type="button"
-                                onClick={() => onDelete(kind, item.id, item.label)}
-                                title={`Delete "${item.label}"`}
-                                style={{
-                                    background: 'transparent',
-                                    border: 'none',
-                                    cursor: 'pointer',
-                                    color: 'var(--text-muted)',
-                                    fontSize: '0.85rem',
-                                    padding: '0 0.25rem',
-                                }}
-                                onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--brand)'; }}
-                                onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--text-muted)'; }}
-                            >
-                                🗑
-                            </button>
-                        </div>
-                    ))}
+                    <div style={{ maxHeight: '160px', overflowY: 'auto' }}>
+                        {items.length === 0 ? (
+                            <div style={{ padding: '0.3rem 0', fontSize: 'var(--fs-sm)', color: 'var(--text-muted)' }}>
+                                No entries.
+                            </div>
+                        ) : items.map(item => (
+                            <div key={item.id} style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'space-between',
+                                padding: '0.3rem 0',
+                                fontSize: 'var(--fs-md)',
+                            }}>
+                                <span>{item.label}</span>
+                                <button
+                                    type="button"
+                                    onClick={() => onDelete(item)}
+                                    title={`Delete "${item.label}"`}
+                                    style={{
+                                        background: 'transparent',
+                                        border: 'none',
+                                        cursor: 'pointer',
+                                        color: 'var(--text-muted)',
+                                        fontSize: '0.85rem',
+                                        padding: '0 0.25rem',
+                                    }}
+                                    onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--brand)'; }}
+                                    onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--text-muted)'; }}
+                                >
+                                    🗑
+                                </button>
+                            </div>
+                        ))}
+                    </div>
+                    <div style={{ display: 'flex', gap: '0.25rem', marginTop: '0.5rem' }}>
+                        <input
+                            type="text"
+                            placeholder={`New ${label.toLowerCase()}`}
+                            value={newLabel}
+                            onChange={(e) => setNewLabel(e.target.value)}
+                            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }}
+                            style={{ flex: 1, minWidth: 0 }}
+                        />
+                        <button type="button" className="btn" onClick={add} disabled={!newLabel.trim()}>Add</button>
+                    </div>
+                    {addError && (
+                        <p style={{ color: 'var(--brand)', fontSize: 'var(--fs-md)', margin: '0.4rem 0 0' }}>{addError}</p>
+                    )}
                 </div>
             )}
         </div>

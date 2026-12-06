@@ -49,6 +49,7 @@
   --fs-1: var(--fs-md);
   --fs-2: 1.08rem; --fs-3: 1.2rem; --fs-4: 1.4rem;
   --fw-regular: 400; --fw-semibold: 600; --fw-bold: 700;
+  --control-lh: 1.15;
   --ls-caps: .06em;
 
   /* Geometria */
@@ -1046,17 +1047,17 @@ aside.card.sidebar a:hover{ text-decoration:underline }
 .btn{
   --btn-bg:var(--surface-2); --btn-fg:var(--text); --btn-bd:var(--border);
   appearance:none; display:inline-flex; align-items:center; justify-content:center; gap:.5rem;
-  padding:.2rem .45rem; border-radius:5px; border:1px solid var(--btn-bd);
+  padding:.3rem .55rem; border-radius:5px; border:1px solid var(--btn-bd);
   background:var(--btn-bg); color:var(--btn-fg); cursor:pointer; font-weight:var(--fw-semibold);
   transition:transform .04s ease, background .15s ease, border-color .15s ease;
-  line-height:1.1; text-decoration:none;
+  line-height:var(--control-lh); text-decoration:none;
 }
 
 button.btn {
   font-family: inherit;
   font-size: inherit;
-  line-height: 1.1;
-  padding: .2rem .45rem;
+  line-height: var(--control-lh);
+  padding: .3rem .55rem;
   border: 1px solid var(--btn-bd);
   border-radius: 5px;
   background: var(--btn-bg);
@@ -1121,11 +1122,17 @@ form{margin:0}
 .form-row{display:flex; flex-direction:column; gap:.35rem; margin-bottom: var(--sp-3)}
 label{font-weight:var(--fw-bold)}
 input,select,textarea{
-  font-family:inherit; font-size:var(--fs-md);
+  font-family:inherit; font-size:var(--fs-md); line-height:var(--control-lh);
   width:100%; padding: .3rem .45rem; border-radius: 5px; border:1px solid var(--border);
   background:var(--surface); color:var(--text); box-shadow:0 1px 0 rgba(0,0,0,.02) inset;
 }
-textarea{min-height:5.5rem; resize:vertical}
+textarea{min-height:5.5rem; resize:vertical; line-height:normal}
+select{
+  appearance:none; padding-right:1.4rem;
+  background-image:linear-gradient(45deg, transparent 50%, var(--text-muted) 50%), linear-gradient(135deg, var(--text-muted) 50%, transparent 50%);
+  background-position:calc(100% - .75rem) 55%, calc(100% - .5rem) 55%;
+  background-size:.25rem .25rem; background-repeat:no-repeat;
+}
 input[type="checkbox"], input[type="radio"]{width:auto}
 input:focus-visible,select:focus-visible,textarea:focus-visible{ outline:2px solid var(--focus); outline-offset:2px }
 .field-error,.error{
@@ -1157,6 +1164,14 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{ outline:2px sol
   width:1%;
 }
 .table thead .col-actions{ text-align:center }
+.table .col-fit{ width:1%; white-space:nowrap }
+.table.table--even :is(th, td){ text-align:left }
+.table.table--even .row-actions{ justify-content:flex-start }
+.table.table--even :is(th, td):not(.col-fit):not(.col-actions){
+  width:calc(100% * var(--col-weight, 1) / var(--even-cols));
+  max-width:0;
+  overflow-wrap:anywhere;
+}
 .table .col-actions .row-actions{ flex-wrap:nowrap }
 .table tbody tr:nth-child(odd){ background:var(--row-stripe) }
 .table tbody tr:last-child td{ border-bottom:0 }

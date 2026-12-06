@@ -41,7 +41,7 @@ export const compactSelectStyles = {
     ...reactSelectStyles,
     control: (base, state) => ({
         ...reactSelectStyles.control(base, state),
-        minHeight: 'calc(1.2em + 0.8rem + 2px)',
+        minHeight: 'calc(var(--control-lh) * 1em + 0.6rem + 2px)',
         borderRadius: '10px',
     }),
     valueContainer: (base) => ({ ...base, padding: '0 0.4rem' }),

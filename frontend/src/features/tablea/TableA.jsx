@@ -495,7 +495,7 @@ export default function TableA() {
                                 placeholder="Search..."
                                 value={langPickFilter}
                                 onChange={(e) => setLangPickFilter(e.target.value)}
-                                style={{ height: 'calc(1.2em + 0.8rem + 2px)', padding: '0 0.5rem', fontSize: 'var(--fs-md)', borderRadius: '10px' }}
+                                style={{ height: 'calc(var(--control-lh) * 1em + 0.6rem + 2px)', padding: '0 0.5rem', fontSize: 'var(--fs-md)', borderRadius: '10px' }}
                             />
                         </div>
 
@@ -641,7 +641,7 @@ export default function TableA() {
                         title={ID_LIST_SEARCH_TITLE}
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
-                        style={{ flex: '0 1 300px', minWidth: '160px', padding: '0.4rem 0.6rem', border: '1px solid var(--border)', borderRadius: '4px', background: 'var(--surface)', color: 'var(--text)' }}
+                        style={{ flex: '0 1 300px', minWidth: '160px' }}
                     />
                     <span className="muted" style={{ marginLeft: 'auto' }}>
                         {search

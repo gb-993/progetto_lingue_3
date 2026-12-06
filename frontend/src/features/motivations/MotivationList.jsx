@@ -116,21 +116,21 @@ export default function MotivationList() {
             {error && <div className="alert alert-error">{error}</div>}
 
             <div className="card" style={{padding: 0, overflowX: 'auto'}}>
-                <table className="table">
+                <table className="table table--even" style={{ '--even-cols': 1.6 }}>
                     <thead>
                     <tr>
-                        <th>Code</th>
+                        <th className="col-fit">Code</th>
                         <th>Description (Label)</th>
-                        <th>Linked Questions</th>
+                        <th style={{ '--col-weight': 0.6 }}>Linked Questions</th>
                         <ActionsHeader />
                     </tr>
                     </thead>
                     <tbody>
                     {!loading && filteredMots.map(m => (
                         <tr key={m.id}>
-                            <td style={{fontWeight: 'var(--fw-bold)'}}>{m.code}</td>
+                            <td className="col-fit" style={{fontWeight: 'var(--fw-bold)'}}>{m.code}</td>
                             <td>{m.label}</td>
-                            <td>
+                            <td style={{ '--col-weight': 0.6 }}>
                                 {(m.linked_questions || []).length === 0 ? (
                                     <span className="muted" style={{ fontStyle: 'italic' }}>None</span>
                                 ) : (

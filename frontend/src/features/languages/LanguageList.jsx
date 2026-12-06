@@ -32,14 +32,16 @@ const INITIAL_FILTERS = {
     top_family: [],
     family: [],
     grp: [],
-    historical: 'all',
-    status: 'all',
+    historical: [],
+    status: [],
 };
+
+const HISTORICAL_LABELS = { historical: 'Historical', 'non-historical': 'Non-historical' };
 
 export default function LanguageList() {
     const [languages, setLanguages] = useState([]);
     const [search, setSearch] = usePersistentState('languages:search', '');
-    const [filters, setFilters] = usePersistentState('languages:filters', INITIAL_FILTERS);
+    const [filters, setFilters] = usePersistentState('languages:filters:v2', INITIAL_FILTERS);
     const [options, setOptions] = useState({ opt_top_families: [], opt_families: [], opt_groups: [] });
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
@@ -150,11 +152,6 @@ export default function LanguageList() {
         });
     };
 
-    const handleFilter = (e) => {
-        const { name, value } = e.target;
-        setFilters(prev => ({ ...prev, [name]: value }));
-    };
-
     const handleMultiFilter = (name, value) => {
         setFilters(prev => withFamilyFilter(languages, prev, name, value, 'top_level_family'));
     };
@@ -179,9 +176,8 @@ export default function LanguageList() {
             if (filters.top_family.length > 0 && !filters.top_family.includes(lang.top_level_family)) return false;
             if (filters.family.length > 0 && !filters.family.includes(lang.family)) return false;
             if (filters.grp.length > 0 && !filters.grp.includes(lang.grp)) return false;
-            if (filters.historical === 'yes' && !lang.historical_language) return false;
-            if (filters.historical === 'no' && lang.historical_language) return false;
-            if (filters.status !== 'all' && lang.status !== filters.status) return false;
+            if (filters.historical.length > 0 && !filters.historical.includes(lang.historical_language ? 'historical' : 'non-historical')) return false;
+            if (filters.status.length > 0 && !filters.status.includes(lang.status)) return false;
             return searchMatchesOrIdList(lang, search, [
                 'id', 'name_full', 'family', 'top_level_family', 'grp',
                 'status', 'rejection_note',
@@ -193,8 +189,8 @@ export default function LanguageList() {
         (filters.top_family.length > 0 ? 1 : 0) +
         (filters.family.length > 0 ? 1 : 0) +
         (filters.grp.length > 0 ? 1 : 0) +
-        (filters.historical !== 'all' ? 1 : 0) +
-        (filters.status !== 'all' ? 1 : 0) +
+        (filters.historical.length > 0 ? 1 : 0) +
+        (filters.status.length > 0 ? 1 : 0) +
         (search ? 1 : 0);
 
     // lingue usate da mappa, distanze ed export
@@ -507,19 +503,20 @@ export default function LanguageList() {
                             />
                         </FilterField>
                         <FilterField label="Historical">
-                            <select name="historical" value={filters.historical} onChange={handleFilter} style={inputStyle}>
-                                <option value="all">Both</option>
-                                <option value="yes">Only Historical</option>
-                                <option value="no">Only Non-Historical</option>
-                            </select>
+                            <MultiSelect
+                                value={filters.historical}
+                                options={Object.keys(HISTORICAL_LABELS)}
+                                labelOf={(option) => HISTORICAL_LABELS[option]}
+                                onChange={(selected) => setFilters(prev => ({ ...prev, historical: selected }))}
+                            />
                         </FilterField>
                         <FilterField label="Compilation">
-                            <select name="status" value={filters.status} onChange={handleFilter} style={inputStyle}>
-                                <option value="all">Any status</option>
-                                <option value="draft">Draft</option>
-                                <option value="submitted">Under review</option>
-                                <option value="validated">Validated</option>
-                            </select>
+                            <MultiSelect
+                                value={filters.status}
+                                options={Object.keys(STATUS_BADGE)}
+                                labelOf={(option) => STATUS_BADGE[option].label}
+                                onChange={(selected) => setFilters(prev => ({ ...prev, status: selected }))}
+                            />
                         </FilterField>
                     </div>
 
@@ -625,10 +622,10 @@ export default function LanguageList() {
 
             <div className="card" style={{ padding: 0, overflowX: 'auto' }}>
                 {error && <div style={{ color: 'var(--brand)', padding: '1rem' }}>{error}</div>}
-                <table className="table table--vcenter">
+                <table className="table table--vcenter table--even" style={{ '--even-cols': 5 }}>
                     <thead>
                         <tr>
-                            <th style={{ width: '56px' }} title="Checked = included in map, distances and exports">
+                            <th className="col-fit" title="Checked = included in map, distances and exports">
                                 <span style={{ display: 'block', fontSize: 'var(--fs-sm)', fontWeight: 'var(--fw-bold)', textTransform: 'uppercase', letterSpacing: 'var(--ls-caps)', color: 'var(--text-muted)' }}>
                                     Incl.
                                 </span>
@@ -639,8 +636,8 @@ export default function LanguageList() {
                                     title="Include / exclude all visible languages"
                                 />
                             </th>
-                            <th>ID</th>
-                            <th style={{ width: '14%' }}>Name</th>
+                            <th className="col-fit">ID</th>
+                            <th>Name</th>
                             <th className="hide-mobile" title="Compilation/review status">Compilation</th>
                             <th className="hide-mobile">Top family</th>
                             <th className="hide-mobile">Subfamily</th>
@@ -656,7 +653,7 @@ export default function LanguageList() {
                         )}
                         {!loading && filteredLanguages.map(lang => (
                             <tr key={lang.id}>
-                                <td>
+                                <td className="col-fit">
                                     <input
                                         type="checkbox"
                                         checked={!excludedIds.has(lang.id)}
@@ -664,7 +661,7 @@ export default function LanguageList() {
                                         title="Uncheck to exclude from map, distances and exports"
                                     />
                                 </td>
-                                <td style={{ fontWeight: 'var(--fw-bold)' }}>{lang.id}</td>
+                                <td className="col-fit" style={{ fontWeight: 'var(--fw-bold)' }}>{lang.id}</td>
                                 <td style={{ whiteSpace: 'normal', wordBreak: 'break-word', overflowWrap: 'anywhere' }}>{lang.name_full}</td>
                                 <td className="hide-mobile"><StatusBadge status={lang.status} /></td>
                                 <td className="muted hide-mobile">{lang.top_level_family || '—'}</td>
@@ -734,7 +731,7 @@ function FilterField({ label, children }) {
     );
 }
 
-function MultiSelect({ value, options, onChange, placeholder = 'All' }) {
+function MultiSelect({ value, options, onChange, placeholder = 'All', labelOf = (option) => option }) {
     const [open, setOpen] = useState(false);
     const containerRef = useRef(null);
 
@@ -757,11 +754,12 @@ function MultiSelect({ value, options, onChange, placeholder = 'All' }) {
         onChange([]);
     };
 
-    const label = value.length === 0
+    const valueLabels = value.map(labelOf);
+    const label = valueLabels.length === 0
         ? placeholder
-        : value.length <= 2
-            ? value.join(', ')
-            : `${value.slice(0, 2).join(', ')} +${value.length - 2}`;
+        : valueLabels.length <= 2
+            ? valueLabels.join(', ')
+            : `${valueLabels.slice(0, 2).join(', ')} +${valueLabels.length - 2}`;
 
     return (
         <div ref={containerRef} style={{ position: 'relative' }}>
@@ -770,6 +768,8 @@ function MultiSelect({ value, options, onChange, placeholder = 'All' }) {
                 onClick={() => setOpen(prev => !prev)}
                 style={{
                     ...inputStyle,
+                    fontFamily: 'inherit',
+                    lineHeight: 'var(--control-lh)',
                     textAlign: 'left',
                     background: 'var(--surface)',
                     border: '1px solid var(--border)',
@@ -784,7 +784,7 @@ function MultiSelect({ value, options, onChange, placeholder = 'All' }) {
                 }}
                 aria-haspopup="listbox"
                 aria-expanded={open}
-                title={value.length > 0 ? value.join(', ') : ''}
+                title={valueLabels.join(', ')}
             >
                 <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {label}
@@ -862,7 +862,7 @@ function MultiSelect({ value, options, onChange, placeholder = 'All' }) {
                                     style={{ flexShrink: 0 }}
                                 />
                                 <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                    {option}
+                                    {labelOf(option)}
                                 </span>
                             </label>
                         );

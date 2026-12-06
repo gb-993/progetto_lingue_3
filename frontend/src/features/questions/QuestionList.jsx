@@ -7,11 +7,7 @@ import DeactivateQuestionDialog from './DeactivateQuestionDialog';
 import DeleteQuestionDialog from './DeleteQuestionDialog';
 import { ActiveLabel } from '../../components/ActiveStatus';
 import { ActionsHeader, ActionsCell } from '../../components/ActionsMenu';
-
-function truncate(text, n = 70) {
-    if (!text) return '';
-    return text.length > n ? text.slice(0, n) + '…' : text;
-}
+import ExpandableText from '../../components/ExpandableText';
 
 export default function QuestionList() {
     const [questions, setQuestions] = useState([]);
@@ -109,13 +105,13 @@ export default function QuestionList() {
             </section>
 
             <div className="card" style={{ padding: 0, overflowX: 'auto' }}>
-                <table className="table">
+                <table className="table table--even" style={{ '--even-cols': 1 }}>
                     <thead>
                         <tr>
-                            <th>ID</th>
-                            <th>Text Snippet</th>
-                            <th className="hide-mobile">Type</th>
-                            <th className="hide-mobile">Status</th>
+                            <th className="col-fit">ID</th>
+                            <th>Text</th>
+                            <th className="hide-mobile col-fit">Type</th>
+                            <th className="hide-mobile col-fit">Status</th>
                             <ActionsHeader />
                         </tr>
                     </thead>
@@ -124,14 +120,14 @@ export default function QuestionList() {
                             const isActive = question.is_active !== false;
                             return (
                                 <tr key={question.id} className={isActive ? '' : 'is-disabled'}>
-                                    <td style={{ fontWeight: 'var(--fw-bold)' }}>{question.id}</td>
-                                    <td>{truncate(question.text, 70)}</td>
-                                    <td className="hide-mobile">
+                                    <td className="col-fit" style={{ fontWeight: 'var(--fw-bold)' }}>{question.id}</td>
+                                    <td><ExpandableText text={question.text} words={12} /></td>
+                                    <td className="hide-mobile col-fit">
                                         {question.is_stop_question
                                             ? <span style={{ color: 'var(--bad)', fontWeight: 'var(--fw-bold)' }}>Stop</span>
                                             : <span className="muted">Standard</span>}
                                     </td>
-                                    <td className="hide-mobile" style={{ textAlign: 'center' }}>
+                                    <td className="hide-mobile col-fit">
                                         <ActiveLabel isActive={isActive} />
                                     </td>
                                     <ActionsCell>

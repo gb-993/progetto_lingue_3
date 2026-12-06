@@ -83,7 +83,7 @@ export default function ParameterBackupFolder() {
                             <td><strong>{sub.parameter_name || '—'}</strong></td>
                             <td><code>{sub.parameter_id}</code></td>
                             <td className="muted">{sub.schema || '—'}</td>
-                            <td>{sub.param_type ? <span className="badge">{sub.param_type}</span> : '—'}</td>
+                            <td className="muted">{sub.param_type || '—'}</td>
                             <td>
                                 <ActiveLabel isActive={sub.is_active} />
                             </td>
