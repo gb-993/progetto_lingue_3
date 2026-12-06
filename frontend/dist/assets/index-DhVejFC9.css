@@ -1455,19 +1455,7 @@ details > summary::-webkit-details-marker { display:none; }
   border-left: 3px solid var(--brand);
 }
 .uncertain-mark { color: var(--brand); font-weight: bold; }
-.example-undo {
-  display: flex; justify-content: flex-end; align-items: center; gap: .5rem;
-  margin-bottom: var(--form-field-mb, 1rem);
-}
-.example-undo__btn {
-  display: inline-flex; align-items: center; justify-content: center;
-  width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%;
-  background: var(--bad); color: #fff; cursor: pointer;
-  transition: filter .12s ease;
-}
-.example-undo__btn:hover { filter: brightness(.9); }
-.example-undo__btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.example-undo__btn:disabled { opacity: .5; cursor: not-allowed; }
+.example-undo { display: inline-flex; align-items: center; gap: .5rem; margin-left: auto; font-size: var(--fs-sm); }
 .question-notice {
   display: inline-flex; align-items: center; gap: .5rem;
   margin-left: .35rem; font-weight: 400; letter-spacing: 0; color: var(--text);
@@ -2278,27 +2266,34 @@ label.notice-toggle { cursor: pointer; }
 }
 
 .qguide { display: grid; gap: .85rem; margin-bottom: .5rem; }
-.qguide__item { max-width: 78ch; }
+.qguide__item { max-width: 78ch; padding-left: .75rem; border-left: 2px solid var(--border); }
 .qguide__label {
   font-size: var(--fs-xs); font-weight: 700; letter-spacing: .07em; text-transform: uppercase;
   color: var(--text-muted); margin-bottom: .2rem;
 }
-.qguide__text { white-space: pre-wrap; line-height: 1.55; color: var(--text); }
+.qguide__text { white-space: pre-wrap; line-height: 1.55; color: var(--text-muted); }
 
-.example-card__title { margin: 0; font-size: var(--fs-1); color: var(--text-muted); }
+.example-card__title { margin: 0; font-size: var(--fs-1); color: var(--text); }
 .example-card__head {
   display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .9rem;
   min-height: 1.9rem; margin-bottom: .1rem;
 }
-.example-card__actions { display: flex; gap: .15rem; margin-left: auto; }
-.example-card__head .notice-toggle, .example-card__actions .btn { font-size: var(--fs-1); }
+.example-card__actions { display: flex; margin-left: auto; }
+.example-card__actions .btn { font-size: var(--fs-1); }
+.example-card .example-card__actions .btn { padding: .2rem .15rem; border-color: transparent; color: var(--text); font-weight: 400; }
+.example-card .example-card__actions .example-card__remove:hover:not(:disabled) { color: var(--brand); }
+.example-card__head .notice-toggle .muted { color: var(--text); }
+.example-card__head .notice-toggle, .example-card__actions .example-card__copy, .example-card__actions .example-card__remove { font-size: var(--fs-sm); }
 .example-card__fields {
   display: grid; grid-template-columns: max-content minmax(0, 1fr);
   align-items: center; gap: .35rem .7rem;
 }
-.example-card__fields > label { font-size: var(--fs-sm); color: var(--text-muted); white-space: nowrap; }
+.example-card .example-card__fields > label { font-size: var(--fs-sm); font-weight: 400; color: var(--text); white-space: nowrap; }
 .example-card textarea, .example-card input[type="text"] { padding: .3rem .45rem !important; }
-.qsec-title__count { margin-left: 1rem; }
+.qsec-title__count {
+  margin-left: 1rem; font-size: var(--fs-sm); font-weight: 400; letter-spacing: 0; text-transform: none;
+  color: var(--text-muted);
+}
 .qsec { margin-top: 1.5rem; }
 .qsec-title {
   display: flex; align-items: center; gap: .75rem; margin-bottom: .75rem;
@@ -2329,7 +2324,7 @@ label.notice-toggle { cursor: pointer; }
   --ex-ctl-h: calc(1.1em + 1.1rem + 2px); --ex-ctl-radius: 10px;
 }
 :root[data-density="compact"] .ex-toolbar { --ex-ctl-h: calc(1.1em + .56rem + 2px); --ex-ctl-radius: 5px; }
-.ex-toolbar__import { flex: 1 1 280px; min-width: 260px; }
+.ex-toolbar__import { flex: 0 1 26rem; min-width: 260px; }
 
 .link-btn {
   padding: 0; border: 0; background: none; font: inherit; font-weight: 600;
@@ -2808,6 +2803,9 @@ label.notice-toggle { cursor: pointer; }
 }
 :root[data-density="compact"] .row-actions .btn {
   padding: .2rem .45rem;
+}
+:root[data-density="compact"] .example-card__actions button.btn {
+  padding: .2rem .15rem;
 }
 
 /* Bottoni nav generici */

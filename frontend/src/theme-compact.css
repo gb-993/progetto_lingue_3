@@ -113,6 +113,9 @@
 :root[data-density="compact"] .row-actions .btn {
   padding: .2rem .45rem;
 }
+:root[data-density="compact"] .example-card__actions button.btn {
+  padding: .2rem .15rem;
+}
 
 /* Bottoni nav generici */
 :root[data-density="compact"] .nav-list .btn {

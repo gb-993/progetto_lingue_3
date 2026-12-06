@@ -44,18 +44,6 @@ const ANSWERS = [
     { value: 'missing', label: 'MISSING' },
 ];
 
-const ICON_PATHS = {
-    undo: ['M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8', 'M3 3v5h5'],
-};
-
-function Icon({ name, size = 16 }) {
-    return (
-        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            {ICON_PATHS[name].map((d) => <path key={d} d={d} />)}
-        </svg>
-    );
-}
-
 function SectionTitle({ id, children, notice }) {
     return (
         <div className="qsec-title">
@@ -411,7 +399,6 @@ export default function QuestionRow({ question, value, onChange, currentLangId, 
                                                 onClick={() => handleMoveExample(example.tempId, -1)}
                                                 disabled={index === 0}
                                                 className="btn"
-                                                style={{ borderColor: 'transparent', padding: '0.2rem 0.45rem' }}
                                                 title="Move this example up"
                                                 aria-label="Move example up"
                                             >
@@ -422,7 +409,6 @@ export default function QuestionRow({ question, value, onChange, currentLangId, 
                                                 onClick={() => handleMoveExample(example.tempId, 1)}
                                                 disabled={index === value.examples.length - 1}
                                                 className="btn"
-                                                style={{ borderColor: 'transparent', padding: '0.2rem 0.45rem' }}
                                                 title="Move this example down"
                                                 aria-label="Move example down"
                                             >
@@ -431,13 +417,13 @@ export default function QuestionRow({ question, value, onChange, currentLangId, 
                                             <button
                                                 type="button"
                                                 onClick={() => handleCopyExample(example)}
-                                                className="btn"
-                                                style={{ borderColor: 'transparent', color: recentlyCopiedTempId === example.tempId ? 'var(--ok)' : 'inherit' }}
+                                                className="btn example-card__copy"
+                                                style={recentlyCopiedTempId === example.tempId ? { color: 'var(--ok)' } : undefined}
                                                 title="Copy this example to the clipboard (paste it into any question of this language)"
                                             >
                                                 {recentlyCopiedTempId === example.tempId ? '✓ Copied!' : 'Copy'}
                                             </button>
-                                            <button type="button" onClick={() => handleRemoveExample(example.tempId)} className="btn" style={{ color: 'var(--brand)', borderColor: 'transparent' }}>Remove</button>
+                                            <button type="button" onClick={() => handleRemoveExample(example.tempId)} className="btn example-card__remove">Remove</button>
                                         </div>
                                     </div>
                                     <label htmlFor={`ex-${example.tempId}-textarea`}>Example text</label>
@@ -455,23 +441,6 @@ export default function QuestionRow({ question, value, onChange, currentLangId, 
                         ))}
                     </div>
 
-                    {removedExamples.length > 0 && (
-                        <div role="status" className="example-undo">
-                            <span className="muted">
-                                {removedExamples.length} {removedExamples.length > 1 ? 'examples' : 'example'} removed
-                            </span>
-                            <button
-                                type="button"
-                                onClick={handleUndoRemove}
-                               
-                                className="example-undo__btn"
-                                aria-label="Undo: put back the last removed example"
-                                title="Put back the last removed example (possible until you save)"
-                            >
-                                <Icon name="undo" />
-                            </button>
-                        </div>
-                    )}
 
                     {copied && copied.langId === currentLangId && (
                         <div
@@ -578,6 +547,21 @@ export default function QuestionRow({ question, value, onChange, currentLangId, 
                                 styles={exampleSelectStyles}
                             />
                         </div>
+                        {removedExamples.length > 0 && (
+                            <span role="status" className="example-undo">
+                                <span className="muted">
+                                    {removedExamples.length} {removedExamples.length > 1 ? 'examples' : 'example'} removed
+                                </span>
+                                <button
+                                    type="button"
+                                    onClick={handleUndoRemove}
+                                    className="link-btn"
+                                    title="Put back the last removed example (possible until you save)"
+                                >
+                                    Undo
+                                </button>
+                            </span>
+                        )}
                     </div>
                 </section>
             )}
