@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../../api';
 import { useAuth } from '../../context/AuthContext';
+import ExpandableText from '../../components/ExpandableText';
 import { NoticeIcon, UncertainMark } from '../../components/Notice';
 import { MenuButton } from '../../components/ActionsMenu';
 import { needsWorkLabels, firstNeedsWorkSection } from '../parameters/needsWork';
@@ -722,22 +723,8 @@ function ToFixCard({ data }) {
     );
 }
 
-function truncateWords(text, n) {
-    if (!text) return '';
-    const words = text.split(/\s+/);
-    if (words.length <= n) return text;
-    return words.slice(0, n).join(' ') + '…';
-}
-
 function LatestChangesCard({ items }) {
-    const [expanded, setExpanded] = useState(() => new Set());
     const navigate = useNavigate();
-
-    const toggle = (id) => setExpanded(prev => {
-        const next = new Set(prev);
-        next.has(id) ? next.delete(id) : next.add(id);
-        return next;
-    });
 
     return (
         <div className="card counter-card">
@@ -745,43 +732,21 @@ function LatestChangesCard({ items }) {
             <div className="counter-list">
                 {items.length === 0 ? (
                     <p className="muted" style={{ margin: '0.25rem 0 0' }}>No recent changes found.</p>
-                ) : items.map(c => {
-                    const truncated = truncateWords(c.change_note, 10);
-                    const isTruncated = c.change_note && truncated !== c.change_note;
-                    const isExpanded = expanded.has(c.id);
-                    return (
-                        <div
-                            key={c.id}
-                            className="change-row hover-row"
-                            role="link"
-                            tabIndex={0}
-                            onClick={() => navigate(`/admin/parameters/${c.parameter_id}/edit`)}
-                            onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget) navigate(`/admin/parameters/${c.parameter_id}/edit`); }}
-                        >
-                            <span className="change-row__param row-main">{c.parameter_id}</span>
-                            {!c.change_note ? (
-                                <span className="muted">—</span>
-                            ) : isTruncated ? (
-                                <button
-                                    type="button"
-                                    className="latest-change-note"
-                                    onClick={(e) => {
-                                        e.stopPropagation();
-                                        toggle(c.id);
-                                    }}
-                                    title={isExpanded ? 'Click to collapse' : 'Click to expand'}
-                                >
-                                    {isExpanded ? c.change_note : truncated}
-                                    <span className="note-caret" aria-hidden="true">{isExpanded ? '▲' : '▼'}</span>
-                                </button>
-                            ) : (
-                                <span>{c.change_note}</span>
-                            )}
-                            <span className="change-row__by">{c.user?.name || '—'}</span>
-                            <span className="muted change-row__date">{fmtDateShort(c.created_at)}</span>
-                        </div>
-                    );
-                })}
+                ) : items.map(c => (
+                    <div
+                        key={c.id}
+                        className="change-row hover-row"
+                        role="link"
+                        tabIndex={0}
+                        onClick={() => navigate(`/admin/parameters/${c.parameter_id}/edit`)}
+                        onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget) navigate(`/admin/parameters/${c.parameter_id}/edit`); }}
+                    >
+                        <span className="change-row__param row-main">{c.parameter_id}</span>
+                        <ExpandableText text={c.change_note} words={10} />
+                        <span className="change-row__by">{c.user?.name || '—'}</span>
+                        <span className="muted change-row__date">{fmtDateShort(c.created_at)}</span>
+                    </div>
+                ))}
             </div>
         </div>
     );

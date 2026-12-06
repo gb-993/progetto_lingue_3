@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../api';
 import { ActionsHeader, ActionsCell } from '../../components/ActionsMenu';
+import ExpandableText from '../../components/ExpandableText';
 import { useAuth } from '../../context/AuthContext';
 import { searchMatches } from '../../utils/search';
 import usePersistentState from '../../utils/usePersistentState';
@@ -77,37 +78,24 @@ export default function GlossaryList() {
                 )}
             </section>
 
-            <div className="card" style={{padding: 0, overflow: 'hidden'}}>
-                <table className="table" style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed' }}>
-                    <thead style={{ textAlign: 'left' }}>
+            <div className="card" style={{ padding: 0, overflowX: 'auto' }}>
+                <table className="table">
+                    <thead>
                     <tr>
-                        <th style={{ padding: 'var(--form-box-pad, 1rem)', width: '25%', borderBottom: '2px solid var(--border)' }}>Term</th>
-                        <th style={{ padding: 'var(--form-box-pad, 1rem)', width: isAdmin ? '45%' : '75%', borderBottom: '2px solid var(--border)' }}>Description</th>
-                        {isAdmin && <ActionsHeader style={{ padding: 'var(--form-box-pad, 1rem)', width: '22%', borderBottom: '2px solid var(--border)' }} />}
+                        <th style={{ width: '25%' }}>Term</th>
+                        <th>Description</th>
+                        {isAdmin && <ActionsHeader />}
                     </tr>
                     </thead>
                     <tbody>
                     {filteredGlossary.map(item => (
-                        <tr key={item.id} style={{ borderBottom: '1px solid var(--border)' }}>
-                            
-                            <td style={{ fontWeight: 'bold', padding: 'var(--form-box-pad, 1rem)', verticalAlign: 'top', wordWrap: 'break-word' }}>
-                                {item.word}
-                            </td>
-                            <td style={{ padding: 'var(--form-box-pad, 1rem)', verticalAlign: 'top' }}>
-                                <div style={{
-                                    display: '-webkit-box',
-                                    WebkitLineClamp: 3,           /* Cambia questo numero per mostrare più o meno righe */
-                                    WebkitBoxOrient: 'vertical',
-                                    overflow: 'hidden',
-                                    textOverflow: 'ellipsis',
-                                    lineHeight: '1.5',
-                                    whiteSpace: 'pre-wrap'
-                                }}>
-                                    {item.description}
-                                </div>
+                        <tr key={item.id}>
+                            <td style={{ fontWeight: 'bold', overflowWrap: 'anywhere' }}>{item.word}</td>
+                            <td style={{ whiteSpace: 'pre-wrap' }}>
+                                <ExpandableText text={item.description} words={30} />
                             </td>
                             {isAdmin && (
-                                <ActionsCell style={{ padding: 'var(--form-box-pad, 1rem)' }}>
+                                <ActionsCell>
                                     <Link to={`/admin/glossary/${item.id}/edit`} className="btn">Edit</Link>
                                     <button onClick={() => handleDelete(item.id)} className="btn btn--danger" style={{color: 'var(--brand)'}}>Delete</button>
                                 </ActionsCell>
@@ -116,7 +104,7 @@ export default function GlossaryList() {
                     ))}
                     {filteredGlossary.length === 0 && (
                         <tr>
-                            <td colSpan={isAdmin ? "4" : "2"} style={{textAlign: 'center', padding: '2rem', color: 'var(--text-muted)'}}>
+                            <td colSpan={isAdmin ? 3 : 2} style={{textAlign: 'center', padding: '2rem', color: 'var(--text-muted)'}}>
                                 No term found.
                             </td>
                         </tr>

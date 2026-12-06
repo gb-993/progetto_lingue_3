@@ -2019,19 +2019,13 @@ details.help-info > div { padding: .35rem .5rem; border-left: 3px solid var(--bo
 .change-row__param { font-weight: 600; }
 .change-row__by { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .change-row__date { text-align: right; white-space: nowrap; }
-/* nota troncata cliccabile */
-.latest-change-note {
+/* testo troncato cliccabile */
+.expandable-text {
   background: none; border: 0; padding: 0; margin: 0;
   font: inherit; color: inherit; text-align: left; cursor: pointer;
   transition: color 0.12s ease;
 }
-.latest-change-note:hover,
-.latest-change-note:focus-visible {
-  text-decoration: underline;
-  text-decoration-color: var(--text);
-  text-underline-offset: 2px;
-}
-.latest-change-note .note-caret {
+.expandable-text__caret {
   margin-left: 0.3rem;
   font-size: 0.7em;
   opacity: 0.6;
