@@ -190,7 +190,7 @@ export default function ParameterGraph() {
             container: containerRef.current,
             elements,
             style: CY_STYLE,
-            wheelSensitivity: 0.2,
+            wheelSensitivity: 2.5,
             layout: ACTIVE_LAYOUT,
         });
 
