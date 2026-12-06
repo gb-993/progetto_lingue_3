@@ -28,33 +28,12 @@ function StatusBadge({ status }) {
     );
 }
 
-// Asse A (completamento): colori dei quadratini
-const COMPLETION_BADGE = {
-    empty: { label: 'Empty', cls: '' },
-    incomplete: { label: 'Incomplete', cls: 'warn' },
-    complete: { label: 'Complete', cls: 'ok' },
-};
-
-function CompletionBadge({ completion, forced }) {
-    const meta = COMPLETION_BADGE[completion] || COMPLETION_BADGE.empty;
-    return (
-        <span
-            className={`status ${meta.cls}`}
-            style={{ fontSize: '0.75rem', padding: '0.15rem 0.55rem' }}
-            title={forced ? 'Forced by a super-admin' : 'Computed from the parameter squares'}
-        >
-            {meta.label}{forced ? ' *' : ''}
-        </span>
-    );
-}
-
 const INITIAL_FILTERS = {
     top_family: [],
     family: [],
     grp: [],
     historical: 'all',
     status: 'all',
-    completion: 'all',
 };
 
 export default function LanguageList() {
@@ -203,10 +182,9 @@ export default function LanguageList() {
             if (filters.historical === 'yes' && !lang.historical_language) return false;
             if (filters.historical === 'no' && lang.historical_language) return false;
             if (filters.status !== 'all' && lang.status !== filters.status) return false;
-            if (filters.completion !== 'all' && lang.completion !== filters.completion) return false;
             return searchMatchesOrIdList(lang, search, [
                 'id', 'name_full', 'family', 'top_level_family', 'grp',
-                'status', 'completion', 'rejection_note',
+                'status', 'rejection_note',
             ]);
         }).sort((a, b) => compareText(a.id, b.id));
     }, [languages, filters, search, isAdmin]);
@@ -217,7 +195,6 @@ export default function LanguageList() {
         (filters.grp.length > 0 ? 1 : 0) +
         (filters.historical !== 'all' ? 1 : 0) +
         (filters.status !== 'all' ? 1 : 0) +
-        (filters.completion !== 'all' ? 1 : 0) +
         (search ? 1 : 0);
 
     // lingue usate da mappa, distanze ed export
@@ -536,14 +513,6 @@ export default function LanguageList() {
                                 <option value="no">Only Non-Historical</option>
                             </select>
                         </FilterField>
-                        <FilterField label="Completion">
-                            <select name="completion" value={filters.completion} onChange={handleFilter} style={inputStyle}>
-                                <option value="all">Any completion</option>
-                                <option value="empty">Empty</option>
-                                <option value="incomplete">Incomplete</option>
-                                <option value="complete">Complete</option>
-                            </select>
-                        </FilterField>
                         <FilterField label="Compilation">
                             <select name="status" value={filters.status} onChange={handleFilter} style={inputStyle}>
                                 <option value="all">Any status</option>
@@ -672,7 +641,6 @@ export default function LanguageList() {
                             </th>
                             <th>ID</th>
                             <th style={{ width: '14%' }}>Name</th>
-                            <th className="hide-mobile" title="Completion of the parameter squares (automatic)">Completion</th>
                             <th className="hide-mobile" title="Compilation/review status">Compilation</th>
                             <th className="hide-mobile">Top family</th>
                             <th className="hide-mobile">Subfamily</th>
@@ -683,7 +651,7 @@ export default function LanguageList() {
                     <tbody>
                         {loading && (
                             <tr>
-                                <td colSpan="9" className="muted" style={{ textAlign: 'center', padding: '2rem' }}>Loading languages…</td>
+                                <td colSpan="8" className="muted" style={{ textAlign: 'center', padding: '2rem' }}>Loading languages…</td>
                             </tr>
                         )}
                         {!loading && filteredLanguages.map(lang => (
@@ -698,7 +666,6 @@ export default function LanguageList() {
                                 </td>
                                 <td style={{ fontWeight: 'bold' }}>{lang.id}</td>
                                 <td style={{ whiteSpace: 'normal', wordBreak: 'break-word', overflowWrap: 'anywhere' }}>{lang.name_full}</td>
-                                <td className="hide-mobile"><CompletionBadge completion={lang.completion} forced={!!lang.completion_override} /></td>
                                 <td className="hide-mobile"><StatusBadge status={lang.status} /></td>
                                 <td className="muted hide-mobile">{lang.top_level_family || '—'}</td>
                                 <td className="muted hide-mobile">{lang.family || '—'}</td>
@@ -722,7 +689,7 @@ export default function LanguageList() {
                         ))}
                         {filteredLanguages.length === 0 && !loading && (
                             <tr>
-                                <td colSpan="9" style={{ textAlign: 'center', padding: '2rem' }}>No language found.</td>
+                                <td colSpan="8" style={{ textAlign: 'center', padding: '2rem' }}>No language found.</td>
                             </tr>
                         )}
                     </tbody>

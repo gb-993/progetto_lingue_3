@@ -200,6 +200,25 @@ def test_last_worked_on_una_riga_per_blocco_dalla_piu_recente(db_session):
     ]
 
 
+def test_last_worked_on_fino_al_limite(db_session):
+    from datetime import timedelta
+    from routers.dashboard import LAST_WORKED_ON_LIMIT
+    from time_utils import utc_now
+
+    admin = _seed_admin(db_session)
+    now = utc_now()
+    total = LAST_WORKED_ON_LIMIT + 5
+    for i in range(total):
+        db_session.add(models.EntityVersion(
+            entity_type="parameter", entity_id=f"P{i}", snapshot={}, source="manual",
+            user_id=admin.id, created_at=now - timedelta(minutes=i),
+        ))
+    db_session.commit()
+
+    items = get_admin_dashboard(db=db_session, current_user=admin)["last_worked_on"]
+    assert [i["id"] for i in items] == [f"P{i}" for i in range(LAST_WORKED_ON_LIMIT)]
+
+
 def test_assegnatari_e_ultima_modifica(db_session):
     admin = _seed_admin(db_session)
     linguist = models.User(email="ross@example.com", hashed_password="x", role="user", name="Anna", surname="Rossi")

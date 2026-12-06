@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import api from '../../api';
 import { useAuth } from '../../context/AuthContext';
 import { NoticeIcon, UncertainMark } from '../../components/Notice';
-import { MenuButton, DropdownItem } from '../../components/ActionsMenu';
+import { MenuButton } from '../../components/ActionsMenu';
 import { needsWorkLabels, firstNeedsWorkSection } from '../parameters/needsWork';
 import { formatBackendDate, parseBackendDate } from '../../utils/dateFormat';
 
@@ -347,7 +347,6 @@ function AdminDashboard() {
         ),
     };
     const { positions } = layout;
-    const hidden = WIDGET_KEYS.filter(key => !positions[key]);
     const dropOn = (cell) => {
         if (dragging) changeLayout({ positions: moveTo(positions, dragging, cell) });
     };
@@ -400,15 +399,21 @@ function AdminDashboard() {
             <div className="dashboard-toolbar">
                 {editing ? (
                     <>
-                        {hidden.length > 0 && (
-                            <MenuButton label="+ Add panel">
-                                {hidden.map(key => (
-                                    <DropdownItem key={key} onClick={() => changeLayout({ positions: { ...positions, [key]: firstFreeCell(positions, key) } })}>
-                                        {labelOf(key)}
-                                    </DropdownItem>
-                                ))}
-                            </MenuButton>
-                        )}
+                        <MenuButton label="Panels">
+                            {WIDGETS.map(({ key, label }) => (
+                                <label key={key} className="panel-toggle">
+                                    <input
+                                        type="checkbox"
+                                        checked={Boolean(positions[key])}
+                                        onChange={() => (positions[key]
+                                            ? panelProps.onRemove(key)
+                                            : changeLayout({ positions: { ...positions, [key]: firstFreeCell(positions, key) } }))}
+                                    />
+                                    {label}
+                                </label>
+                            ))}
+                        </MenuButton>
+                        <button type="button" className="btn btn--small" onClick={() => changeLayout(DEFAULT_LAYOUT)}>Reset</button>
                         <button type="button" className="btn btn--primary btn--small" onClick={() => setEditing(false)}>Done</button>
                     </>
                 ) : (
@@ -427,8 +432,11 @@ function PendingApprovalsCard({ items }) {
             {items.length > 0 ? (
                 <div className="counter-list" style={{ marginTop: '0.3rem' }}>
                     {items.map(l => (
-                        <Link key={l.id} to={`/languages/${l.id}/data`} className="hover-row" style={{ display: 'block', paddingBlock: '0.15rem', fontSize: '0.85rem' }}>
+                        <Link key={l.id} to={`/languages/${l.id}/data`} className="worked-row hover-row">
                             <span className="row-main" style={{ fontWeight: 600 }}>→ Review {l.name_full}</span>
+                            <span className="muted" title={formatBackendDate(l.submitted_at)}>
+                                {l.assigned_user?.name || '—'} · {fmtAgo(l.submitted_at)}
+                            </span>
                         </Link>
                     ))}
                 </div>

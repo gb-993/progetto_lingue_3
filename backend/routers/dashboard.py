@@ -226,7 +226,7 @@ def team_activity(db: Session) -> list[dict]:
     return rows[:TEAM_ACTIVITY_LIMIT]
 
 
-LAST_WORKED_ON_LIMIT = 8
+LAST_WORKED_ON_LIMIT = 20
 LAST_WORKED_ON_SCAN = 300
 WORKED_ON_TYPES = ("answer", "parameter", "question", "language")
 
