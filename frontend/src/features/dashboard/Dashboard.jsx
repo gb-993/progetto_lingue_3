@@ -74,7 +74,18 @@ const WIDGETS = [
 const LATEST_CHANGES = 'latest-changes';
 const TALL_WIDGETS = [LATEST_CHANGES];
 const WIDGET_KEYS = WIDGETS.map(w => w.key);
-const DEFAULT_LAYOUT = { positions: { 'to-fix': [1, 1], [LATEST_CHANGES]: [2, 1] } };
+const DEFAULT_LAYOUT = {
+    positions: {
+        'last-worked-on': [1, 1],
+        'to-fix': [1, 2],
+        [LATEST_CHANGES]: [2, 1],
+        'languages-progress': [1, 3],
+        'parameters-progress': [2, 3],
+        'team-activity': [1, 4],
+        'awaiting-review': [2, 4],
+        'languages-by-status': [1, 5],
+    },
+};
 const WIDGETS_STORAGE_KEY = 'pcm-dashboard-widgets';
 const GRID_COLUMNS = 2;
 const EDIT_EXTRA_ROWS = 2;
