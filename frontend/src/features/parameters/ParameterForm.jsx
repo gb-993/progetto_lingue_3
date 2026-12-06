@@ -851,13 +851,9 @@ export default function ParameterForm() {
                     </ActiveStatus>
 
                     <h3 style={{ marginTop: 'var(--form-section-gap, 2.5rem)' }}>Where Used</h3>
-                    <p className="muted" style={{marginBottom: 'var(--form-field-mb, 1rem)'}}>
-                        Other parameters that depend on this one.
-                    </p>
-
-                    <div style={{display: 'flex', flexDirection: 'column', gap: '0.5rem'}}>
+                    <div style={{display: 'flex', flexDirection: 'column', gap: '0.35rem'}}>
                         {usage.map(parameter => (
-                            <Link key={parameter.id} to={`/admin/parameters/${parameter.id}/edit`} style={{padding: '0.4rem 0', fontSize: 'var(--fs-md)', textDecoration: 'none', borderBottom: '1px solid var(--border)'}}>
+                            <Link key={parameter.id} to={`/admin/parameters/${parameter.id}/edit`} style={{fontSize: 'var(--fs-md)', textDecoration: 'none'}}>
                                 <strong>{parameter.id}</strong>: {parameter.name}
                                 {!parameter.is_active && <span className="muted"> (Inactive)</span>}
                             </Link>
