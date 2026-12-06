@@ -209,8 +209,8 @@ export default function BackupRestore() {
     }, [exporting]);
 
     return (
-        <div className="container" style={{ marginTop: 'var(--form-page-top, 2rem)' }}>
-            <header className="dashboard-hero" style={{ marginBottom: 'var(--form-col-gap, 1.5rem)' }}>
+        <div className="container">
+            <header className="dashboard-hero">
                 <h1>Backup &amp; Restore</h1>
                 <p className="muted">
                     Download a complete site backup for disaster recovery, or upload a

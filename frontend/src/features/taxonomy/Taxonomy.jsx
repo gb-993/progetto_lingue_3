@@ -73,6 +73,7 @@ export default function Taxonomy() {
         [allFamilies, orphanGroups]
     );
     const unnormalized = tree?.unnormalized || { top_families: [], families: [], groups: [] };
+    const incomplete = tree?.incomplete || { top_families: [], families: [] };
 
     const topSelection = selectedTopId === UNASSIGNED || allTops.some(t => t.id === selectedTopId)
         ? selectedTopId
@@ -82,6 +83,23 @@ export default function Taxonomy() {
     const familySelection = familiesOfSelectedTop.some(f => f.id === selectedFamilyId) ? selectedFamilyId : null;
     const selectedFamily = familiesOfSelectedTop.find(f => f.id === familySelection);
     const groupsOfSelectedFamily = familySelection === null ? orphanGroups : sortByName(selectedFamily?.groups);
+
+    const missingLevelRow = (label, rows, selectedId) => {
+        const languages = rows.find(r => r.id === selectedId)?.languages ?? [];
+        if (languages.length === 0) return null;
+        const key = `${label}:${selectedId}`;
+        const toggle = () => setOpenLanguagesKey(prev => (prev === key ? null : key));
+        return (
+            <Row
+                label={<em>{label}</em>}
+                languages={languages}
+                languagesOpen={openLanguagesKey === key}
+                onToggleLanguages={toggle}
+                onClick={toggle}
+                muted
+            />
+        );
+    };
 
     const searchResults = useMemo(() => {
         const query = search.trim().toLowerCase();
@@ -150,6 +168,14 @@ export default function Taxonomy() {
         onConfirm: () => api.delete(`/api/admin/taxonomy/${KIND_PATH[kind]}/${item.id}`).then(() => fetchTree()),
     });
 
+    const askLinkName = (kind, row) => setDialog({
+        title: `Move to "${row.similar.name}"?`,
+        message: `${languagesLabel(row.language_count)} will be changed from "${row.name}" to "${row.similar.name}".`,
+        confirmLabel: 'Move',
+        onConfirm: () => api.post(`/api/admin/taxonomy/${KIND_PATH[kind]}/${row.similar.id}/link-name`, { name: row.name })
+            .then(() => fetchTree()),
+    });
+
     const itemRowProps = (kind, item) => {
         const key = `${kind}:${item.id}`;
         return {
@@ -174,9 +200,6 @@ export default function Taxonomy() {
         <div className="container">
             <header className="dashboard-hero">
                 <h1>Taxonomy</h1>
-                <p className="muted dashboard-copy">
-                    Click an item to view its children. Drag a subfamily or group onto a new parent to move it, or use Edit. Renaming or moving an item updates its languages.
-                </p>
             </header>
 
             {loadError && <div className="alert alert-error" style={{ marginBottom: '1rem' }}>{loadError}</div>}
@@ -244,15 +267,18 @@ export default function Taxonomy() {
                         />
                     )}
                     footer={
-                        <Row
-                            label={<em>Unassigned groups</em>}
-                            meta={`${orphanGroups.length}`}
-                            muted
-                            active={familySelection === null}
-                            onClick={() => setSelectedFamilyId(null)}
-                            onDropPayload={dropOnto('group', null)}
-                            acceptKinds={['group']}
-                        />
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
+                            <Row
+                                label={<em>Unassigned groups</em>}
+                                meta={`${orphanGroups.length}`}
+                                muted
+                                active={familySelection === null}
+                                onClick={() => setSelectedFamilyId(null)}
+                                onDropPayload={dropOnto('group', null)}
+                                acceptKinds={['group']}
+                            />
+                            {missingLevelRow('Languages without subfamily', incomplete.top_families, topSelection)}
+                        </div>
                     }
                 />
 
@@ -280,10 +306,17 @@ export default function Taxonomy() {
                             />
                         );
                     }}
+                    footer={missingLevelRow('Languages without group', incomplete.families, familySelection)}
                 />
             </div>
 
-            <UnnormalizedSection data={unnormalized} />
+            <UnnormalizedSection
+                data={unnormalized}
+                openKey={openLanguagesKey}
+                onToggleLanguages={(key) => setOpenLanguagesKey(prev => (prev === key ? null : key))}
+                onCreate={(kind, row) => setModal({ kind, mode: 'new', defaultName: row.name })}
+                onLink={askLinkName}
+            />
 
             {modal && (
                 <EntityModal
@@ -373,7 +406,7 @@ function Column({ title, onAdd, items, renderItem, footer, emptyText }) {
                 )}
             </div>
             {footer && (
-                <div style={{ borderTop: '1px solid var(--border)', paddingTop: '0.4rem', marginTop: '0.4rem' }}>
+                <div style={{ marginTop: '0.8rem' }}>
                     {footer}
                 </div>
             )}
@@ -383,7 +416,7 @@ function Column({ title, onAdd, items, renderItem, footer, emptyText }) {
 
 function Row({
     label, meta, languages, languagesOpen, onToggleLanguages, onClick, onEdit, onDelete, deleteBlockedReason,
-    active, highlighted, muted, dragKind, dragId, onDropPayload, acceptKinds,
+    note, actions, active, highlighted, muted, dragKind, dragId, onDropPayload, acceptKinds,
 }) {
     const [isDragOver, setIsDragOver] = useState(false);
     const rowRef = useRef(null);
@@ -483,11 +516,13 @@ function Row({
                     ) : '0 lang')}
                 </span>
             </div>
-            {(onEdit || onDelete) && (
+            {(note || actions || onEdit || onDelete) && (
                 <div
                     onClick={(e) => e.stopPropagation()}
                     style={{ display: 'flex', gap: '0.3rem', alignItems: 'center', justifyContent: 'flex-end' }}
                 >
+                    {note && <span className="muted" style={{ fontSize: '0.72rem', marginRight: 'auto' }}>{note}</span>}
+                    {actions}
                     {onEdit && <button className="btn btn--small" onClick={onEdit} style={{ fontSize: '0.72rem' }}>Edit</button>}
                     {onDelete && (
                         <span title={deleteBlockedReason || undefined}>
@@ -513,8 +548,7 @@ function LanguageList({ languages }) {
         <ul
             onClick={(e) => e.stopPropagation()}
             style={{
-                listStyle: 'none', margin: '0.3rem 0 0 0', padding: '0.3rem 0 0 0',
-                borderTop: '1px solid var(--border)',
+                listStyle: 'none', margin: '0.5rem 0 0 0', padding: 0,
                 display: 'flex', flexDirection: 'column', gap: '0.15rem',
                 maxHeight: '220px', overflowY: 'auto',
             }}
@@ -536,51 +570,57 @@ function LanguageList({ languages }) {
     );
 }
 
-function UnnormalizedSection({ data }) {
-    const totalUnnorm =
-        data.top_families.length + data.families.length + data.groups.length;
+function UnnormalizedSection({ data, openKey, onToggleLanguages, onCreate, onLink }) {
+    const totalUnnorm = data.top_families.length + data.families.length + data.groups.length;
+    const groupProps = { openKey, onToggleLanguages, onCreate, onLink };
 
-    if (totalUnnorm === 0) {
-        return (
-            <div className="card" style={{ padding: '0.75rem 1rem', background: 'var(--pill-ok-bg)', border: '1px solid color-mix(in oklab, var(--ok) 25%, var(--border))' }}>
-                <strong style={{ color: 'var(--ok)' }}>All language strings are normalized.</strong>{' '}
-                <span className="muted small">Every Top-Family / Subfamily / Group used on languages exists as an entity above.</span>
-            </div>
-        );
-    }
+    if (totalUnnorm === 0) return null;
 
     return (
         <div className="card" style={{ padding: '0.75rem 1rem' }}>
             <h3 style={{ margin: '0 0 0.4rem 0', fontSize: '1rem' }}>To assign ({totalUnnorm})</h3>
             <p className="muted small" style={{ marginTop: 0 }}>
-                These names are written on some languages, but no taxonomy entry has exactly that name.
-                Create the entry with <strong>+ New</strong> using the same name: the languages are linked to it automatically.
+                Languages with these names appear in no box above.
             </p>
 
-            <UnnormGroup title="Top-Families" rows={data.top_families} />
-            <UnnormGroup title="Subfamilies" rows={data.families} />
-            <UnnormGroup title="Groups" rows={data.groups} />
+            <UnnormGroup title="Top-Families" kind="top" rows={data.top_families} {...groupProps} />
+            <UnnormGroup title="Subfamilies" kind="family" rows={data.families} {...groupProps} />
+            <UnnormGroup title="Groups" kind="group" rows={data.groups} {...groupProps} />
         </div>
     );
 }
 
-function UnnormGroup({ title, rows }) {
+function UnnormGroup({ title, kind, rows, openKey, onToggleLanguages, onCreate, onLink }) {
     if (!rows || rows.length === 0) return null;
+    const kindLabel = KIND_LABEL[kind];
     return (
         <div style={{ marginTop: '0.6rem' }}>
             <div className="admin-label" style={{ marginBottom: '0.25rem' }}>{title} ({rows.length})</div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '0.4rem' }}>
-                {rows.map(r => (
-                    <div key={r.name} style={{
-                        border: '1px dashed var(--border)', borderRadius: '5px',
-                        padding: '0.4rem 0.5rem', display: 'flex', justifyContent: 'space-between',
-                        alignItems: 'center', gap: '0.5rem',
-                        background: 'var(--pill-warn-bg)', color: 'var(--text)',
-                    }}>
-                        <span style={{ fontWeight: 600, fontSize: '0.85rem' }}>{r.name}</span>
-                        <span className="muted" style={{ fontSize: '0.7rem' }}>{r.language_count} lang</span>
-                    </div>
-                ))}
+                {rows.map(r => {
+                    const key = `unassigned-name:${kind}:${r.name}`;
+                    return (
+                        <Row
+                            key={r.name}
+                            label={r.name}
+                            languages={r.languages}
+                            languagesOpen={openKey === key}
+                            onToggleLanguages={() => onToggleLanguages(key)}
+                            note={r.similar
+                                ? `Probably a typo of "${r.similar.name}"`
+                                : `${kindLabel[0].toUpperCase()}${kindLabel.slice(1)} never created`}
+                            actions={r.similar ? (
+                                <button className="btn btn--small" onClick={() => onLink(kind, r)} style={{ fontSize: '0.72rem' }}>
+                                    Move to &quot;{r.similar.name}&quot;
+                                </button>
+                            ) : (
+                                <button className="btn btn--small" onClick={() => onCreate(kind, r)} style={{ fontSize: '0.72rem' }}>
+                                    Create {kindLabel}
+                                </button>
+                            )}
+                        />
+                    );
+                })}
             </div>
         </div>
     );
@@ -592,7 +632,7 @@ function EntityModal({ modal, allTops, allFamilies, unnormalized, onClose, onSav
     const parentField = modal.kind === 'family' ? 'top_family_id' : modal.kind === 'group' ? 'family_id' : null;
     const originalParentId = isEdit && parentField ? (e[parentField] ?? '') : '';
 
-    const [name, setName] = useState(isEdit ? e.name : '');
+    const [name, setName] = useState(isEdit ? e.name : (modal.defaultName ?? ''));
     const [parentId, setParentId] = useState(() => {
         if (!parentField) return '';
         if (isEdit) return originalParentId;

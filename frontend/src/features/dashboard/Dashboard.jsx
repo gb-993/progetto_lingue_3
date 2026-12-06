@@ -52,7 +52,7 @@ export default function Dashboard() {
 
     return (
         <>
-            <header className="dashboard-hero" style={{ marginBottom: '1.25rem' }}>
+            <header className="dashboard-hero">
                 <h1 style={{ margin: 0 }}>Welcome, {name}</h1>
             </header>
 

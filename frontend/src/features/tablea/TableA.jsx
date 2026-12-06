@@ -4,7 +4,7 @@ import Select from 'react-select';
 import api from '../../api';
 import { searchMatchesOrIdList, ID_LIST_SEARCH_TITLE } from '../../utils/search';
 import { familyOptionsFor, groupOptionsFor, withFamilyFilter } from '../../utils/languageFamilyFilters';
-import reactSelectStyles from '../../utils/reactSelectStyles';
+import { compactSelectStyles } from '../../utils/reactSelectStyles';
 import usePersistentState from '../../utils/usePersistentState';
 import SegmentedToggle from '../../components/SegmentedToggle';
 import { saveBlob, saveResponse } from '../../utils/download';
@@ -26,7 +26,6 @@ async function readBlobError(err, fallback) {
     }
     return fallback;
 }
-const sectionTitleStyle = { fontSize: '0.8rem', fontWeight: 900, color: 'var(--text)', textTransform: 'uppercase', marginBottom: 'var(--form-field-mb, 1rem)', display: 'flex', alignItems: 'flex-end', minHeight: '2.75rem' };
 const toSelectOptions = (values) => (values || []).map(value => ({ value, label: value }));
 
 const EMPTY_ITEM_FILTERS = { f_p_schema: [], f_p_type: [], f_p_level: [], f_q_template: [], f_q_stop: 'all' };
@@ -43,11 +42,37 @@ function MultiSelectFilter({ label, options, values, onChange }) {
                 value={toSelectOptions(values)}
                 onChange={(selected) => onChange(selected ? selected.map(option => option.value) : [])}
                 placeholder="All"
-                styles={reactSelectStyles}
+                styles={compactSelectStyles}
             />
         </div>
     );
 }
+
+function ChoiceFilter({ label, options, value, onChange }) {
+    return (
+        <div>
+            <label style={labelStyle}>{label}</label>
+            <Select
+                isSearchable={false}
+                options={options}
+                value={options.find(option => option.value === value)}
+                onChange={(selected) => onChange(selected.value)}
+                styles={compactSelectStyles}
+            />
+        </div>
+    );
+}
+
+const HISTORICAL_OPTIONS = [
+    { value: 'all', label: 'Both' },
+    { value: 'yes', label: 'Only Historical' },
+    { value: 'no', label: 'Only Non-Historical' },
+];
+const STOP_QUESTION_OPTIONS = [
+    { value: 'all', label: 'All' },
+    { value: 'yes', label: 'Yes' },
+    { value: 'no', label: 'No' },
+];
 
 const cellColor = (value) => {
     if (value === '+' || value === 'YES') return 'var(--ok)';
@@ -424,8 +449,14 @@ export default function TableA() {
     return (
         <div className="container" style={{ maxWidth: '100%' }}>
 
-            <header className="dashboard-hero" style={{ marginBottom: 'var(--form-col-gap, 2rem)' }}>
-                <h1>Table A</h1>
+            <header className="dashboard-hero" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+                <h1 style={{ margin: 0 }}>Table A</h1>
+                <SegmentedToggle
+                    ariaLabel="View"
+                    value={view}
+                    onChange={setView}
+                    options={[{ value: 'params', label: 'Parameters' }, { value: 'questions', label: 'Questions' }]}
+                />
             </header>
 
             <div className="card" style={{ padding: 'var(--form-box-pad-lg, 1.5rem)', marginBottom: 'var(--form-col-gap, 2rem)', border: '1px solid var(--border)' }}>
@@ -433,29 +464,20 @@ export default function TableA() {
                 <div style={{ display: 'flex', gap: 'var(--form-col-gap, 2rem)', marginBottom: 'var(--form-field-mb, 1rem)', flexWrap: 'wrap' }}>
 
                     <div style={{ flex: '1 1 340px' }}>
-                        <span style={sectionTitleStyle}>Language Selection</span>
-
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '0.75rem', marginBottom: '0.75rem' }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '0.75rem', marginBottom: '0.75rem' }}>
                             <MultiSelectFilter label="Top Family" options={options.opt_top_families} values={langFilters.top_family} onChange={(values) => handleLangFamilyChange('top_family', values)} />
                             <MultiSelectFilter label="Subfamily" options={familyOpts} values={langFilters.family} onChange={(values) => handleLangFamilyChange('family', values)} />
                             <MultiSelectFilter label="Group" options={groupOpts} values={langFilters.grp} onChange={(values) => handleLangFamilyChange('grp', values)} />
-                            <div>
-                                <label style={labelStyle}>Historical</label>
-                                <select
-                                    className="form-control"
-                                    value={langFilters.historical}
-                                    onChange={(e) => setLangFilters(prev => ({ ...prev, historical: e.target.value }))}
-                                    style={{ width: '100%', padding: '0.4rem', fontSize: '0.85rem' }}
-                                >
-                                    <option value="all">Both</option>
-                                    <option value="yes">Only Historical</option>
-                                    <option value="no">Only Non-Historical</option>
-                                </select>
-                            </div>
+                            <ChoiceFilter
+                                label="Historical"
+                                options={HISTORICAL_OPTIONS}
+                                value={langFilters.historical}
+                                onChange={(historical) => setLangFilters(prev => ({ ...prev, historical }))}
+                            />
                         </div>
 
-                        <div style={{ marginBottom: '0.75rem' }}>
-                            <label style={labelStyle}>Add specific languages</label>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'auto minmax(0, 1fr)', alignItems: 'center', gap: '0.75rem 0.5rem', marginBottom: '0.35rem' }}>
+                            <label style={{ ...labelStyle, marginBottom: 0, whiteSpace: 'nowrap' }}>Add specific languages</label>
                             <Select
                                 isMulti isSearchable closeMenuOnSelect={false}
                                 options={addLangOptions}
@@ -463,24 +485,22 @@ export default function TableA() {
                                 onChange={(selected) => setAddedLangs(selected ? selected.map(option => option.value) : [])}
                                 placeholder="Add languages outside the selected families…"
                                 noOptionsMessage={() => 'No language to add'}
-                                styles={reactSelectStyles}
+                                styles={compactSelectStyles}
+                            />
+                            <label style={{ ...labelStyle, marginBottom: 0, whiteSpace: 'nowrap' }}>
+                                Languages selected ({resolvedLangIds.length}{candidateLangs.length !== resolvedLangIds.length ? ` of ${candidateLangs.length}` : ''})
+                            </label>
+                            <input
+                                type="search"
+                                placeholder="Search..."
+                                value={langPickFilter}
+                                onChange={(e) => setLangPickFilter(e.target.value)}
+                                style={{ height: 'calc(1.2em + 0.8rem + 2px)', padding: '0 0.5rem', fontSize: '0.85rem', borderRadius: '10px' }}
                             />
                         </div>
 
                         <div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.35rem', flexWrap: 'wrap' }}>
-                                <label style={{ ...labelStyle, marginBottom: 0, whiteSpace: 'nowrap' }}>
-                                    Languages selected ({resolvedLangIds.length}{candidateLangs.length !== resolvedLangIds.length ? ` of ${candidateLangs.length}` : ''})
-                                </label>
-                                <input
-                                    type="search"
-                                    placeholder="Search..."
-                                    value={langPickFilter}
-                                    onChange={(e) => setLangPickFilter(e.target.value)}
-                                    style={{ flex: '1 1 120px', minWidth: '120px', padding: '0.35rem 0.5rem', fontSize: '0.8rem', border: '1px solid var(--border)', borderRadius: '4px', background: 'var(--surface)', color: 'var(--text)' }}
-                                />
-                            </div>
-                            <div style={{ maxHeight: 'calc(5rem + var(--list-extra, 0px))', overflow: 'auto', border: '1px solid var(--border)', borderRadius: '6px', padding: '0.35rem 0.5rem' }}>
+                            <div style={{ maxHeight: 'calc(6.5rem + var(--list-extra, 0px))', overflow: 'auto', border: '1px solid var(--border)', borderRadius: '6px', padding: '0.35rem 0.5rem' }}>
                                 {candidateLangs.length === 0 ? (
                                     <div className="small muted" style={{ padding: '0.5rem' }}>
                                         No language matches the selected families. Adjust the filters above or add specific languages.
@@ -505,15 +525,6 @@ export default function TableA() {
                     </div>
 
                     <div style={{ flex: '1 1 300px', borderLeft: '1px solid var(--border)', paddingLeft: 'var(--form-col-gap, 2rem)' }}>
-                        <div style={sectionTitleStyle}>
-                            <SegmentedToggle
-                                ariaLabel="View"
-                                value={view}
-                                onChange={setView}
-                                options={[{ value: 'params', label: 'Parameters' }, { value: 'questions', label: 'Questions' }]}
-                            />
-                        </div>
-
                         <div>
                             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '0.75rem' }}>
                             {view === 'params' ? (
@@ -525,14 +536,12 @@ export default function TableA() {
                             ) : (
                                 <>
                                     <MultiSelectFilter label="Template" options={options.opt_templates} values={filters.f_q_template} onChange={(values) => setItemFilter('f_q_template', values)} />
-                                    <div>
-                                        <label style={labelStyle}>Stop Question?</label>
-                                        <select className="form-control" value={filters.f_q_stop} onChange={(e) => setItemFilter('f_q_stop', e.target.value)} style={{ width: '100%', padding: '0.4rem', fontSize: '0.85rem' }}>
-                                            <option value="all">All</option>
-                                            <option value="yes">Yes</option>
-                                            <option value="no">No</option>
-                                        </select>
-                                    </div>
+                                    <ChoiceFilter
+                                        label="Stop Question?"
+                                        options={STOP_QUESTION_OPTIONS}
+                                        value={filters.f_q_stop}
+                                        onChange={(value) => setItemFilter('f_q_stop', value)}
+                                    />
                                 </>
                             )}
                             </div>

@@ -253,7 +253,7 @@ export default function QueriesDashboard() {
 
     return (
         <div className="container">
-            <header className="dashboard-hero" style={{ marginBottom: 'var(--form-col-gap, 2rem)' }}>
+            <header className="dashboard-hero">
                 <h1>Filters</h1>
             </header>
 

@@ -6,7 +6,7 @@ from typing import Annotated, Optional
 
 import models
 from dependencies import get_db, require_admin
-from services.taxonomy_sync import realign_languages
+from services.taxonomy_sync import LANGUAGE_COLUMN_BY_LEVEL, realign_languages
 
 router = APIRouter(prefix="/api/admin/taxonomy", tags=["Taxonomy"])
 
@@ -65,6 +65,51 @@ def _history_note(kind: str, old_name: str, new_name: str, moved: bool, new_pare
     return f"Taxonomy: {kind} '{old_name}' {' and '.join(changes)}"
 
 
+def _normalized(name: str) -> str:
+    return " ".join(name.split()).casefold()
+
+
+def _edit_distance(a: str, b: str) -> int:
+    previous = list(range(len(b) + 1))
+    for i, char_a in enumerate(a, start=1):
+        current = [i]
+        for j, char_b in enumerate(b, start=1):
+            current.append(min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + (char_a != char_b)))
+        previous = current
+    return previous[-1]
+
+
+def _similar_entity(name: str, entities: list):
+    key = _normalized(name)
+    max_distance = 2 if len(key) >= 8 else 1
+    best, best_distance = None, max_distance + 1
+    for entity in entities:
+        distance = _edit_distance(key, _normalized(entity.name))
+        if distance < best_distance:
+            best, best_distance = entity, distance
+    return best
+
+
+class LinkNamePayload(BaseModel):
+    name: Annotated[str, StringConstraints(min_length=1, max_length=255)]
+
+
+def _link_name(db: Session, model, entity_id: int, name: str, kind: str, user_id: int):
+    entity = db.get(model, entity_id)
+    if not entity:
+        raise HTTPException(404, f"{kind.capitalize()} not found")
+    if db.query(model).filter(model.name == name).first():
+        raise HTTPException(400, f"'{name}' is already a {kind}.")
+    if _languages_using(db, LANGUAGE_COLUMN_BY_LEVEL[model], name) == 0:
+        raise HTTPException(400, f"No languages use '{name}'.")
+    updated = realign_languages(
+        db, entity, matched_name=name, clear_missing_parents=False,
+        user_id=user_id, note=f"Taxonomy: '{name}' replaced by {kind} '{entity.name}'",
+    )
+    db.commit()
+    return {"ok": True, "updated": updated}
+
+
 @router.get("/tree")
 def get_tree(db: Session = Depends(get_db), current_user: models.User = Depends(require_admin)):
 
@@ -81,6 +126,8 @@ def get_tree(db: Session = Depends(get_db), current_user: models.User = Depends(
     languages_by_top: dict[str, list] = {}
     languages_by_family: dict[str, list] = {}
     languages_by_group: dict[str, list] = {}
+    without_family_by_top: dict[str, list] = {}
+    without_group_by_family: dict[str, list] = {}
     lang_rows = db.query(
         models.Language.id,
         models.Language.name_full,
@@ -94,6 +141,10 @@ def get_tree(db: Session = Depends(get_db), current_user: models.User = Depends(
         for index, value in ((languages_by_top, top_name), (languages_by_family, family_name), (languages_by_group, group_name)):
             if value:
                 index.setdefault(value, []).append(item)
+        if top_name and not family_name:
+            without_family_by_top.setdefault(top_name, []).append(item)
+        if family_name and not group_name:
+            without_group_by_family.setdefault(family_name, []).append(item)
 
     groups_by_family: dict[Optional[int], list] = {}
     for g in groups:
@@ -135,16 +186,39 @@ def get_tree(db: Session = Depends(get_db), current_user: models.User = Depends(
     orphan_families = families_by_top.get(None, [])
     orphan_groups = groups_by_family.get(None, [])
 
-    def _unnormalized(languages_by_name: dict, known_names: set) -> list:
-        return sorted([
-            {"name": n, "language_count": len(langs)}
-            for n, langs in languages_by_name.items() if n not in known_names
-        ], key=lambda x: x["name"])
+    def _unnormalized(languages_by_name: dict, entities: list) -> list:
+        known_names = {e.name for e in entities}
+        rows = []
+        for n, langs in languages_by_name.items():
+            if n in known_names:
+                continue
+            similar = _similar_entity(n, entities)
+            rows.append({
+                "name": n,
+                "language_count": len(langs),
+                "languages": langs,
+                "similar": {"id": similar.id, "name": similar.name} if similar else None,
+            })
+        return sorted(rows, key=lambda x: x["name"])
 
     unnormalized = {
-        "top_families": _unnormalized(languages_by_top, {tf.name for tf in top_families}),
-        "families": _unnormalized(languages_by_family, {f.name for f in families}),
-        "groups": _unnormalized(languages_by_group, {g.name for g in groups}),
+        "top_families": _unnormalized(languages_by_top, top_families),
+        "families": _unnormalized(languages_by_family, families),
+        "groups": _unnormalized(languages_by_group, groups),
+    }
+
+    def _missing_child(entities: list, has_children, languages_by_name: dict) -> list:
+        return [
+            {"id": e.id, "name": e.name, "language_count": len(langs), "languages": langs}
+            for e in entities
+            if has_children(e) and (langs := languages_by_name.get(e.name))
+        ]
+
+    family_ids_with_groups = {g.family_id for g in groups}
+    top_ids_with_families = {f.top_family_id for f in families}
+    incomplete = {
+        "top_families": _missing_child(top_families, lambda tf: tf.id in top_ids_with_families, without_family_by_top),
+        "families": _missing_child(families, lambda f: f.id in family_ids_with_groups, without_group_by_family),
     }
 
     return {
@@ -152,6 +226,7 @@ def get_tree(db: Session = Depends(get_db), current_user: models.User = Depends(
         "orphan_families": orphan_families,
         "orphan_groups": orphan_groups,
         "unnormalized": unnormalized,
+        "incomplete": incomplete,
     }
 
 
@@ -331,6 +406,21 @@ def delete_group(g_id: int, db: Session = Depends(get_db), current_user: models.
     db.delete(g)
     db.commit()
     return {"ok": True}
+
+
+@router.post("/top-families/{tf_id}/link-name")
+def link_name_to_top_family(tf_id: int, payload: LinkNamePayload, db: Session = Depends(get_db), current_user: models.User = Depends(require_admin)):
+    return _link_name(db, models.TopFamily, tf_id, payload.name, "top-family", current_user.id)
+
+
+@router.post("/families/{f_id}/link-name")
+def link_name_to_family(f_id: int, payload: LinkNamePayload, db: Session = Depends(get_db), current_user: models.User = Depends(require_admin)):
+    return _link_name(db, models.Family, f_id, payload.name, "subfamily", current_user.id)
+
+
+@router.post("/groups/{g_id}/link-name")
+def link_name_to_group(g_id: int, payload: LinkNamePayload, db: Session = Depends(get_db), current_user: models.User = Depends(require_admin)):
+    return _link_name(db, models.Group, g_id, payload.name, "group", current_user.id)
 
 
 class ReorderPayload(BaseModel):

@@ -22,7 +22,7 @@ export default function History() {
 
     return (
         <div className="container">
-            <header className="dashboard-hero" style={{ marginBottom: '1rem' }}>
+            <header className="dashboard-hero">
                 <h1>History & Backups</h1>
 
             </header>

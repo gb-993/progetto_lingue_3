@@ -53,17 +53,17 @@ export default function HowToCite() {
     const dataText = contents.data_cite || "Guardiano, Cristina, Paola Crisma, Giuseppe Longobardi, Marco Longhin, Giovanni Battista Matteazzi, Emanuela Li Destri, Gaia Sorge (eds). 2026. The PCM_Hub (version 1, Accessed on XX/XX/20XX)";
 
     return (
-        <div className="container" style={{ padding: 'var(--form-box-pad-lg, 2rem)' }}>
-            <header className="dashboard-hero" style={{ marginBottom: 'var(--form-col-gap, 3rem)' }}>
+        <div className="container">
+            <header className="dashboard-hero">
                 <h1>Citation Guidelines</h1>
             </header>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 'var(--form-col-gap, 2rem)' }}>
+            <div className="page-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 'var(--form-col-gap, 2rem)' }}>
 
                 <div className="card" style={{ padding: 'var(--form-box-pad-lg, 1.5rem)', display: 'flex', flexDirection: 'column' }}>
                     <small style={{ fontWeight: 'bold', color: 'var(--text-muted)' }}>For Admins and Users</small>
                     <h3 style={{ margin: '0.5rem 0' }}>Parameters & Manifestations</h3>
-                    <p className="small" style={{ fontSize: '0.9rem', marginBottom: '1.5rem' }}>
+                    <p className="small" style={{ fontSize: '0.9rem', marginBottom: '1.5rem', minHeight: '2lh' }}>
                         Unless otherwise specified in the description of each parameter, if you quote a parameter description or any parameter manifestation, please refer to:
                     </p>
 
@@ -99,7 +99,7 @@ export default function HowToCite() {
                 <div className="card" style={{ padding: 'var(--form-box-pad-lg, 1.5rem)', display: 'flex', flexDirection: 'column' }}>
                     <small style={{ fontWeight: 'bold', color: 'var(--text-muted)' }}>For Public and Admins</small>
                     <h3 style={{ margin: '0.5rem 0' }}>Updated language list & map, analyses, graphs and scripts</h3>
-                    <p className="small" style={{ fontSize: '0.9rem', marginBottom: '1.5rem' }}>
+                    <p className="small" style={{ fontSize: '0.9rem', marginBottom: '1.5rem', minHeight: '2lh' }}>
                         To cite any content of the PCM Hub (except for parameters and manifestations):
                     </p>
 

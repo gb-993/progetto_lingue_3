@@ -65,8 +65,8 @@ export default function ImportExcel() {
     };
 
     return (
-        <div className="container" style={{ marginTop: 'var(--form-page-top, 2rem)' }}>
-            <header className="dashboard-hero" style={{ marginBottom: 'var(--form-col-gap, 1.5rem)' }}>
+        <div className="container">
+            <header className="dashboard-hero">
                 <h1>Import from Excel</h1>
                 <p className="muted">
                     Upload an Excel file to import schema (Motivations, Parameters, Questions, QAM)

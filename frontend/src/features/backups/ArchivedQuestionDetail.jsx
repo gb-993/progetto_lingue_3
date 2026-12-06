@@ -49,7 +49,7 @@ export default function ArchivedQuestionDetail() {
 
     return (
         <div className="container">
-            <header className="dashboard-hero" style={{ marginBottom: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '1rem', flexWrap: 'wrap' }}>
+            <header className="dashboard-hero" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '1rem', flexWrap: 'wrap' }}>
                 <div>
                     <h1 style={{ marginBottom: '0.25rem' }}>Archived: {data.original_question_id}</h1>
                     <div className="muted" style={{ fontSize: '0.9rem' }}>

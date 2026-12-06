@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useMemo, useCallback, useId } from 'react';
 import { useNavigate } from 'react-router-dom';
 import cytoscape from 'cytoscape';
-import { Search, RotateCcw, Workflow, Maximize2 } from 'lucide-react';
+import { Search, RotateCcw, Maximize2 } from 'lucide-react';
 import api from '../../api';
 import usePersistentState from '../../utils/usePersistentState';
 
@@ -368,13 +368,8 @@ export default function ParameterGraph() {
 
     return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', minHeight: 'calc(100vh - 8rem)' }}>
-            <header style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <Workflow size={22} />
-                <h2 style={{ margin: 0 }}>Parameters Graph</h2>
-                <span className="muted small" style={{ marginLeft: '0.5rem' }}>
-                    Implicational dependencies between parameters. Click a node to inspect its chain;
-                    double-click to open it for editing.
-                </span>
+            <header className="dashboard-hero" style={{ marginBottom: 0 }}>
+                <h1>Parameters Graph</h1>
             </header>
 
             <div className="card" style={{ padding: '0.6rem 0.8rem' }}>

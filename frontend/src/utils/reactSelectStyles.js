@@ -36,4 +36,22 @@ const reactSelectStyles = {
     clearIndicator: (base) => ({ ...base, color: 'var(--text-muted)' }),
 };
 
+export const compactSelectStyles = {
+    ...reactSelectStyles,
+    control: (base, state) => ({
+        ...reactSelectStyles.control(base, state),
+        minHeight: 'calc(1.2em + 0.8rem + 2px)',
+        fontSize: '0.85rem',
+        borderRadius: '10px',
+    }),
+    valueContainer: (base) => ({ ...base, padding: '0 0.4rem' }),
+    input: (base) => ({ ...reactSelectStyles.input(base), margin: 0, padding: 0 }),
+    indicatorSeparator: (base) => ({ ...reactSelectStyles.indicatorSeparator(base), margin: '0.3rem 0' }),
+    dropdownIndicator: (base) => ({ ...reactSelectStyles.dropdownIndicator(base), padding: '0 0.3rem' }),
+    clearIndicator: (base) => ({ ...reactSelectStyles.clearIndicator(base), padding: '0 0.3rem' }),
+    multiValue: (base) => ({ ...reactSelectStyles.multiValue(base), margin: '1px 2px' }),
+    multiValueLabel: (base) => ({ ...reactSelectStyles.multiValueLabel(base), padding: '0 4px' }),
+    menu: (base) => ({ ...reactSelectStyles.menu(base), fontSize: '0.85rem' }),
+};
+
 export default reactSelectStyles;

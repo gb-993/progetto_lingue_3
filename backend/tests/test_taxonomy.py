@@ -214,6 +214,141 @@ def test_case_only_rename_of_same_entry_allowed(db_session):
     assert renamed["name"] == "Romance"
 
 
+def _unassigned(db, user, level):
+    rows = tx.get_tree(db=db, current_user=user)["unnormalized"][level]
+    return {r["name"]: r for r in rows}
+
+
+def _add_language(db, lang_id, **labels):
+    lang = models.Language(id=lang_id, name_full=lang_id, position=9, **labels)
+    db.add(lang)
+    db.commit()
+    return lang
+
+
+@pytest.mark.parametrize("written, expected", [
+    ("f1", "F1"),
+    ("  F1 ", "F1"),
+    ("F7", "F1"),
+    ("Romanse", None),
+    ("Celtic", None),
+])
+def test_unassigned_name_suggests_similar_entry(db_session, written, expected):
+    user = _admin(db_session)
+    _seed(db_session)
+    _add_language(db_session, "L2", family=written)
+    row = _unassigned(db_session, user, "families")[written]
+    assert (row["similar"] or {}).get("name") == expected
+    assert [lang["id"] for lang in row["languages"]] == ["L2"]
+
+
+def test_long_names_tolerate_two_typos_short_ones_only_one(db_session):
+    user = _admin(db_session)
+    tx.create_family(tx.FamilyCreate(name="Germanic"), db=db_session, current_user=user)
+    tx.create_family(tx.FamilyCreate(name="Slavic"), db=db_session, current_user=user)
+    _add_language(db_session, "L2", family="Grmanc")
+    _add_language(db_session, "L3", family="Germanik")
+    _add_language(db_session, "L4", family="Romanic")
+    _add_language(db_session, "L5", family="Slavc")
+    rows = _unassigned(db_session, user, "families")
+    assert rows["Germanik"]["similar"]["name"] == "Germanic"
+    assert rows["Slavc"]["similar"]["name"] == "Slavic"
+    assert rows["Grmanc"]["similar"] is None
+    assert rows["Romanic"]["similar"] is None
+
+
+def test_link_name_moves_languages_into_entry(db_session):
+    user = _admin(db_session)
+    t1, t2, f1, f2, g1, g2, lang = _seed(db_session)
+    other = _add_language(db_session, "L2", top_level_family="T2", family="f1", grp="G1")
+    out = tx.link_name_to_family(f1.id, tx.LinkNamePayload(name="f1"), db=db_session, current_user=user)
+    assert out == {"ok": True, "updated": 1}
+    db_session.refresh(other)
+    assert _labels(other) == ("T1", "F1", "G1")
+    assert other.family_id == f1.id
+    assert _language_versions(db_session, "L2")[0].note == "Taxonomy: 'f1' replaced by subfamily 'F1'"
+    assert _language_versions(db_session, "L1") == []
+    assert _unassigned(db_session, user, "families") == {}
+
+
+def test_link_name_on_each_level(db_session):
+    user = _admin(db_session)
+    t1, t2, f1, f2, g1, g2, lang = _seed(db_session)
+    top_lang = _add_language(db_session, "L2", top_level_family="t2")
+    group_lang = _add_language(db_session, "L3", grp="g 2")
+    tx.link_name_to_top_family(t2.id, tx.LinkNamePayload(name="t2"), db=db_session, current_user=user)
+    tx.link_name_to_group(g2.id, tx.LinkNamePayload(name="g 2"), db=db_session, current_user=user)
+    db_session.refresh(top_lang)
+    db_session.refresh(group_lang)
+    assert _labels(top_lang) == ("T2", "", "")
+    assert top_lang.top_family_id == t2.id
+    assert _labels(group_lang) == ("T2", "F2", "G2")
+    assert _ids(group_lang) == (t2.id, f2.id, g2.id)
+
+
+def test_link_name_rejects_existing_entry_name(db_session):
+    user = _admin(db_session)
+    t1, t2, f1, f2, *_ = _seed(db_session)
+    with pytest.raises(HTTPException) as exc:
+        tx.link_name_to_family(f1.id, tx.LinkNamePayload(name="F2"), db=db_session, current_user=user)
+    assert exc.value.detail == "'F2' is already a subfamily."
+
+
+def test_link_name_rejects_unused_name(db_session):
+    user = _admin(db_session)
+    t1, t2, f1, *_ = _seed(db_session)
+    with pytest.raises(HTTPException) as exc:
+        tx.link_name_to_family(f1.id, tx.LinkNamePayload(name="Nobody"), db=db_session, current_user=user)
+    assert exc.value.detail == "No languages use 'Nobody'."
+
+
+def test_link_name_unknown_entry(db_session):
+    user = _admin(db_session)
+    with pytest.raises(HTTPException) as exc:
+        tx.link_name_to_group(999, tx.LinkNamePayload(name="x"), db=db_session, current_user=user)
+    assert exc.value.status_code == 404
+    assert exc.value.detail == "Group not found"
+
+
+def test_link_name_keeps_surrounding_spaces(db_session):
+    user = _admin(db_session)
+    t1, t2, f1, *_ = _seed(db_session)
+    lang = _add_language(db_session, "L2", family=" F1 ")
+    tx.link_name_to_family(f1.id, tx.LinkNamePayload(name=" F1 "), db=db_session, current_user=user)
+    db_session.refresh(lang)
+    assert lang.family == "F1"
+
+
+def _incomplete(db, user, level):
+    rows = tx.get_tree(db=db, current_user=user)["incomplete"][level]
+    return {r["name"]: [lang["id"] for lang in r["languages"]] for r in rows}
+
+
+def test_language_without_group_is_listed_under_its_family(db_session):
+    user = _admin(db_session)
+    _seed(db_session)
+    _add_language(db_session, "L2", top_level_family="T1", family="F1")
+    assert _incomplete(db_session, user, "families") == {"F1": ["L2"]}
+    assert _incomplete(db_session, user, "top_families") == {}
+
+
+def test_language_without_subfamily_is_listed_under_its_top_family(db_session):
+    user = _admin(db_session)
+    _seed(db_session)
+    _add_language(db_session, "L2", top_level_family="T2")
+    assert _incomplete(db_session, user, "top_families") == {"T2": ["L2"]}
+
+
+def test_missing_level_ignored_when_box_has_no_children(db_session):
+    user = _admin(db_session)
+    tx.create_top_family(tx.TopFamilyCreate(name="Basque"), db=db_session, current_user=user)
+    tx.create_family(tx.FamilyCreate(name="Celtic"), db=db_session, current_user=user)
+    _add_language(db_session, "L2", top_level_family="Basque")
+    _add_language(db_session, "L3", family="Celtic")
+    assert _incomplete(db_session, user, "top_families") == {}
+    assert _incomplete(db_session, user, "families") == {}
+
+
 def test_tree_lists_languages_at_every_level(db_session):
     user = _admin(db_session)
     _seed(db_session)

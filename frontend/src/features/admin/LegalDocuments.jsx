@@ -44,8 +44,8 @@ export default function LegalDocuments() {
     }, []);
 
     return (
-        <div className="container" style={{ marginTop: 'var(--form-page-top, 2rem)' }}>
-            <header className="dashboard-hero" style={{ marginBottom: 'var(--form-card-header-mb, 1.5rem)' }}>
+        <div className="container">
+            <header className="dashboard-hero">
                 <h1>Legal Documents</h1>
                 <p className="muted">
                     Manage the versions of <strong>Terms of Use</strong> and
