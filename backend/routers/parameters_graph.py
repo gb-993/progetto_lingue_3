@@ -9,7 +9,6 @@ from services.logic_parser import (
     build_parser,
     _as_list,
     eval_node,
-    trace_evaluation_tree,
 )
 
 router = APIRouter(prefix="/api/admin/parameters/graph", tags=["Parameters Graph"])
@@ -188,40 +187,3 @@ def get_lang_values(
         "edges": edges_out,
     }
 
-
-# albero della condizione per il pannello laterale
-
-@router.get("/condition-tree/{param_id}")
-def get_condition_tree(
-    param_id: str,
-    lang: Optional[str] = Query(None),
-    db: Session = Depends(get_db),
-    current_user: models.User = Depends(require_admin),
-):
-    p = db.query(models.ParameterDef).filter(models.ParameterDef.id == param_id).first()
-    if not p:
-        raise HTTPException(status_code=404, detail="Parameter not found")
-
-    expr = (p.implicational_condition or "").strip()
-    base = {
-        "id": p.id,
-        "name": p.name or "",
-        "expression": expr,
-        "evaluated": bool(lang),
-        "tree": None,
-    }
-    if not expr:
-        return base
-
-    values: Dict[str, str] = _load_lang_values(db, lang) if lang else {}
-
-    root = _parse_safe(expr)
-    if root is None:
-        return {**base, "error": "parse error"}
-
-    try:
-        tree = trace_evaluation_tree(root, values)
-    except Exception as e:
-        return {**base, "error": str(e)}
-
-    return {**base, "tree": tree}

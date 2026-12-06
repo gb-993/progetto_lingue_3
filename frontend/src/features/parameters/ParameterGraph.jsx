@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import { useState, useEffect, useRef, useMemo, useCallback, useId } from 'react';
 import { useNavigate } from 'react-router-dom';
 import cytoscape from 'cytoscape';
 import { Search, RotateCcw, Workflow, Maximize2 } from 'lucide-react';
@@ -6,20 +6,20 @@ import api from '../../api';
 import usePersistentState from '../../utils/usePersistentState';
 
 const VALUE_COLORS = {
-    '+': { bg: '#1B5E20', border: '#0B3D13', text: '#ffffff' },
+    '+': { bg: '#16a34a', border: '#16a34a', text: '#ffffff' },
     '-': { bg: '#e9573b', border: '#e9573b', text: '#ffffff' },
-    '0': { bg: '#0D47A1', border: '#002171', text: '#ffffff' },
-    '?': { bg: '#616161', border: '#373737', text: '#ffffff' },
+    '0': { bg: '#616161', border: '#616161', text: '#ffffff' },
+    '?': { bg: '#fbbf24', border: '#fbbf24', text: '#15181c' },
     'unset': { bg: '#FAFAFA', border: '#BDBDBD', text: '#000000' },
 };
 
-const CHAIN_COLORS = {
-    focus: '#fbbf24', // nodo cliccato
-    up: '#4CAF50',    // antecedenti (incoming)
-    down: '#FF9800',  // conseguenti (outgoing)
-};
+const CHAIN_COLOR = '#3b82f6';
+
+const themeTextColor = () => getComputedStyle(document.documentElement).getPropertyValue('--text').trim() || '#15181c';
 
 const INITIAL_FILTERS = { schema: '', param_type: '', level: '' };
+
+const edgeSignLabel = (edge) => `${edge.negated ? 'NOT ' : ''}${edge.sign}`;
 
 const CY_STYLE = [
     {
@@ -46,9 +46,8 @@ const CY_STYLE = [
     { selector: 'node.val-question', style: { 'background-color': VALUE_COLORS['?'].bg, 'border-color': VALUE_COLORS['?'].border, 'color': VALUE_COLORS['?'].text } },
     { selector: 'node.val-unset', style: { 'background-color': VALUE_COLORS.unset.bg, 'border-color': VALUE_COLORS.unset.border, 'color': VALUE_COLORS.unset.text } },
 
-    { selector: 'node.focus', style: { 'border-color': CHAIN_COLORS.focus, 'border-width': 5 } },
-    { selector: 'node.up',    style: { 'border-color': CHAIN_COLORS.up,    'border-width': 4 } },
-    { selector: 'node.down',  style: { 'border-color': CHAIN_COLORS.down,  'border-width': 4 } },
+    { selector: 'node.focus', style: { 'border-color': themeTextColor, 'border-width': 5 } },
+    { selector: 'node.up, node.down', style: { 'border-color': CHAIN_COLOR, 'border-width': 4 } },
 
     { selector: 'node.is-inactive', style: { 'border-style': 'dashed', 'opacity': 0.6 } },
 
@@ -75,19 +74,10 @@ const CY_STYLE = [
     },
 
     {
-        selector: 'edge.chain-incoming',
+        selector: 'edge.chain-incoming, edge.chain-outgoing',
         style: {
-            'line-color': CHAIN_COLORS.up,
-            'target-arrow-color': CHAIN_COLORS.up,
-            'width': 3,
-            'label': 'data(displaySign)',
-        },
-    },
-    {
-        selector: 'edge.chain-outgoing',
-        style: {
-            'line-color': CHAIN_COLORS.down,
-            'target-arrow-color': CHAIN_COLORS.down,
+            'line-color': CHAIN_COLOR,
+            'target-arrow-color': CHAIN_COLOR,
             'width': 3,
             'label': 'data(displaySign)',
         },
@@ -123,9 +113,9 @@ export default function ParameterGraph() {
     const [search, setSearch] = usePersistentState('graph:search', '');
 
     const [selectedId, setSelectedId] = useState(null);
-    const [conditionTree, setConditionTree] = useState(null);
 
     const containerRef = useRef(null);
+    const legendRef = useRef(null);
     const cyRef = useRef(null);
     const finalValuesRef = useRef({});
 
@@ -175,14 +165,6 @@ export default function ParameterGraph() {
     }, [selectedLang, includeInactive]);
 
     useEffect(() => {
-        if (!selectedId) { setConditionTree(null); return; }
-        const params = selectedLang ? { lang: selectedLang } : {};
-        api.get(`/api/admin/parameters/graph/condition-tree/${selectedId}`, { params })
-            .then(res => setConditionTree(res.data))
-            .catch(() => setConditionTree(null));
-    }, [selectedId, selectedLang]);
-
-    useEffect(() => {
         if (!graph || !containerRef.current) return;
 
         const elements = [
@@ -197,7 +179,7 @@ export default function ParameterGraph() {
                     target: edge.target,
                     sign: edge.sign,
                     negated: !!edge.negated,
-                    displaySign: `${edge.negated ? 'NOT ' : ''}${edge.sign}`,
+                    displaySign: edgeSignLabel(edge),
                 },
             })),
         ];
@@ -218,9 +200,13 @@ export default function ParameterGraph() {
 
         const resizeObserver = new ResizeObserver(() => cy.resize());
         resizeObserver.observe(containerRef.current);
+        if (legendRef.current) resizeObserver.observe(legendRef.current);
+
+        const themeObserver = new MutationObserver(() => cy.style().update());
+        themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
         cyRef.current = cy;
-        return () => { resizeObserver.disconnect(); cy.destroy(); cyRef.current = null; };
+        return () => { resizeObserver.disconnect(); themeObserver.disconnect(); cy.destroy(); cyRef.current = null; };
     }, [graph, navigate]);
 
     useEffect(() => {
@@ -331,12 +317,28 @@ export default function ParameterGraph() {
     }, [filters, search]);
 
     const chain = useMemo(() => {
-        if (!selectedId || !cyRef.current) return null;
-        const node = cyRef.current.getElementById(selectedId);
-        if (!node || node.empty()) return null;
-        const up = node.incomers('node').map(neighbor => ({ id: neighbor.id(), label: neighbor.data('label') })).sort((a, b) => a.id.localeCompare(b.id));
-        const down = node.outgoers('node').map(neighbor => ({ id: neighbor.id(), label: neighbor.data('label') })).sort((a, b) => a.id.localeCompare(b.id));
-        return { id: node.id(), label: node.data('label'), up, down };
+        if (!selectedId || !graph) return null;
+        const nodeById = new Map(graph.nodes.map(node => [node.id, node]));
+        const node = nodeById.get(selectedId);
+        if (!node) return null;
+        const groupByNeighbor = (edges, neighborIdOf) => {
+            const byId = new Map();
+            edges.forEach(edge => {
+                const neighborId = neighborIdOf(edge);
+                const entry = byId.get(neighborId) || { id: neighborId, name: nodeById.get(neighborId)?.name, edges: [] };
+                entry.edges.push({ id: edge.id, sign: edgeSignLabel(edge) });
+                byId.set(neighborId, entry);
+            });
+            return [...byId.values()].sort((a, b) => a.id.localeCompare(b.id));
+        };
+        return {
+            id: node.id,
+            label: node.label,
+            name: node.name,
+            condition: node.condition,
+            up: groupByNeighbor(graph.edges.filter(edge => edge.target === selectedId), edge => edge.source),
+            down: groupByNeighbor(graph.edges.filter(edge => edge.source === selectedId), edge => edge.target),
+        };
     }, [selectedId, graph]);
 
     const finalValueOf = (id) => finalValuesRef.current[id] || null;
@@ -443,8 +445,9 @@ export default function ParameterGraph() {
                 </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 320px', gap: '0.75rem', flex: 1, minHeight: 500 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 360px', gap: '0.75rem', flex: 1, minHeight: 500 }}>
                 <div className="card" style={{ position: 'relative', minHeight: 500, padding: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+                    <Legend ref={legendRef} hasLang={!!selectedLang} />
                     {loading && (
                         <div className="muted" style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 2 }}>
                             Loading graph...
@@ -456,17 +459,14 @@ export default function ParameterGraph() {
                         </div>
                     )}
                     <div ref={containerRef} style={{ width: '100%', flex: 1, minHeight: 500 }} />
-
-                    <Legend hasLang={!!selectedLang} />
                 </div>
 
                 <SidePanel
                     chain={chain}
                     finalValueOf={finalValueOf}
                     onJump={jumpTo}
-                    conditionTree={conditionTree}
-                    selectedLang={selectedLang}
                     langValues={langValues}
+                    edgeSatisfiedById={edgeSatisfiedById}
                 />
             </div>
         </div>
@@ -487,11 +487,11 @@ const lineBox = (color, dashed) => (
     <span style={{ display: 'inline-block', width: 22, height: 0, borderTop: `2px ${dashed ? 'dashed' : 'solid'} ${color}` }} />
 );
 
-function Legend({ hasLang }) {
+function Legend({ hasLang, ref }) {
     return (
-        <div style={{
+        <div ref={ref} style={{
             display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.4rem 1rem',
-            padding: '0.5rem 0.75rem', background: 'var(--surface)', borderTop: '1px solid var(--border)',
+            padding: '0.5rem 0.75rem', background: 'var(--surface)',
         }}>
             {hasLang && (
                 <>
@@ -499,145 +499,179 @@ function Legend({ hasLang }) {
                     <Item swatch={colorBox(VALUE_COLORS['+'].bg)} label="+" />
                     <Item swatch={colorBox(VALUE_COLORS['-'].bg)} label="−" />
                     <Item swatch={colorBox(VALUE_COLORS['0'].bg)} label="0" />
+                    <Item swatch={colorBox(VALUE_COLORS['?'].bg)} label="?" />
                     <Item swatch={colorBox(VALUE_COLORS.unset.bg, VALUE_COLORS.unset.border)} label="unset" />
                 </>
             )}
             <strong style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginLeft: hasLang ? '0.75rem' : 0 }}>CHAIN (on click)</strong>
-            <Item swatch={colorBox('transparent', CHAIN_COLORS.focus)} label="selected" />
-            <Item swatch={lineBox(CHAIN_COLORS.up)} label="antecedent" />
-            <Item swatch={lineBox(CHAIN_COLORS.down)} label="consequent" />
+            <Item swatch={colorBox('transparent', 'var(--text)')} label="selected" />
+            <Item swatch={lineBox(CHAIN_COLOR)} label="linked" />
             {hasLang && <Item swatch={lineBox('var(--text-muted)', true)} label="dashed = not satisfied" />}
         </div>
     );
 }
 
-function SidePanel({ chain, finalValueOf, onJump, conditionTree, selectedLang, langValues }) {
+function SidePanel({ chain, finalValueOf, onJump, langValues, edgeSatisfiedById }) {
     const finalForSelected = chain && langValues
         ? (langValues.nodes || []).find(node => node.id === chain.id)
         : null;
 
     return (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', minHeight: 0 }}>
-            <div className="card" style={{ padding: 'var(--form-box-pad, 0.7rem 0.9rem)' }}>
-                <h4 style={{ margin: '0 0 0.4rem', fontSize: '0.85rem' }}>
-                    {chain ? `Selected: ${chain.label}` : 'No node selected'}
-                </h4>
-                {!chain && <p className="muted small" style={{ margin: 0 }}>Click a node in the graph to see its dependency chain.</p>}
-                {chain && finalForSelected && (
-                    <div style={{ marginBottom: '0.4rem', fontSize: '0.78rem' }}>
-                        <span className="muted">Final value: </span>
-                        <strong>{finalForSelected.final === 'unset' ? '—' : finalForSelected.final}</strong>
-                        {finalForSelected.condition_satisfied != null && (
-                            <span className="muted" style={{ marginLeft: '0.6rem' }}>
-                                condition {finalForSelected.condition_satisfied ? 'satisfied' : 'not satisfied'}
-                            </span>
-                        )}
-                    </div>
-                )}
-                {chain && (
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.6rem' }}>
-                        <ChainList title="Antecedents" subtitle="" items={chain.up} finalValueOf={finalValueOf} onJump={onJump} hasLang={!!selectedLang} />
-                        <ChainList title="Consequents" subtitle="" items={chain.down} finalValueOf={finalValueOf} onJump={onJump} hasLang={!!selectedLang} />
-                    </div>
-                )}
-            </div>
-
-            <div className="card" style={{ padding: 'var(--form-box-pad, 0.7rem 0.9rem)', flex: 1, overflow: 'auto' }}>
-                <h4 style={{ margin: '0 0 0.5rem', fontSize: '0.85rem' }}>Implicational condition</h4>
-                <ConditionTreeView data={conditionTree} />
-            </div>
-        </div>
-    );
-}
-
-function ChainList({ title, subtitle, items, finalValueOf, onJump, hasLang }) {
-    return (
-        <div>
-            <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
-                <strong>{title}</strong> {subtitle}
-            </div>
-            {items.length === 0 ? (
-                <p className="muted small" style={{ margin: '0.2rem 0' }}>—</p>
-            ) : (
-                <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
-                    {items.map(item => {
-                        const finalValue = hasLang ? finalValueOf(item.id) : null;
-                        return (
-                            <li key={item.id} style={{ marginTop: '0.15rem' }}>
-                                <button
-                                    type="button"
-                                    onClick={() => onJump(item.id)}
-                                    title={item.label}
-                                    style={{
-                                        background: 'none', border: 'none', padding: 0, cursor: 'pointer',
-                                        color: 'var(--brand)', textAlign: 'left', font: 'inherit', fontSize: '0.8rem',
-                                    }}
-                                >
-                                    {item.id}{finalValue && finalValue !== 'unset' ? ` (${finalValue === 'unset' ? '—' : finalValue})` : ''}
-                                </button>
-                            </li>
-                        );
-                    })}
-                </ul>
+        <div className="card" style={{ padding: 'var(--form-box-pad, 0.7rem 0.9rem)', overflow: 'auto', minHeight: 0 }}>
+            <h4 style={{ margin: '0 0 0.4rem', fontSize: '0.85rem' }}>
+                {chain ? `Selected: ${chain.label}` : 'No node selected'}
+            </h4>
+            {!chain && <p className="muted small" style={{ margin: 0 }}>Click a node in the graph to see its dependency chain.</p>}
+            {chain && finalForSelected && (
+                <div style={{ marginBottom: '0.4rem', fontSize: '0.78rem' }}>
+                    <span className="muted">Final value: </span>
+                    <strong>{finalForSelected.final === 'unset' ? '—' : finalForSelected.final}</strong>
+                    {finalForSelected.condition_satisfied != null && (
+                        <span className="muted" style={{ marginLeft: '0.6rem' }}>
+                            condition {finalForSelected.condition_satisfied ? 'satisfied' : 'not satisfied'}
+                        </span>
+                    )}
+                </div>
+            )}
+            {chain && (
+                <ChainDiagram
+                    chain={chain}
+                    finalValueOf={finalValueOf}
+                    hasLang={!!langValues}
+                    edgeSatisfiedById={edgeSatisfiedById}
+                    onJump={onJump}
+                />
+            )}
+            {chain?.condition && (
+                <div style={{ marginTop: '0.6rem', fontSize: '0.75rem' }}>
+                    <span className="muted">Condition: </span>
+                    <code>{chain.condition}</code>
+                </div>
             )}
         </div>
     );
 }
 
-function ConditionTreeView({ data }) {
-    if (!data) return <p className="muted small" style={{ margin: 0 }}>—</p>;
-    if (!data.expression) return <p className="muted small" style={{ margin: 0 }}>This parameter has no implicational condition.</p>;
-    if (!data.tree) {
-        return (
-            <div>
-                <code style={{ fontSize: '0.75rem' }}>{data.expression}</code>
-                <p className="muted small" style={{ margin: '0.3rem 0 0' }}>{data.error || 'Cannot parse'}</p>
-            </div>
-        );
-    }
+const DIAGRAM = { width: 340, boxW: 64, boxH: 26, rowH: 36 };
+
+function ChainDiagram({ chain, finalValueOf, hasLang, edgeSatisfiedById, onJump }) {
+    const markerId = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+    const { width, boxW, rowH } = DIAGRAM;
+    const rows = Math.max(chain.up.length, chain.down.length, 1);
+    const height = rows * rowH;
+    const centerX = (width - boxW) / 2;
+    const centerY = height / 2;
+    const rightX = width - boxW;
+    const rowY = (count, index) => centerY + (index - (count - 1) / 2) * rowH;
+
+    const colorsOf = (id) => {
+        if (!hasLang) return { bg: 'var(--surface-2)', text: 'var(--text)' };
+        return VALUE_COLORS[finalValueOf(id)] || VALUE_COLORS.unset;
+    };
+    const signOf = (group) => group.edges.map(edge => edge.sign).join(' / ');
+    const isUnsatisfied = (group) => hasLang && group.edges.every(edge => edgeSatisfiedById[edge.id] === false);
+
     return (
         <div>
-            <code style={{ fontSize: '0.75rem', display: 'block', marginBottom: '0.5rem', color: 'var(--text-muted)' }}>
-                {data.expression}
-            </code>
-            <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
-                <TreeNode node={data.tree} evaluated={data.evaluated} />
-            </ul>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.72rem', color: 'var(--text-muted)', marginBottom: '0.3rem' }}>
+                <strong>Antecedents</strong>
+                <strong>Consequents</strong>
+            </div>
+            <svg width="100%" viewBox={`0 -4 ${width} ${height + 8}`} style={{ display: 'block' }}>
+                <defs>
+                    <marker id={markerId} viewBox="0 0 10 10" refX="10" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+                        <path d="M0,0 L10,5 L0,10 z" fill={CHAIN_COLOR} />
+                    </marker>
+                </defs>
+
+                {chain.up.map((group, index) => (
+                    <DiagramArrow
+                        key={`up-${group.id}`}
+                        from={[boxW, rowY(chain.up.length, index)]}
+                        to={[centerX - 1, centerY]}
+                        marker={`url(#${markerId})`}
+                        label={signOf(group)}
+                        labelAt={0.4}
+                        dashed={isUnsatisfied(group)}
+                    />
+                ))}
+                {chain.down.map((group, index) => (
+                    <DiagramArrow
+                        key={`down-${group.id}`}
+                        from={[centerX + boxW, centerY]}
+                        to={[rightX - 1, rowY(chain.down.length, index)]}
+                        marker={`url(#${markerId})`}
+                        label={signOf(group)}
+                        labelAt={0.6}
+                        dashed={isUnsatisfied(group)}
+                    />
+                ))}
+
+                {chain.up.length === 0 && <DiagramEmpty x={boxW / 2} y={centerY} />}
+                {chain.down.length === 0 && <DiagramEmpty x={rightX + boxW / 2} y={centerY} />}
+
+                {chain.up.map((group, index) => (
+                    <DiagramBox
+                        key={group.id}
+                        x={0} y={rowY(chain.up.length, index)}
+                        id={group.id} name={group.name}
+                        colors={colorsOf(group.id)} stroke={CHAIN_COLOR}
+                        onClick={() => onJump(group.id)}
+                    />
+                ))}
+                <DiagramBox
+                    x={centerX} y={centerY}
+                    id={chain.id} name={chain.name}
+                    colors={colorsOf(chain.id)} stroke="var(--text)" strokeWidth={3}
+                />
+                {chain.down.map((group, index) => (
+                    <DiagramBox
+                        key={group.id}
+                        x={rightX} y={rowY(chain.down.length, index)}
+                        id={group.id} name={group.name}
+                        colors={colorsOf(group.id)} stroke={CHAIN_COLOR}
+                        onClick={() => onJump(group.id)}
+                    />
+                ))}
+            </svg>
         </div>
     );
 }
 
-function TreeNode({ node, evaluated, depth = 0 }) {
-    const isLeaf = node.type === 'LEAF';
-    const isSatisfied = node.result === true;
+function DiagramBox({ x, y, id, name, colors, stroke, strokeWidth = 2, onClick }) {
+    const { boxW, boxH } = DIAGRAM;
     return (
-        <li style={{ marginBottom: '0.2rem' }}>
-            <div style={{
-                display: 'flex', gap: '0.4rem', alignItems: 'baseline',
-                paddingLeft: `${depth * 0.9}rem`, fontSize: '0.8rem',
-            }}>
-                {evaluated && (
-                    <span style={{ color: isSatisfied ? 'var(--ok)' : 'var(--bad)', fontWeight: 700, minWidth: '0.9rem' }}>
-                        {isSatisfied ? '✓' : '✗'}
-                    </span>
-                )}
-                <span style={{ fontWeight: isLeaf ? 600 : 700, color: isLeaf ? 'inherit' : 'var(--text-muted)' }}>
-                    {node.label}
-                </span>
-                {evaluated && isLeaf && (
-                    <span className="muted" style={{ fontSize: '0.7rem' }}>
-                        current: {node.actual_value && node.actual_value !== 'None' ? node.actual_value : '—'}
-                    </span>
-                )}
-            </div>
-            {node.children?.length > 0 && (
-                <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
-                    {node.children.map((child, index) => (
-                        <TreeNode key={index} node={child} evaluated={evaluated} depth={depth + 1} />
-                    ))}
-                </ul>
-            )}
-        </li>
+        <g onClick={onClick} style={{ cursor: onClick ? 'pointer' : 'default' }}>
+            <title>{name ? `${id} — ${name}` : id}</title>
+            <rect x={x} y={y - boxH / 2} width={boxW} height={boxH} rx={6} style={{ fill: colors.bg, stroke, strokeWidth }} />
+            <text x={x + boxW / 2} y={y} textAnchor="middle" dominantBaseline="central" style={{ fontSize: 13, fontWeight: 700, fill: colors.text }}>
+                {id}
+            </text>
+        </g>
     );
 }
 
+function DiagramArrow({ from, to, marker, label, labelAt, dashed }) {
+    const [x1, y1] = from;
+    const [x2, y2] = to;
+    return (
+        <g opacity={dashed ? 0.55 : 1}>
+            <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={CHAIN_COLOR} strokeWidth={2} strokeDasharray={dashed ? '5 4' : undefined} markerEnd={marker} />
+            <text
+                x={x1 + (x2 - x1) * labelAt}
+                y={y1 + (y2 - y1) * labelAt}
+                textAnchor="middle"
+                dominantBaseline="central"
+                style={{ fontSize: 11, fontWeight: 700, fill: 'var(--text)', stroke: 'var(--surface)', strokeWidth: 4, paintOrder: 'stroke' }}
+            >
+                {label}
+            </text>
+        </g>
+    );
+}
+
+function DiagramEmpty({ x, y }) {
+    return (
+        <text x={x} y={y} textAnchor="middle" dominantBaseline="central" style={{ fontSize: 12, fill: 'var(--text-muted)' }}>—</text>
+    );
+}
