@@ -391,57 +391,55 @@ export default function QuestionRow({ question, value, onChange, currentLangId, 
                         marginBottom: value.examples.length > 0 ? '1rem' : 0,
                     }}>
                         {value.examples.map((example, index) => (
-                            <div key={example.tempId} className="example-card" style={{ padding: '0.65rem 0.8rem', background: 'var(--surface-2)', borderRadius: 'var(--radius-sm)', position: 'relative' }}>
-                                <div style={{ position: 'absolute', top: '0.3rem', right: '0.4rem', display: 'flex', gap: '0.15rem' }}>
-                                    <button
-                                        type="button"
-                                        onClick={() => handleMoveExample(example.tempId, -1)}
-                                        disabled={index === 0}
-                                        className="btn"
-                                        style={{ borderColor: 'transparent', padding: '0.2rem 0.45rem' }}
-                                        title="Move this example up"
-                                        aria-label="Move example up"
-                                    >
-                                        ▲
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => handleMoveExample(example.tempId, 1)}
-                                        disabled={index === value.examples.length - 1}
-                                        className="btn"
-                                        style={{ borderColor: 'transparent', padding: '0.2rem 0.45rem' }}
-                                        title="Move this example down"
-                                        aria-label="Move example down"
-                                    >
-                                        ▼
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => handleCopyExample(example)}
-                                       
-                                        className="btn"
-                                        style={{ borderColor: 'transparent', color: recentlyCopiedTempId === example.tempId ? 'var(--ok)' : 'inherit' }}
-                                        title="Copy this example to the clipboard (paste it into any question of this language)"
-                                    >
-                                        {recentlyCopiedTempId === example.tempId ? '✓ Copied!' : 'Copy'}
-                                    </button>
-                                    <button type="button" onClick={() => handleRemoveExample(example.tempId)} className="btn" style={{ color: 'var(--brand)', borderColor: 'transparent' }}>Remove</button>
-                                </div>
-                                <div className="example-card__head">
-                                    <h4>Example #{index + 1}</h4>
-                                    {isAdmin ? (
-                                        <NoticeToggle
-                                            kind="fake"
-                                            on={example.is_test}
-                                            onChange={(on) => handleExampleChange(example.tempId, 'is_test', on)}
-                                            title="Fake example: the square of this parameter turns yellow"
-                                        />
-                                    ) : (example.is_test && (
-                                        <NoticeToggle kind="fake" on title="Fake example: marked by an admin" />
-                                    ))}
-                                </div>
-
+                            <div key={example.tempId} className="example-card" style={{ padding: '0.65rem 0.8rem', background: 'var(--surface-2)', borderRadius: 'var(--radius-sm)' }}>
                                 <div className="example-card__fields">
+                                    <h4 className="example-card__title">Example #{index + 1}</h4>
+                                    <div className="example-card__head">
+                                        {isAdmin ? (
+                                            <NoticeToggle
+                                                kind="fake"
+                                                on={example.is_test}
+                                                onChange={(on) => handleExampleChange(example.tempId, 'is_test', on)}
+                                                title="Fake example: the square of this parameter turns yellow"
+                                            />
+                                        ) : (example.is_test && (
+                                            <NoticeToggle kind="fake" on title="Fake example: marked by an admin" />
+                                        ))}
+                                        <div className="example-card__actions">
+                                            <button
+                                                type="button"
+                                                onClick={() => handleMoveExample(example.tempId, -1)}
+                                                disabled={index === 0}
+                                                className="btn"
+                                                style={{ borderColor: 'transparent', padding: '0.2rem 0.45rem' }}
+                                                title="Move this example up"
+                                                aria-label="Move example up"
+                                            >
+                                                ▲
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => handleMoveExample(example.tempId, 1)}
+                                                disabled={index === value.examples.length - 1}
+                                                className="btn"
+                                                style={{ borderColor: 'transparent', padding: '0.2rem 0.45rem' }}
+                                                title="Move this example down"
+                                                aria-label="Move example down"
+                                            >
+                                                ▼
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => handleCopyExample(example)}
+                                                className="btn"
+                                                style={{ borderColor: 'transparent', color: recentlyCopiedTempId === example.tempId ? 'var(--ok)' : 'inherit' }}
+                                                title="Copy this example to the clipboard (paste it into any question of this language)"
+                                            >
+                                                {recentlyCopiedTempId === example.tempId ? '✓ Copied!' : 'Copy'}
+                                            </button>
+                                            <button type="button" onClick={() => handleRemoveExample(example.tempId)} className="btn" style={{ color: 'var(--brand)', borderColor: 'transparent' }}>Remove</button>
+                                        </div>
+                                    </div>
                                     <label htmlFor={`ex-${example.tempId}-textarea`}>Example text</label>
                                     <textarea id={`ex-${example.tempId}-textarea`} rows="1" value={example.textarea || ''} onChange={e => handleExampleChange(example.tempId, 'textarea', e.target.value)} style={{ width: '100%', resize: 'vertical', minHeight: 'unset' }} />
                                     <label htmlFor={`ex-${example.tempId}-transliteration`}>Transliteration</label>
