@@ -1149,6 +1149,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{ outline:2px sol
   border-inline-start:1px solid color-mix(in oklab, var(--border) 60%, transparent);
   white-space:nowrap;
   vertical-align:middle;
+  width:1%;
 }
 .table thead .col-actions{ text-align:center }
 .table .col-actions .row-actions{ flex-wrap:nowrap }
