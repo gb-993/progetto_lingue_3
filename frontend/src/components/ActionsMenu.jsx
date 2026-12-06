@@ -123,7 +123,7 @@ export function RowActionsMenu({ items, title = 'More actions' }) {
                 aria-haspopup="menu"
                 aria-expanded={open}
                 title={title}
-                style={{ paddingLeft: '0.55rem', paddingRight: '0.55rem', fontWeight: 700 }}
+                style={{ paddingLeft: '0.55rem', paddingRight: '0.55rem', fontWeight: 'var(--fw-bold)' }}
             >
                 ⋯
             </button>

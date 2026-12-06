@@ -339,12 +339,12 @@ export default function LanguageForm() {
                     <div data-presence-section="taxonomy" className="form-box">
                         <div className="form-box-title">
                             <span>Taxonomy<PresenceDot presence={presence.at('taxonomy')} /></span>
-                            <Link to="/admin/taxonomy" style={{ fontSize: 'var(--fs-sm)', fontWeight: 400 }}>Manage taxonomy →</Link>
+                            <Link to="/admin/taxonomy" style={{ fontSize: 'var(--fs-sm)', fontWeight: 'var(--fw-regular)' }}>Manage taxonomy →</Link>
                         </div>
 
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 'var(--form-grid-gap, 0.75rem)' }}>
                             <div>
-                                <label style={{ display: 'block', fontWeight: 600, fontSize: 'var(--fs-1)' }}>Top-Family</label>
+                                <label style={{ display: 'block', fontWeight: 'var(--fw-semibold)', fontSize: 'var(--fs-1)' }}>Top-Family</label>
                                 <select
                                     value={formData.top_family_id}
                                     onChange={handleTopChange}
@@ -357,7 +357,7 @@ export default function LanguageForm() {
                                 </select>
                             </div>
                             <div>
-                                <label style={{ display: 'block', fontWeight: 600, fontSize: 'var(--fs-1)' }}>Subfamily</label>
+                                <label style={{ display: 'block', fontWeight: 'var(--fw-semibold)', fontSize: 'var(--fs-1)' }}>Subfamily</label>
                                 <select
                                     value={formData.family_id}
                                     onChange={handleFamilyChange}
@@ -372,7 +372,7 @@ export default function LanguageForm() {
                                 </select>
                             </div>
                             <div>
-                                <label style={{ display: 'block', fontWeight: 600, fontSize: 'var(--fs-1)' }}>Group</label>
+                                <label style={{ display: 'block', fontWeight: 'var(--fw-semibold)', fontSize: 'var(--fs-1)' }}>Group</label>
                                 <select
                                     value={formData.group_id}
                                     onChange={handleGroupChange}
@@ -447,7 +447,7 @@ export default function LanguageForm() {
                     <div className="form-section">
                     <div style={{display: 'flex', alignItems: 'center', gap: '0.5rem'}}>
                         <input type="checkbox" id="historical_language" name="historical_language" checked={formData.historical_language} onChange={handleChange} />
-                        <label htmlFor="historical_language" style={{fontWeight: 'bold'}}>Historical language<PresenceDot presence={presence.at('historical_language')} /></label>
+                        <label htmlFor="historical_language" style={{fontWeight: 'var(--fw-bold)'}}>Historical language<PresenceDot presence={presence.at('historical_language')} /></label>
                     </div>
 
                     <div>

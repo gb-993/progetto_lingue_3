@@ -451,7 +451,7 @@ export default function QuestionForm({ mode = 'page' }) {
                         borderTop: '1px solid var(--border)',
                         background: 'var(--surface-2)',
                         cursor: 'pointer',
-                        fontWeight: 600,
+                        fontWeight: 'var(--fw-semibold)',
                         fontSize: 'var(--fs-md)',
                         color: 'var(--link)',
                     }}
@@ -725,7 +725,7 @@ export default function QuestionForm({ mode = 'page' }) {
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', paddingBottom: '0.6rem', whiteSpace: 'nowrap' }}>
                             <input type="checkbox" id="is_stop_question" name="is_stop_question" checked={formData.is_stop_question} onChange={handleChange} />
-                            <label htmlFor="is_stop_question" style={{ fontWeight: 'bold' }}>Stop Question<PresenceDot presence={presence.at('is_stop_question')} /></label>
+                            <label htmlFor="is_stop_question" style={{ fontWeight: 'var(--fw-bold)' }}>Stop Question<PresenceDot presence={presence.at('is_stop_question')} /></label>
                         </div>
                         <div>
                             <label className="form-label">Question ID<PresenceDot presence={presence.at('id')} /></label>
@@ -911,7 +911,7 @@ export default function QuestionForm({ mode = 'page' }) {
                             </div>
 
                             <div style={{ marginBottom: 'var(--form-field-mb, 1rem)' }}>
-                                <label style={{ fontWeight: 'bold' }}>Code</label>
+                                <label style={{ fontWeight: 'var(--fw-bold)' }}>Code</label>
                                 <input
                                     type="text"
                                     value={editMotData.code}
@@ -921,7 +921,7 @@ export default function QuestionForm({ mode = 'page' }) {
                                 />
                             </div>
                             <div style={{ marginBottom: '1.2rem' }}>
-                                <label style={{ fontWeight: 'bold' }}>Description (Label)</label>
+                                <label style={{ fontWeight: 'var(--fw-bold)' }}>Description (Label)</label>
                                 <textarea
                                     rows="3"
                                     value={editMotData.label}

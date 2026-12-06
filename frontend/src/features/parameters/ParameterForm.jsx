@@ -481,11 +481,11 @@ export default function ParameterForm() {
                         <h3 style={{ color: 'var(--bad)', marginTop: 0 }}>Deactivate Parameter</h3>
                         <form onSubmit={submitDeactivation}>
                             <div style={{ marginBottom: 'var(--form-field-mb, 1rem)' }}>
-                                <label style={{ fontWeight: 'bold' }}>Admin Password</label>
+                                <label style={{ fontWeight: 'var(--fw-bold)' }}>Admin Password</label>
                                 <input type="password" required value={deactivateForm.password} onChange={e => setDeactivateForm({...deactivateForm, password: e.target.value})} style={{ width: '100%' }} />
                             </div>
                             <div style={{ marginBottom: '1.5rem' }}>
-                                <label style={{ fontWeight: 'bold' }}>Reason (optional)</label>
+                                <label style={{ fontWeight: 'var(--fw-bold)' }}>Reason (optional)</label>
                                 <textarea rows="2" value={deactivateForm.reason} onChange={e => setDeactivateForm({...deactivateForm, reason: e.target.value})} style={{ width: '100%' }} />
                             </div>
                             <div style={{ display: 'flex', gap: '1rem', justifyContent: 'flex-end' }}>
@@ -538,7 +538,7 @@ export default function ParameterForm() {
                             <div>
                                 <label className="form-label">Parameter ID<PresenceDot presence={presence.at('id')} /></label>
                                 <input type="text" name="id" value={formData.id} onChange={handleIdChange} required maxLength={10} style={{width: '100%', borderColor: idWarning ? 'var(--brand)' : 'inherit'}} />
-                                {idWarning && <p style={{color: 'var(--brand)', fontSize: 'var(--fs-md)', marginTop: '0.4rem', fontWeight: 'bold'}}>{idWarning}</p>}
+                                {idWarning && <p style={{color: 'var(--brand)', fontSize: 'var(--fs-md)', marginTop: '0.4rem', fontWeight: 'var(--fw-bold)'}}>{idWarning}</p>}
                             </div>
                             <div>
                                 <label className="form-label">Position<PresenceDot presence={presence.at('position')} /></label>
@@ -632,7 +632,7 @@ export default function ParameterForm() {
                                 placeholder="e.g. (+FGM | -ABC)"
                                 style={{width: '100%', borderColor: syntaxError ? 'var(--brand)' : 'inherit'}}
                             />
-                            {syntaxError && <p style={{color: 'var(--brand)', fontSize: 'var(--fs-md)', marginTop: '0.4rem', fontWeight: 'bold'}}>{syntaxError}</p>}
+                            {syntaxError && <p style={{color: 'var(--brand)', fontSize: 'var(--fs-md)', marginTop: '0.4rem', fontWeight: 'var(--fw-bold)'}}>{syntaxError}</p>}
                         </div>
 
                         <div data-needs-work-section="description_of_the_implicational_condition">
@@ -661,13 +661,13 @@ export default function ParameterForm() {
                         </div>
                         <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 'var(--form-grid-gap, 1.5rem)', marginTop: 'var(--form-field-mb, 1rem)' }}>
                             <div style={{ minWidth: 0 }}>
-                                <label style={{ fontWeight: 'bold', display: 'block', marginBottom: '0.5rem', color: 'var(--text-muted)' }}>Questions</label>
+                                <label style={{ fontWeight: 'var(--fw-bold)', display: 'block', marginBottom: '0.5rem', color: 'var(--text-muted)' }}>Questions</label>
                                 {normalQuestions.length > 0 ? (
                                     <div>
                                         {normalQuestions.map(question => (
                                             <div key={question.id} style={{ ...questionRowStyle, opacity: question.is_active ? 1 : 0.5 }}>
                                                 <div style={{ flex: '1 1 auto', minWidth: 0, overflowWrap: 'anywhere' }}>
-                                                    <span style={{ fontWeight: 600, marginRight: '0.5rem' }}>{question.id}</span>
+                                                    <span style={{ fontWeight: 'var(--fw-semibold)', marginRight: '0.5rem' }}>{question.id}</span>
                                                     <span>{question.text} {question.is_active ? '' : '(Inactive)'}</span>
                                                 </div>
                                                 <div style={{ flex: '0 0 auto', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '0.4rem' }}>
@@ -718,13 +718,13 @@ export default function ParameterForm() {
                             </div>
 
                             <div style={{ minWidth: 0 }}>
-                                <label style={{ fontWeight: 'bold', display: 'block', marginBottom: '0.5rem', color: 'var(--text-muted)' }}>Stop questions</label>
+                                <label style={{ fontWeight: 'var(--fw-bold)', display: 'block', marginBottom: '0.5rem', color: 'var(--text-muted)' }}>Stop questions</label>
                                 {stopQuestions.length > 0 ? (
                                     <div>
                                         {stopQuestions.map(question => (
                                             <div key={question.id} style={{ ...questionRowStyle, opacity: question.is_active ? 1 : 0.5 }}>
                                                 <div style={{ flex: '1 1 auto', minWidth: 0, overflowWrap: 'anywhere' }}>
-                                                    <span style={{ fontWeight: 600, marginRight: '0.5rem' }}>{question.id}</span>
+                                                    <span style={{ fontWeight: 'var(--fw-semibold)', marginRight: '0.5rem' }}>{question.id}</span>
                                                     <span>{question.text} {question.is_active ? '' : '(Inactive)'}</span>
                                                 </div>
                                                 <div style={{ flex: '0 0 auto', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '0.4rem' }}>

@@ -388,7 +388,7 @@ export default function ParameterList() {
                     <thead>
                         <tr>
                             <th style={{ paddingRight: 0 }} title="Checked = included in the selected-parameters export">
-                                <span style={{ display: 'block', fontSize: 'var(--fs-xs)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.5px', color: 'var(--text-muted)' }}>
+                                <span style={{ display: 'block', fontSize: 'var(--fs-sm)', fontWeight: 'var(--fw-bold)', textTransform: 'uppercase', letterSpacing: 'var(--ls-caps)', color: 'var(--text-muted)' }}>
                                     Incl.
                                 </span>
                                 <input
@@ -463,7 +463,7 @@ export default function ParameterList() {
                                             ⋮⋮
                                         </td>
                                     )}
-                                    <td style={{ fontWeight: 'bold' }}>{param.id}</td>
+                                    <td style={{ fontWeight: 'var(--fw-bold)' }}>{param.id}</td>
                                     <td>{param.name}</td>
                                     <td>
                                         {(param.needs_work || []).length > 0 && (
@@ -529,7 +529,7 @@ const inputStyle = { width: '100%', padding: 'var(--filter-card-input-pad, 0.45r
 function FilterField({ label, children }) {
     return (
         <div>
-            <label style={{ display: 'block', fontSize: 'var(--fs-xs)', fontWeight: 700, marginBottom: '0.25rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+            <label style={{ display: 'block', fontSize: 'var(--fs-sm)', fontWeight: 'var(--fw-bold)', marginBottom: '0.25rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: 'var(--ls-caps)' }}>
                 {label}
             </label>
             {children}

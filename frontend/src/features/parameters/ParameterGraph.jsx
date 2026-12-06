@@ -374,7 +374,7 @@ export default function ParameterGraph() {
 
             <div className="card" style={{ padding: '0.6rem 0.8rem' }}>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem', alignItems: 'center' }}>
-                    <label style={{ display: 'flex', flexDirection: 'column', fontSize: 'var(--fs-xs)', color: 'var(--text-muted)' }}>
+                    <label style={{ display: 'flex', flexDirection: 'column', fontSize: 'var(--fs-sm)', color: 'var(--text-muted)' }}>
                         Language
                         <select value={selectedLang} onChange={e => setSelectedLang(e.target.value)} style={{ minWidth: 160 }}>
                             <option value="">— none —</option>
@@ -384,7 +384,7 @@ export default function ParameterGraph() {
                         </select>
                     </label>
 
-                    <label style={{ display: 'flex', flexDirection: 'column', fontSize: 'var(--fs-xs)', color: 'var(--text-muted)' }}>
+                    <label style={{ display: 'flex', flexDirection: 'column', fontSize: 'var(--fs-sm)', color: 'var(--text-muted)' }}>
                         Schema
                         <select value={filters.schema} onChange={e => setFilters(prev => ({ ...prev, schema: e.target.value }))}>
                             <option value="">All</option>
@@ -392,7 +392,7 @@ export default function ParameterGraph() {
                         </select>
                     </label>
 
-                    <label style={{ display: 'flex', flexDirection: 'column', fontSize: 'var(--fs-xs)', color: 'var(--text-muted)' }}>
+                    <label style={{ display: 'flex', flexDirection: 'column', fontSize: 'var(--fs-sm)', color: 'var(--text-muted)' }}>
                         Type
                         <select value={filters.param_type} onChange={e => setFilters(prev => ({ ...prev, param_type: e.target.value }))}>
                             <option value="">All</option>
@@ -400,7 +400,7 @@ export default function ParameterGraph() {
                         </select>
                     </label>
 
-                    <label style={{ display: 'flex', flexDirection: 'column', fontSize: 'var(--fs-xs)', color: 'var(--text-muted)' }}>
+                    <label style={{ display: 'flex', flexDirection: 'column', fontSize: 'var(--fs-sm)', color: 'var(--text-muted)' }}>
                         Level
                         <select value={filters.level} onChange={e => setFilters(prev => ({ ...prev, level: e.target.value }))}>
                             <option value="">All</option>
@@ -490,7 +490,7 @@ function Legend({ hasLang, ref }) {
         }}>
             {hasLang && (
                 <>
-                    <strong style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-muted)' }}>VALUE</strong>
+                    <strong style={{ fontSize: 'var(--fs-sm)', color: 'var(--text-muted)' }}>VALUE</strong>
                     <Item swatch={colorBox(VALUE_COLORS['+'].bg)} label="+" />
                     <Item swatch={colorBox(VALUE_COLORS['-'].bg)} label="−" />
                     <Item swatch={colorBox(VALUE_COLORS['0'].bg)} label="0" />
@@ -498,7 +498,7 @@ function Legend({ hasLang, ref }) {
                     <Item swatch={colorBox(VALUE_COLORS.unset.bg, VALUE_COLORS.unset.border)} label="unset" />
                 </>
             )}
-            <strong style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-muted)', marginLeft: hasLang ? '0.75rem' : 0 }}>CHAIN (on click)</strong>
+            <strong style={{ fontSize: 'var(--fs-sm)', color: 'var(--text-muted)', marginLeft: hasLang ? '0.75rem' : 0 }}>CHAIN (on click)</strong>
             <Item swatch={colorBox('transparent', 'var(--text)')} label="selected" />
             <Item swatch={lineBox(CHAIN_COLOR)} label="linked" />
             {hasLang && <Item swatch={lineBox('var(--text-muted)', true)} label="dashed = not satisfied" />}
@@ -639,7 +639,7 @@ function DiagramBox({ x, y, id, name, colors, stroke, strokeWidth = 2, onClick }
         <g onClick={onClick} style={{ cursor: onClick ? 'pointer' : 'default' }}>
             <title>{name ? `${id} — ${name}` : id}</title>
             <rect x={x} y={y - boxH / 2} width={boxW} height={boxH} rx={6} style={{ fill: colors.bg, stroke, strokeWidth }} />
-            <text x={x + boxW / 2} y={y} textAnchor="middle" dominantBaseline="central" style={{ fontSize: 13, fontWeight: 700, fill: colors.text }}>
+            <text x={x + boxW / 2} y={y} textAnchor="middle" dominantBaseline="central" style={{ fontSize: 13, fontWeight: 'var(--fw-bold)', fill: colors.text }}>
                 {id}
             </text>
         </g>
@@ -657,7 +657,7 @@ function DiagramArrow({ from, to, marker, label, labelAt, dashed }) {
                 y={y1 + (y2 - y1) * labelAt}
                 textAnchor="middle"
                 dominantBaseline="central"
-                style={{ fontSize: 11, fontWeight: 700, fill: 'var(--text)', stroke: 'var(--surface)', strokeWidth: 4, paintOrder: 'stroke' }}
+                style={{ fontSize: 11, fontWeight: 'var(--fw-bold)', fill: 'var(--text)', stroke: 'var(--surface)', strokeWidth: 4, paintOrder: 'stroke' }}
             >
                 {label}
             </text>

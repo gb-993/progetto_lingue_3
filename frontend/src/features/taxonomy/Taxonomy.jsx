@@ -375,7 +375,7 @@ function SearchBox({ value, onChange, results, onPick }) {
                                 style={{ width: '100%', display: 'flex', justifyContent: 'space-between', gap: '0.5rem', textAlign: 'left' }}
                             >
                                 <strong>{r.item.name}</strong>
-                                <span className="muted" style={{ fontSize: 'var(--fs-xs)' }}>
+                                <span className="muted" style={{ fontSize: 'var(--fs-sm)' }}>
                                     {KIND_LABEL[r.kind]}{r.where ? ` · ${r.where}` : ''}
                                 </span>
                             </button>
@@ -494,11 +494,11 @@ function Row({
             }}
         >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
-                <span style={{ fontWeight: 600, fontSize: 'var(--fs-md)', color: muted ? 'var(--text-muted)' : 'inherit' }}>
+                <span style={{ fontWeight: 'var(--fw-semibold)', fontSize: 'var(--fs-md)', color: muted ? 'var(--text-muted)' : 'inherit' }}>
                     {draggable && <span style={{ color: 'var(--text-muted)', marginRight: '0.3rem', userSelect: 'none' }}>⋮⋮</span>}
                     {label}
                 </span>
-                <span className="muted" style={{ fontSize: 'var(--fs-xs)', whiteSpace: 'nowrap' }}>
+                <span className="muted" style={{ fontSize: 'var(--fs-sm)', whiteSpace: 'nowrap' }}>
                     {meta}
                     {languages && meta && ' · '}
                     {languages && (languageCount > 0 ? (
@@ -523,14 +523,14 @@ function Row({
                 >
                     {note && <span className="muted" style={{ fontSize: 'var(--fs-sm)', marginRight: 'auto' }}>{note}</span>}
                     {actions}
-                    {onEdit && <button className="btn" onClick={onEdit} style={{ fontSize: 'var(--fs-xs)' }}>Edit</button>}
+                    {onEdit && <button className="btn" onClick={onEdit} style={{ fontSize: 'var(--fs-sm)' }}>Edit</button>}
                     {onDelete && (
                         <span title={deleteBlockedReason || undefined}>
                             <button
                                 className="btn btn--danger"
                                 onClick={onDelete}
                                 disabled={!!deleteBlockedReason}
-                                style={{ fontSize: 'var(--fs-xs)', color: 'var(--brand)' }}
+                                style={{ fontSize: 'var(--fs-sm)', color: 'var(--brand)' }}
                             >
                                 Delete
                             </button>
@@ -560,7 +560,7 @@ function LanguageList({ languages }) {
                 }}>
                     <Link to={`/languages/${l.id}/edit`} draggable={false}>{l.name_full}</Link>
                     {l.isocode && (
-                        <span className="muted" style={{ fontSize: 'var(--fs-xs)', whiteSpace: 'nowrap' }}>
+                        <span className="muted" style={{ fontSize: 'var(--fs-sm)', whiteSpace: 'nowrap' }}>
                             {l.isocode}
                         </span>
                     )}
@@ -578,7 +578,7 @@ function UnnormalizedSection({ data, openKey, onToggleLanguages, onCreate, onLin
 
     return (
         <div className="card" style={{ padding: '0.75rem 1rem' }}>
-            <h3 style={{ margin: '0 0 0.4rem 0', fontSize: 'var(--fs-2)' }}>To assign ({totalUnnorm})</h3>
+            <h3 style={{ margin: '0 0 0.4rem 0', fontSize: 'var(--fs-1)' }}>To assign ({totalUnnorm})</h3>
             <p className="muted" style={{ marginTop: 0 }}>
                 Languages with these names appear in no box above.
             </p>
@@ -610,11 +610,11 @@ function UnnormGroup({ title, kind, rows, openKey, onToggleLanguages, onCreate, 
                                 ? `Probably a typo of "${r.similar.name}"`
                                 : `${kindLabel[0].toUpperCase()}${kindLabel.slice(1)} never created`}
                             actions={r.similar ? (
-                                <button className="btn" onClick={() => onLink(kind, r)} style={{ fontSize: 'var(--fs-xs)' }}>
+                                <button className="btn" onClick={() => onLink(kind, r)} style={{ fontSize: 'var(--fs-sm)' }}>
                                     Move to &quot;{r.similar.name}&quot;
                                 </button>
                             ) : (
-                                <button className="btn" onClick={() => onCreate(kind, r)} style={{ fontSize: 'var(--fs-xs)' }}>
+                                <button className="btn" onClick={() => onCreate(kind, r)} style={{ fontSize: 'var(--fs-sm)' }}>
                                     Create {kindLabel}
                                 </button>
                             )}
@@ -690,7 +690,7 @@ function EntityModal({ modal, allTops, allFamilies, unnormalized, onClose, onSav
                 <h3 style={{ marginTop: 0 }}>{title}</h3>
                 <form onSubmit={handleSave}>
                     <div style={{ marginBottom: 'var(--form-field-mb, 1rem)' }}>
-                        <label style={{ fontWeight: 'bold', display: 'block', marginBottom: '0.3rem' }}>Name</label>
+                        <label style={{ fontWeight: 'var(--fw-bold)', display: 'block', marginBottom: '0.3rem' }}>Name</label>
                         <input
                             type="text"
                             autoFocus
@@ -704,7 +704,7 @@ function EntityModal({ modal, allTops, allFamilies, unnormalized, onClose, onSav
 
                     {parentField && (
                         <div style={{ marginBottom: 'var(--form-field-mb, 1rem)' }}>
-                            <label style={{ fontWeight: 'bold', display: 'block', marginBottom: '0.3rem' }}>
+                            <label style={{ fontWeight: 'var(--fw-bold)', display: 'block', marginBottom: '0.3rem' }}>
                                 {modal.kind === 'family' ? 'Top-Family' : 'Subfamily'}
                             </label>
                             <select

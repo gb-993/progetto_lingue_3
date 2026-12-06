@@ -197,7 +197,7 @@ export default function QueriesDashboard() {
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 'var(--form-grid-gap, 1rem)', alignItems: 'end' }}>
                     {needsLang && (
                         <div>
-                            <label style={{ display: 'block', fontSize: 'var(--fs-xs)', fontWeight: 700, marginBottom: '0.3rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>
+                            <label style={{ display: 'block', fontSize: 'var(--fs-sm)', fontWeight: 'var(--fw-bold)', marginBottom: '0.3rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>
                                 {activeTab === 'q7' ? 'First Language' : 'Language'}
                             </label>
                             <select className="form-control" value={langId} onChange={e => setLangId(e.target.value)} required>
@@ -208,7 +208,7 @@ export default function QueriesDashboard() {
                     )}
                     {needsLangB && (
                         <div>
-                            <label style={{ display: 'block', fontSize: 'var(--fs-xs)', fontWeight: 700, marginBottom: '0.3rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>
+                            <label style={{ display: 'block', fontSize: 'var(--fs-sm)', fontWeight: 'var(--fw-bold)', marginBottom: '0.3rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>
                                 Second Language
                             </label>
                             <select className="form-control" value={langIdB} onChange={e => setLangIdB(e.target.value)} required>
@@ -219,7 +219,7 @@ export default function QueriesDashboard() {
                     )}
                     {needsParam && (
                         <div>
-                            <label style={{ display: 'block', fontSize: 'var(--fs-xs)', fontWeight: 700, marginBottom: '0.3rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>
+                            <label style={{ display: 'block', fontSize: 'var(--fs-sm)', fontWeight: 'var(--fw-bold)', marginBottom: '0.3rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>
                                 Parameter
                             </label>
                             <select className="form-control" value={paramId} onChange={e => setParamId(e.target.value)} required>
@@ -271,7 +271,7 @@ export default function QueriesDashboard() {
                         justifyContent: menuCollapsed ? 'center' : 'space-between',
                         padding: menuCollapsed ? '0 0' : '0 1rem',
                         background: 'var(--surface-2)', borderBottom: '1px solid var(--border)',
-                        fontWeight: 'bold', height: 52, boxSizing: 'border-box',
+                        fontWeight: 'var(--fw-bold)', height: 52, boxSizing: 'border-box',
                         overflow: 'hidden',
                     }}>
                         {!menuCollapsed && (
@@ -319,7 +319,7 @@ export default function QueriesDashboard() {
                                         textAlign: 'left', border: 'none',
                                         borderBottom: '1px solid var(--border)',
                                         background: active ? 'var(--surface-2)' : 'transparent',
-                                        fontWeight: active ? 'bold' : 'normal',
+                                        fontWeight: active ? 'var(--fw-bold)' : 'var(--fw-regular)',
                                         color: active ? 'var(--brand)' : 'inherit',
                                         cursor: 'pointer', transition: 'background 0.2s',
                                         fontSize: 'var(--fs-md)',
@@ -333,7 +333,7 @@ export default function QueriesDashboard() {
                                         {Icon ? (
                                             <Icon size={18} />
                                         ) : (
-                                            <span style={{ fontSize: 'var(--fs-2)', fontWeight: 700, lineHeight: 1 }}>
+                                            <span style={{ fontSize: 'var(--fs-1)', fontWeight: 'var(--fw-bold)', lineHeight: 1 }}>
                                                 {tab.symbol}
                                             </span>
                                         )}
@@ -358,7 +358,7 @@ export default function QueriesDashboard() {
                     {renderForm()}
 
                     {loading && (
-                        <div style={{ textAlign: 'center', padding: '2rem', color: 'var(--brand)', fontWeight: 'bold' }}>
+                        <div style={{ textAlign: 'center', padding: '2rem', color: 'var(--brand)', fontWeight: 'var(--fw-bold)' }}>
                             <span style={{ opacity: 0.7 }}>↻ Query elaboration...</span>
                         </div>
                     )}
@@ -380,7 +380,7 @@ export default function QueriesDashboard() {
 
                                     <div style={{ display: 'flex', alignItems: 'flex-start', gap: '1.5rem' }}>
                                         <div>
-                                            <h3 style={{ fontSize: 'var(--fs-2)', margin: '0 0 0.6rem' }}>Implicant</h3>
+                                            <h3 style={{ fontSize: 'var(--fs-1)', margin: '0 0 0.6rem' }}>Implicant</h3>
                                             {results.implicating.length > 0 ? (
                                                 <ul style={{ margin: 0, paddingLeft: '1.1rem' }}>
                                                     {results.implicating.map(param => (
@@ -392,10 +392,10 @@ export default function QueriesDashboard() {
                                             ) : <p className="muted" style={{ margin: 0 }}>None</p>}
                                         </div>
 
-                                        <div aria-hidden="true" style={{ display: 'flex', alignItems: 'center', height: '1.2rem', fontSize: '1.5rem', fontWeight: 700, lineHeight: 1 }}>→</div>
+                                        <div aria-hidden="true" style={{ display: 'flex', alignItems: 'center', height: '1.2rem', fontSize: '1.5rem', fontWeight: 'var(--fw-bold)', lineHeight: 1 }}>→</div>
 
                                         <div>
-                                            <h3 style={{ fontSize: 'var(--fs-2)', margin: '0 0 0.6rem' }}>Implicated</h3>
+                                            <h3 style={{ fontSize: 'var(--fs-1)', margin: '0 0 0.6rem' }}>Implicated</h3>
                                             {results.implicated.length > 0 ? (
                                                 <ul style={{ margin: 0, paddingLeft: '1.1rem' }}>
                                                     {results.implicated.map(param => (
@@ -416,7 +416,7 @@ export default function QueriesDashboard() {
                                     <h3 style={{ marginBottom: '1.5rem' }}>Parameter: {results.parameter.id} — {results.parameter.name}</h3>
                                     <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '1.5rem' }}>
                                         <div className="card" style={{ padding: 0, border: '1px solid var(--ok)' }}>
-                                            <div style={{ background: 'var(--pill-ok-bg)', padding: '0.75rem 1rem', fontWeight: 'bold', color: 'var(--ok)' }}>
+                                            <div style={{ background: 'var(--pill-ok-bg)', padding: '0.75rem 1rem', fontWeight: 'var(--fw-bold)', color: 'var(--ok)' }}>
                                                 Value: + ({results.plus.length} languages)
                                             </div>
                                             <table className="table" style={{ margin: 0 }}>
@@ -434,7 +434,7 @@ export default function QueriesDashboard() {
                                         </div>
 
                                         <div className="card" style={{ padding: 0, border: '1px solid var(--brand)' }}>
-                                            <div style={{ background: 'var(--pill-bad-bg)', padding: '0.75rem 1rem', fontWeight: 'bold', color: 'var(--brand)' }}>
+                                            <div style={{ background: 'var(--pill-bad-bg)', padding: '0.75rem 1rem', fontWeight: 'var(--fw-bold)', color: 'var(--brand)' }}>
                                                 Value: - ({results.minus.length} languages)
                                             </div>
                                             <table className="table" style={{ margin: 0 }}>
@@ -452,7 +452,7 @@ export default function QueriesDashboard() {
                                         </div>
 
                                         <div className="card" style={{ padding: 0, border: '1px solid var(--border)' }}>
-                                            <div style={{ background: 'var(--surface-2)', padding: '0.75rem 1rem', fontWeight: 'bold', color: 'var(--text)' }}>
+                                            <div style={{ background: 'var(--surface-2)', padding: '0.75rem 1rem', fontWeight: 'var(--fw-bold)', color: 'var(--text)' }}>
                                                 Value: 0 (neutralized) ({results.zero.length} languages)
                                             </div>
                                             <table className="table" style={{ margin: 0 }}>
@@ -510,8 +510,8 @@ export default function QueriesDashboard() {
                                             {results.rows.map(row => (
                                                 <tr key={row.id}>
                                                     <td><Link to={`/languages/${langId}/data#p-${row.id}`}>{row.id} — {row.name}</Link></td>
-                                                    <td style={{ textAlign: 'center', fontWeight: 'bold' }}>{row.val_a}</td>
-                                                    <td style={{ textAlign: 'center', fontWeight: 'bold' }}>{row.val_b}</td>
+                                                    <td style={{ textAlign: 'center', fontWeight: 'var(--fw-bold)' }}>{row.val_a}</td>
+                                                    <td style={{ textAlign: 'center', fontWeight: 'var(--fw-bold)' }}>{row.val_b}</td>
                                                 </tr>
                                             ))}
                                             {results.rows.length === 0 && <tr><td colSpan="3" className="muted text-center">No comparable parameters found</td></tr>}
@@ -542,7 +542,7 @@ export default function QueriesDashboard() {
                                             {results.answers.map(answer => (
                                                 <tr key={answer.q_id}>
                                                     <td style={{
-                                                        textAlign: 'center', fontWeight: 'bold',
+                                                        textAlign: 'center', fontWeight: 'var(--fw-bold)',
                                                         color: ANSWER_TABS[activeTab]?.color || 'var(--text-muted)',
                                                     }}>
                                                         {ANSWER_TABS[activeTab]?.label || '—'}
@@ -661,7 +661,7 @@ function ParamValueRowsTable({ params, language, activeTab, onJumpToQ3 }) {
                                     </td>
                                     <td><Link to={`/languages/${language.id}/debug#param-${param.id}`}><strong>{param.id}</strong> — {param.name}</Link></td>
                                     {activeTab === 'q6' && <td><code>{param.condition}</code></td>}
-                                    <td style={{ textAlign: 'center', fontWeight: 'bold', color: valueColor }}>{valueLabel}</td>
+                                    <td style={{ textAlign: 'center', fontWeight: 'var(--fw-bold)', color: valueColor }}>{valueLabel}</td>
                                     {activeTab === 'q6' && (
                                         <td style={{ textAlign: 'center' }}>
                                             <button
@@ -706,7 +706,7 @@ function Q10QuestionPicker({
     questionId, setQuestionId, langFilterReady,
 }) {
     const labelStyle = {
-        display: 'block', fontSize: 'var(--fs-xs)', fontWeight: 700,
+        display: 'block', fontSize: 'var(--fs-sm)', fontWeight: 'var(--fw-bold)',
         marginBottom: '0.3rem', color: 'var(--text-muted)',
         textTransform: 'uppercase',
     };
@@ -757,7 +757,7 @@ function Q10QuestionPicker({
                 <div style={{ gridColumn: 'span 2' }}>
                     <label style={labelStyle}>
                         Question
-                        <span className="muted" style={{ marginLeft: '0.5rem', textTransform: 'none', fontWeight: 400 }}>
+                        <span className="muted" style={{ marginLeft: '0.5rem', textTransform: 'none', fontWeight: 'var(--fw-regular)' }}>
                             ({filteredQuestions.length}{filtered ? ` of ${totalQuestions}` : ''})
                         </span>
                     </label>
@@ -842,7 +842,7 @@ function ByQuestionTable({ result }) {
                                 </td>
                                 <td style={{
                                     textAlign: 'center',
-                                    fontWeight: 'bold',
+                                    fontWeight: 'var(--fw-bold)',
                                     color: responseColor(row.response),
                                     verticalAlign: 'top',
                                     textTransform: 'uppercase',

@@ -99,14 +99,14 @@ export default function BlameTable({ q3Response, langId, depth = 0, cache: paren
                 {status !== 'active' && (
                     <div style={{
                         padding: compact ? '0.2rem 0.5rem' : '0.4rem 0.75rem',
-                        borderRadius: 4, fontWeight: 700,
+                        borderRadius: 4, fontWeight: 'var(--fw-bold)',
                         background: meta.bg, color: meta.fg,
-                        fontSize: compact ? 'var(--fs-xs)' : 'var(--fs-md)',
+                        fontSize: compact ? 'var(--fs-sm)' : 'var(--fs-md)',
                     }}>
                         {meta.label}
                     </div>
                 )}
-                <div style={{ fontWeight: 600, fontSize: compact ? 'var(--fs-md)' : 'inherit' }}>
+                <div style={{ fontWeight: 'var(--fw-semibold)', fontSize: compact ? 'var(--fs-md)' : 'inherit' }}>
                     <Link to={`/languages/${language.id}/debug#${parameter.id}`}>{parameter.id}</Link>
                     <span className="muted"> — {parameter.name}</span>
                 </div>
@@ -229,7 +229,7 @@ function BlameLeavesView({ explanation, canExpand, nested, loading, error, onExp
 
     return (
         <div>
-            <h4 style={{ fontSize: 'var(--fs-2)', margin: '0 0 0.5rem 0' }}>
+            <h4 style={{ fontSize: 'var(--fs-1)', margin: '0 0 0.5rem 0' }}>
                 {isFailed
                     ? 'Parameters responsible for the neutralization'
                     : 'Parameters that satisfy the condition'}
@@ -296,8 +296,8 @@ function BlameLeavesView({ explanation, canExpand, nested, loading, error, onExp
                                             <tr key={`o-${idx}-${leaf.param_id}`} style={{ background: !effectivePass ? 'color-mix(in oklab, var(--brand) 5%, transparent)' : 'transparent' }}>
                                                 <td><code>{leaf.negated ? 'not ' : ''}{leaf.sign}{leaf.param_id}</code></td>
                                                 <td>{leaf.param_name || ''}</td>
-                                                <td style={{ textAlign: 'center', fontWeight: 700 }}>
-                                                    {leaf.negated ? <span style={{ fontWeight: 400 }}>not </span> : null}{leaf.sign}
+                                                <td style={{ textAlign: 'center', fontWeight: 'var(--fw-bold)' }}>
+                                                    {leaf.negated ? <span style={{ fontWeight: 'var(--fw-regular)' }}>not </span> : null}{leaf.sign}
                                                 </td>
                                                 <td style={{ textAlign: 'center' }}>{leaf.current ?? '—'}</td>
                                             </tr>
@@ -322,8 +322,8 @@ function LeafRow({ leaf, canExpand, isOpen, isLoading, onClick, error, nestedRes
             <tr style={{ background: rowBg }}>
                 <td><code>{leaf.negated ? 'not ' : ''}{leaf.sign}{leaf.param_id}</code></td>
                 <td>{leaf.param_name || ''}</td>
-                <td style={{ textAlign: 'center', fontWeight: 700 }}>
-                    {leaf.negated ? <span style={{ fontWeight: 400 }}>not </span> : null}{leaf.sign}
+                <td style={{ textAlign: 'center', fontWeight: 'var(--fw-bold)' }}>
+                    {leaf.negated ? <span style={{ fontWeight: 'var(--fw-regular)' }}>not </span> : null}{leaf.sign}
                 </td>
                 <td style={{ textAlign: 'center' }}>{leaf.current ?? <span className="muted">—</span>}</td>
                 <td style={{ textAlign: 'center' }}>
@@ -373,7 +373,7 @@ export function AnswersList({ answers, languageId, title, emptyMessage, embedded
     }
     return (
         <div style={{ marginTop: embedded ? '0.75rem' : 0 }}>
-            {title && <h4 style={{ fontSize: 'var(--fs-2)', margin: '0 0 0.5rem 0' }}>{title}</h4>}
+            {title && <h4 style={{ fontSize: 'var(--fs-1)', margin: '0 0 0.5rem 0' }}>{title}</h4>}
             <div className="card" style={{ padding: 0, overflowX: 'auto' }}>
                 <table className="table" style={{ margin: 0 }}>
                     <thead className="table-light">
@@ -386,7 +386,7 @@ export function AnswersList({ answers, languageId, title, emptyMessage, embedded
                         {answers.map(answer => (
                             <tr key={answer.q_id}>
                                 <td style={{
-                                    textAlign: 'center', fontWeight: 700,
+                                    textAlign: 'center', fontWeight: 'var(--fw-bold)',
                                     color: answer.response === 'yes' ? 'var(--ok)' : answer.response === 'no' ? 'var(--brand)' : 'var(--text-muted)'
                                 }}>
                                     {(answer.response || '—').toUpperCase()}
@@ -413,7 +413,7 @@ function ParentsList({ parents, canExpand, nested, loading, error, onExpand, lan
     }
     return (
         <div>
-            <h4 style={{ fontSize: 'var(--fs-2)', margin: '0 0 0.5rem 0' }}>Parent parameters with warnings</h4>
+            <h4 style={{ fontSize: 'var(--fs-1)', margin: '0 0 0.5rem 0' }}>Parent parameters with warnings</h4>
             <div className="card" style={{ padding: 0, overflowX: 'auto' }}>
                 <table className="table" style={{ margin: 0 }}>
                     <thead className="table-light">

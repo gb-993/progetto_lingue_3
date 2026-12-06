@@ -92,7 +92,7 @@ export default function ImportExcel() {
             <div className="card" style={{ padding: 'var(--form-box-pad-lg, 1.5rem)', marginBottom: 'var(--form-col-gap, 1.5rem)' }}>
                 <form onSubmit={handleSubmit}>
                     <div style={{ marginBottom: '1rem' }}>
-                        <label style={{ display: 'block', fontWeight: 'bold', marginBottom: '0.4rem' }}>
+                        <label style={{ display: 'block', fontWeight: 'var(--fw-bold)', marginBottom: '0.4rem' }}>
                             File Excel (.xlsx, max 50 MB)
                         </label>
                         <input
@@ -123,7 +123,7 @@ export default function ImportExcel() {
                 }}>
                     <Loader2 size={28} className="spin" style={{ color: 'var(--brand)' }} />
                     <div style={{ flex: 1 }}>
-                        <div style={{ fontWeight: 600, marginBottom: '0.2rem' }}>
+                        <div style={{ fontWeight: 'var(--fw-semibold)', marginBottom: '0.2rem' }}>
                             Import in progress
                         </div>
                         <div className="muted">
@@ -218,7 +218,7 @@ function ImportReport({ report, onDownloadErrors }) {
                                 <td style={{
                                     textAlign: 'right',
                                     color: s.errors > 0 ? 'var(--brand)' : 'inherit',
-                                    fontWeight: s.errors > 0 ? 'bold' : 'normal',
+                                    fontWeight: s.errors > 0 ? 'var(--fw-bold)' : 'var(--fw-regular)',
                                 }}>
                                     {s.errors}
                                 </td>

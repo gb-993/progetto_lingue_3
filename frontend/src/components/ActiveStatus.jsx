@@ -1,6 +1,6 @@
 export function ActiveLabel({ isActive }) {
     return (
-        <span style={{ color: isActive ? 'var(--ok)' : 'var(--bad)', fontWeight: 600 }}>
+        <span style={{ color: isActive ? 'var(--ok)' : 'var(--bad)', fontWeight: 'var(--fw-semibold)' }}>
             {isActive ? 'Active' : 'Disabled'}
         </span>
     );

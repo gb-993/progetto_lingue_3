@@ -56,7 +56,7 @@ function AssignedParameterList() {
                             const badge = COMPLETION_BADGE[parameter.completion] || COMPLETION_BADGE.empty;
                             return (
                                 <tr key={parameter.id}>
-                                    <td style={{ fontWeight: 'bold' }}>{parameter.id}</td>
+                                    <td style={{ fontWeight: 'var(--fw-bold)' }}>{parameter.id}</td>
                                     <td>{parameter.name}</td>
                                     <td className="hide-mobile">
                                         <span className={`status ${badge.cls}`} style={{ padding: '0.15rem 0.55rem' }}>

@@ -79,7 +79,7 @@ export default function ArchivedQuestionDetail() {
                     <div style={{ marginTop: '1rem' }}>
                         <strong>Allowed motivations:</strong>{' '}
                         {data.allowed_motivations.map((m, i) => (
-                            <span key={i} style={{ display: 'inline-block', background: 'var(--surface-2)', border: '1px solid var(--border)', borderRadius: '4px', padding: '0.15rem 0.5rem', marginRight: '0.4rem', fontSize: 'var(--fs-xs)' }}>
+                            <span key={i} style={{ display: 'inline-block', background: 'var(--surface-2)', border: '1px solid var(--border)', borderRadius: '4px', padding: '0.15rem 0.5rem', marginRight: '0.4rem', fontSize: 'var(--fs-sm)' }}>
                                 <code>{m.code}</code> {m.label && <span className="muted">— {m.label}</span>}
                             </span>
                         ))}
@@ -117,12 +117,12 @@ export default function ArchivedQuestionDetail() {
                             {data.answers.map((a) => (
                                 <tr key={a.id}>
                                     <td>
-                                        <div style={{ fontWeight: 'bold' }}>{a.language_name_full || '-'}</div>
-                                        <div className="muted" style={{ fontSize: 'var(--fs-xs)' }}>{a.language_id}</div>
+                                        <div style={{ fontWeight: 'var(--fw-bold)' }}>{a.language_name_full || '-'}</div>
+                                        <div className="muted" style={{ fontSize: 'var(--fs-sm)' }}>{a.language_id}</div>
                                     </td>
                                     <td>
-                                        {a.response_text === 'yes' && <span style={{ color: 'var(--ok)', fontWeight: 'bold' }}>YES</span>}
-                                        {a.response_text === 'no' && <span style={{ color: 'var(--brand)', fontWeight: 'bold' }}>NO</span>}
+                                        {a.response_text === 'yes' && <span style={{ color: 'var(--ok)', fontWeight: 'var(--fw-bold)' }}>YES</span>}
+                                        {a.response_text === 'no' && <span style={{ color: 'var(--brand)', fontWeight: 'var(--fw-bold)' }}>NO</span>}
                                         {!a.response_text && <span className="muted">—</span>}
                                     </td>
                                     <td style={{ whiteSpace: 'pre-wrap', fontSize: 'var(--fs-md)' }}>{a.comments || ''}</td>
@@ -140,7 +140,7 @@ export default function ArchivedQuestionDetail() {
                                             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                                                 {a.examples.map((ex, i) => (
                                                     <div key={i} style={{ background: 'var(--surface-2)', border: '1px solid var(--border)', borderRadius: '4px', padding: '0.4rem 0.6rem', fontSize: 'var(--fs-md)' }}>
-                                                        {ex.number && <div className="muted" style={{ fontSize: 'var(--fs-xs)' }}>#{ex.number}</div>}
+                                                        {ex.number && <div className="muted" style={{ fontSize: 'var(--fs-sm)' }}>#{ex.number}</div>}
                                                         {ex.textarea && <div><strong>Text:</strong> {ex.textarea}</div>}
                                                         {ex.transliteration && <div><strong>Translit:</strong> {ex.transliteration}</div>}
                                                         {ex.gloss && <div><strong>Gloss:</strong> {ex.gloss}</div>}
@@ -167,7 +167,7 @@ function SnapField({ label, value, accent }) {
         : '4px solid var(--border)';
     return (
         <div style={{ borderLeft, paddingLeft: '0.75rem' }}>
-            <div style={{ fontWeight: 'bold', color: 'var(--text-muted)', fontSize: 'var(--fs-xs)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>{label}</div>
+            <div style={{ fontWeight: 'var(--fw-bold)', color: 'var(--text-muted)', fontSize: 'var(--fs-sm)', textTransform: 'uppercase', letterSpacing: 'var(--ls-caps)' }}>{label}</div>
             <div style={{ whiteSpace: 'pre-wrap', fontSize: 'var(--fs-1)' }}>{value}</div>
         </div>
     );

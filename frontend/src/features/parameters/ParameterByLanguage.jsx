@@ -373,7 +373,7 @@ export default function ParameterByLanguage() {
                         {selectedLang && (
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '0.6rem' }}>
                                 <h3 style={{ margin: 0 }}>
-                                    {selectedLang.id} <span className="muted" style={{ fontWeight: 400 }}>— {selectedLang.name_full}</span>
+                                    {selectedLang.id} <span className="muted" style={{ fontWeight: 'var(--fw-regular)' }}>— {selectedLang.name_full}</span>
                                 </h3>
                                 {isAdmin && (
                                     <Link to={`/languages/${selectedLang.id}/data`} className="btn" title="Open the full compilation page of this language">
@@ -410,7 +410,7 @@ const inputStyle = { width: '100%', padding: 'var(--filter-card-input-pad, 0.45r
 function FilterField({ label, children }) {
     return (
         <div>
-            <label style={{ display: 'block', fontSize: 'var(--fs-xs)', fontWeight: 700, marginBottom: '0.25rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+            <label style={{ display: 'block', fontSize: 'var(--fs-sm)', fontWeight: 'var(--fw-bold)', marginBottom: '0.25rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: 'var(--ls-caps)' }}>
                 {label}
             </label>
             {children}

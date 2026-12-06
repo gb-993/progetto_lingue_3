@@ -124,11 +124,11 @@ export default function QuestionList() {
                             const isActive = question.is_active !== false;
                             return (
                                 <tr key={question.id} className={isActive ? '' : 'is-disabled'}>
-                                    <td style={{ fontWeight: 'bold' }}>{question.id}</td>
+                                    <td style={{ fontWeight: 'var(--fw-bold)' }}>{question.id}</td>
                                     <td>{truncate(question.text, 70)}</td>
                                     <td className="hide-mobile">
                                         {question.is_stop_question
-                                            ? <span style={{ color: 'var(--bad)', fontWeight: 700 }}>Stop</span>
+                                            ? <span style={{ color: 'var(--bad)', fontWeight: 'var(--fw-bold)' }}>Stop</span>
                                             : <span className="muted">Standard</span>}
                                     </td>
                                     <td className="hide-mobile" style={{ textAlign: 'center' }}>

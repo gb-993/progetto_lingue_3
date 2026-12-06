@@ -228,7 +228,7 @@ export default function LanguageData() {
             <div className="card lang-header-card" style={{ marginBottom: '1rem', padding: 'var(--ld-header-pad, 1.5rem 2rem)' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: 'var(--form-col-gap, 1.5rem)' }}>
                     <h2 style={{ margin: 0 }}>
-                        {language.name_full} <span className="muted" style={{ fontWeight: 400, fontSize: '0.7em' }}>({language.id})</span>
+                        {language.name_full} <span className="muted" style={{ fontWeight: 'var(--fw-regular)', fontSize: '0.7em' }}>({language.id})</span>
                     </h2>
                     <ExportParametricButton languageId={language.id} isAdmin={isAdmin} />
                 </div>
@@ -247,7 +247,7 @@ export default function LanguageData() {
             }}>
                 <div style={{ flex: '1 1 300px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
-                        <span style={{ fontWeight: 'bold', fontSize: 'var(--ld-banner-title-fs, var(--fs-2))' }}>{meta.label}</span>
+                        <span style={{ fontWeight: 'var(--fw-bold)', fontSize: 'var(--ld-banner-title-fs, var(--fs-1))' }}>{meta.label}</span>
                         <span
                             className={`status ${completionMeta.cls}`}
                             style={{ padding: '0.1rem 0.5rem' }}
@@ -452,14 +452,14 @@ function MetaRow({ label, value }) {
     return (
         <div style={{ display: 'grid', gridTemplateColumns: 'var(--ld-meta-label-w, 140px) 1fr', alignItems: 'baseline', gap: 'var(--ld-meta-gap, 1rem)' }}>
             <span style={{
-                fontSize: 'var(--fs-xs)',
-                fontWeight: 800,
+                fontSize: 'var(--fs-sm)',
+                fontWeight: 'var(--fw-bold)',
                 textTransform: 'uppercase',
-                letterSpacing: '0.05em',
+                letterSpacing: 'var(--ls-caps)',
                 color: 'var(--text-muted)',
                 textAlign: 'right',
             }}>{label}</span>
-            <span style={{ fontSize: 'var(--ld-meta-fs, var(--fs-1))', fontWeight: 500, color: 'var(--text)', lineHeight: 1.4, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+            <span style={{ fontSize: 'var(--ld-meta-fs, var(--fs-1))', fontWeight: 'var(--fw-regular)', color: 'var(--text)', lineHeight: 1.4, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
                 {display}
             </span>
         </div>

@@ -109,7 +109,7 @@ export default function LegalDocuments() {
                                         <td>{formatDate(doc.published_at)}</td>
                                         <td>
                                             {doc.is_current ? (
-                                                <span style={{ color: 'var(--ok)', fontWeight: 600 }}>● current</span>
+                                                <span style={{ color: 'var(--ok)', fontWeight: 'var(--fw-semibold)' }}>● current</span>
                                             ) : (
                                                 <span className="muted">superseded</span>
                                             )}

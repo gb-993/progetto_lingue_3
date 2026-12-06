@@ -9,7 +9,7 @@ const SHOW_INACTIVE_KEY = 'language-debug.show-inactive-questions';
 // '0+' solo a schermo: nei calcoli resta 0
 const displayFinalValue = (initial, final) => (initial === '+' && final === '0' ? '0+' : final);
 
-const badgeStyle = { padding: '0.2rem 0.5rem', borderRadius: '4px', fontSize: 'var(--fs-xs)', fontWeight: 'bold' };
+const badgeStyle = { padding: '0.2rem 0.5rem', borderRadius: '4px', fontSize: 'var(--fs-sm)', fontWeight: 'var(--fw-bold)' };
 
 const TrueBadge = () => <span style={{ ...badgeStyle, background: 'var(--pill-ok-bg)', color: 'var(--ok)' }}>TRUE</span>;
 const FalseBadge = () => <span style={{ ...badgeStyle, background: 'var(--pill-bad-bg)', color: 'var(--brand)' }}>FALSE</span>;
@@ -71,7 +71,7 @@ export default function LanguageDebug() {
                 borderRadius: '12px', border: '1px solid var(--border)',
                 background: 'color-mix(in oklab, var(--surface) 75%, transparent)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)',
             }}>
-                <h1 style={{ margin: '0 0 1rem 0', fontSize: 'var(--fs-5)', color: 'var(--text)' }}>
+                <h1 style={{ margin: '0 0 1rem 0', fontSize: 'var(--fs-4)', color: 'var(--text)' }}>
                     Parameters Debug — {debugData.language.name_full} ({debugData.language.id})
                 </h1>
 
@@ -107,7 +107,7 @@ export default function LanguageDebug() {
                     <ul style={{ margin: '0.5rem 0 0 1.2rem' }}>
                         {formulaErrors.map(formulaError => (
                             <li key={formulaError.param_id}>
-                                <Link to={`/admin/parameters/${formulaError.param_id}/edit`} style={{ textDecoration: 'underline', fontWeight: 'bold' }}>
+                                <Link to={`/admin/parameters/${formulaError.param_id}/edit`} style={{ textDecoration: 'underline', fontWeight: 'var(--fw-bold)' }}>
                                     {formulaError.param_id}
                                 </Link>
                                 {' '}<code>{formulaError.condition}</code> — {formulaError.reason}
@@ -140,7 +140,7 @@ export default function LanguageDebug() {
                         <tr key={row.param_id} id={`p-${row.param_id}`}>
                             <td>{row.position}</td>
                             <td>
-                                <Link to={`/languages/${id}/data#p-${row.param_id}`} style={{ textDecoration: 'underline', fontWeight: 'bold' }}>
+                                <Link to={`/languages/${id}/data#p-${row.param_id}`} style={{ textDecoration: 'underline', fontWeight: 'var(--fw-bold)' }}>
                                     {row.param_id}
                                 </Link>
                             </td>
@@ -156,7 +156,7 @@ export default function LanguageDebug() {
                             ))}</td>
                             <td
                                 className={row.warn_init ? 'conflict-cell' : undefined}
-                                style={{ fontWeight: 'bold' }}
+                                style={{ fontWeight: 'var(--fw-bold)' }}
                                 title={row.warn_init ? NOTICE_KINDS.conflict.legend : undefined}
                             >
                                 {row.initial || <span className="muted"> </span>}
@@ -170,7 +170,7 @@ export default function LanguageDebug() {
                                 {row.cond_true === false && <FalseBadge />}
                                 {row.cond_true === null && <span className="muted">—</span>}
                             </td>
-                            <td style={{ fontWeight: 'bold' }}>
+                            <td style={{ fontWeight: 'var(--fw-bold)' }}>
                                 {row.final === '?'
                                     ? <UncertainMark />
                                     : displayFinalValue(row.initial, row.final) || <span className="muted"> </span>}

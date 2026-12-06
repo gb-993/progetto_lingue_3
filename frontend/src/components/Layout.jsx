@@ -199,7 +199,7 @@ export function SiteFooter() {
                                 <span className="muted" style={{ fontSize: 'var(--fs-sm)', marginRight: '0.35rem' }}>
                                     Get in touch:
                                 </span>
-                                <a href="mailto:pcm_lab@unimore.it" style={{ color: 'var(--text)', fontWeight: 500 }}>
+                                <a href="mailto:pcm_lab@unimore.it" style={{ color: 'var(--text)', fontWeight: 'var(--fw-regular)' }}>
                                     pcm_lab@unimore.it
                                 </a>
                             </li>
@@ -207,7 +207,7 @@ export function SiteFooter() {
                                 <span className="muted" style={{ fontSize: 'var(--fs-sm)', marginRight: '0.35rem' }}>
                                     Help &amp; support:
                                 </span>
-                                <a href="mailto:support_pcm@unimore.it" style={{ color: 'var(--text)', fontWeight: 500 }}>
+                                <a href="mailto:support_pcm@unimore.it" style={{ color: 'var(--text)', fontWeight: 'var(--fw-regular)' }}>
                                     support_pcm@unimore.it
                                 </a>
                             </li>
@@ -303,7 +303,7 @@ export default function Layout({ children }) {
                         <Breadcrumb pathname={location.pathname} />
                     </div>
                     <div className="top-bar-right">
-                        <Link to="/me" className="btn account-link" style={{ background: 'transparent', border: 'none', fontWeight: 'bold', textDecoration: 'underline' }}>
+                        <Link to="/me" className="btn account-link" style={{ background: 'transparent', border: 'none', fontWeight: 'var(--fw-bold)', textDecoration: 'underline' }}>
                             MyAccount
                         </Link>
                         <button

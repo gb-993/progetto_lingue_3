@@ -84,7 +84,7 @@ export default function Manual() {
                         <div key={manual.id} className="card" style={{ padding: 'var(--form-box-pad, 1.25rem)' }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.4rem' }}>
                                 <Icon size={20} />
-                                <h2 style={{ margin: 0, fontSize: 'var(--fs-2)' }}>{manual.title}</h2>
+                                <h2 style={{ margin: 0, fontSize: 'var(--fs-1)' }}>{manual.title}</h2>
                             </div>
                             <p className="muted" style={{ marginTop: 0 }}>{manual.description}</p>
                             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem', marginTop: '0.6rem' }}>

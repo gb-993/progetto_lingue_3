@@ -32,11 +32,10 @@ export default function ErrorCard({
                     marginBottom: '2rem',
                     fontSize: 'var(--fs-1)',
                     color: 'var(--text-muted)',
-                    letterSpacing: '0.01em',
                     textAlign: 'center',
                 }}
             >
-                <strong style={{ color: 'var(--text)', fontWeight: 700 }}>PCM Hub</strong>
+                <strong style={{ color: 'var(--text)', fontWeight: 'var(--fw-bold)' }}>PCM Hub</strong>
             </header>
 
             <section
@@ -68,7 +67,7 @@ export default function ErrorCard({
                     style={{
                         margin: '0 0 0.75rem',
                         fontSize: '2.5rem',
-                        fontWeight: 700,
+                        fontWeight: 'var(--fw-bold)',
                         lineHeight: 1.1,
                         color: 'var(--text)',
                     }}
@@ -81,7 +80,7 @@ export default function ErrorCard({
                         margin: '0 auto 2.25rem',
                         maxWidth: '420px',
                         color: 'var(--text-muted)',
-                        fontSize: 'var(--fs-2)',
+                        fontSize: 'var(--fs-1)',
                         lineHeight: 1.55,
                     }}
                 >
@@ -100,8 +99,8 @@ export default function ErrorCard({
                             border: '1px solid color-mix(in oklab, var(--brand) 75%, black)',
                             borderRadius: '10px',
                             font: 'inherit',
-                            fontSize: 'var(--fs-2)',
-                            fontWeight: 600,
+                            fontSize: 'var(--fs-1)',
+                            fontWeight: 'var(--fw-semibold)',
                             cursor: 'pointer',
                         }}
                     >

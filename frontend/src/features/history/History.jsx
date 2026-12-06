@@ -45,7 +45,7 @@ export default function History() {
                                 borderRight: '1px solid var(--border)',
                                 borderBottom: active ? '1px solid var(--surface)' : '1px solid var(--border)',
                                 marginBottom: '-1px',
-                                fontWeight: active ? 700 : 500,
+                                fontWeight: active ? 'var(--fw-bold)' : 'var(--fw-regular)',
                                 color: active ? 'var(--text)' : 'var(--text-muted)',
                                 borderRadius: '6px 6px 0 0',
                                 fontSize: 'var(--fs-1)',
@@ -199,7 +199,7 @@ const inputStyle = { width: '100%', padding: 'var(--filter-card-input-pad, 0.45r
 function FilterField({ label, children }) {
     return (
         <div>
-            <label style={{ display: 'block', fontSize: 'var(--fs-xs)', fontWeight: 700, marginBottom: '0.25rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+            <label style={{ display: 'block', fontSize: 'var(--fs-sm)', fontWeight: 'var(--fw-bold)', marginBottom: '0.25rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: 'var(--ls-caps)' }}>
                 {label}
             </label>
             {children}

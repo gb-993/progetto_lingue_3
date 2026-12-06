@@ -434,7 +434,7 @@ function PendingApprovalsCard({ items }) {
                 <div className="counter-list" style={{ marginTop: '0.3rem' }}>
                     {items.map(l => (
                         <Link key={l.id} to={`/languages/${l.id}/data`} className="worked-row hover-row">
-                            <span className="row-main" style={{ fontWeight: 600 }}>→ Review {l.name_full}</span>
+                            <span className="row-main" style={{ fontWeight: 'var(--fw-semibold)' }}>→ Review {l.name_full}</span>
                             <span className="muted" title={formatBackendDate(l.submitted_at)}>
                                 {l.assigned_user?.name || '—'} · {fmtAgo(l.submitted_at)}
                             </span>
@@ -498,7 +498,7 @@ function LanguagesByStatusCard({ byStatus, byStatusList }) {
                         <div style={{
                             display: 'flex', justifyContent: 'space-between', alignItems: 'center',
                             padding: '0.25rem 0.5rem', borderBottom: '1px solid var(--border)',
-                            fontSize: 'var(--fs-sm)', fontWeight: 600, color: 'var(--text-muted)',
+                            fontSize: 'var(--fs-sm)', fontWeight: 'var(--fw-semibold)', color: 'var(--text-muted)',
                         }}>
                             <span>{expandedCell?.label} ({expandedList.length})</span>
                             <button
@@ -526,7 +526,7 @@ function LanguagesByStatusCard({ byStatus, byStatusList }) {
                                         fontSize: 'var(--fs-sm)', paddingBlock: '0.15rem',
                                     }}>
                                         <span className="row-main">{l.name_full}</span>
-                                        <span className="muted" style={{ fontSize: 'var(--fs-xs)' }}>{l.id}</span>
+                                        <span className="muted" style={{ fontSize: 'var(--fs-sm)' }}>{l.id}</span>
                                     </Link>
                                 ))}
                             </div>
@@ -630,7 +630,7 @@ function ProgressCard({ title, rows }) {
 }
 
 const MAX_CHIPS = 5;
-const LINK_STYLE = { fontWeight: 600 };
+const LINK_STYLE = { fontWeight: 'var(--fw-semibold)' };
 
 const languageChips = (groups, countOf) => groups.map(g => ({
     key: g.language_id,

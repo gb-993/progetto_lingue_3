@@ -602,8 +602,8 @@ export default function LanguageList() {
                     }}
                 >
                     <span style={{
-                        fontWeight: 700, fontSize: 'var(--fs-xs)', textTransform: 'uppercase',
-                        letterSpacing: '0.6px', color: 'var(--text-muted)',
+                        fontWeight: 'var(--fw-bold)', fontSize: 'var(--fs-sm)', textTransform: 'uppercase',
+                        letterSpacing: 'var(--ls-caps)', color: 'var(--text-muted)',
                     }}>
                         Map · {effectiveLanguages.length} languages
                     </span>
@@ -629,7 +629,7 @@ export default function LanguageList() {
                     <thead>
                         <tr>
                             <th style={{ width: '56px' }} title="Checked = included in map, distances and exports">
-                                <span style={{ display: 'block', fontSize: 'var(--fs-xs)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.5px', color: 'var(--text-muted)' }}>
+                                <span style={{ display: 'block', fontSize: 'var(--fs-sm)', fontWeight: 'var(--fw-bold)', textTransform: 'uppercase', letterSpacing: 'var(--ls-caps)', color: 'var(--text-muted)' }}>
                                     Incl.
                                 </span>
                                 <input
@@ -664,7 +664,7 @@ export default function LanguageList() {
                                         title="Uncheck to exclude from map, distances and exports"
                                     />
                                 </td>
-                                <td style={{ fontWeight: 'bold' }}>{lang.id}</td>
+                                <td style={{ fontWeight: 'var(--fw-bold)' }}>{lang.id}</td>
                                 <td style={{ whiteSpace: 'normal', wordBreak: 'break-word', overflowWrap: 'anywhere' }}>{lang.name_full}</td>
                                 <td className="hide-mobile"><StatusBadge status={lang.status} /></td>
                                 <td className="muted hide-mobile">{lang.top_level_family || '—'}</td>
@@ -726,7 +726,7 @@ const inputStyle = { width: '100%', padding: 'var(--filter-card-input-pad, 0.45r
 function FilterField({ label, children }) {
     return (
         <div>
-            <label style={{ display: 'block', fontSize: 'var(--fs-xs)', fontWeight: 700, marginBottom: '0.25rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+            <label style={{ display: 'block', fontSize: 'var(--fs-sm)', fontWeight: 'var(--fw-bold)', marginBottom: '0.25rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: 'var(--ls-caps)' }}>
                 {label}
             </label>
             {children}

@@ -139,7 +139,7 @@ function AssignedList({ ids, singular, plural }) {
     if (ids.length === 0) return null;
     return (
         <details>
-            <summary style={{ cursor: 'pointer', fontWeight: 'bold', color: 'var(--brand)' }}>
+            <summary style={{ cursor: 'pointer', fontWeight: 'var(--fw-bold)', color: 'var(--brand)' }}>
                 {ids.length} {ids.length === 1 ? singular : plural}
             </summary>
             <ul style={{ margin: '0.5rem 0 0 1rem', padding: 0, color: 'var(--text-muted)' }}>

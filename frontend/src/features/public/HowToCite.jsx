@@ -61,7 +61,7 @@ export default function HowToCite() {
             <div className="page-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 'var(--form-col-gap, 2rem)' }}>
 
                 <div className="card" style={{ padding: 'var(--form-box-pad-lg, 1.5rem)', display: 'flex', flexDirection: 'column' }}>
-                    <small style={{ fontWeight: 'bold', color: 'var(--text-muted)' }}>For Admins and Users</small>
+                    <small style={{ fontWeight: 'var(--fw-bold)', color: 'var(--text-muted)' }}>For Admins and Users</small>
                     <h3 style={{ margin: '0.5rem 0' }}>Parameters & Manifestations</h3>
                     <p style={{ fontSize: 'var(--fs-1)', marginBottom: '1.5rem', minHeight: '2lh' }}>
                         Unless otherwise specified in the description of each parameter, if you quote a parameter description or any parameter manifestation, please refer to:
@@ -76,7 +76,7 @@ export default function HowToCite() {
                             onClick={() => copyToClipboard(paramsText, 'params')}
                             style={{
                                 position: 'absolute', top: '8px', right: '8px',
-                                padding: '4px 8px', fontSize: 'var(--fs-xs)', cursor: 'pointer',
+                                padding: '4px 8px', fontSize: 'var(--fs-sm)', cursor: 'pointer',
                                 background: copyStatus.params === 'Copied' ? 'var(--ok-solid)' : 'var(--surface)',
                                 color: copyStatus.params === 'Copied' ? '#fff' : 'var(--text)',
                                 border: '1px solid var(--border)', borderRadius: '4px'
@@ -89,7 +89,7 @@ export default function HowToCite() {
 
                     {isAdmin && (
                         <div style={{ marginTop: '10px', textAlign: 'right' }}>
-                            <Link to="/admin/edit-content/params_cite" style={{ fontSize: 'var(--fs-1)', color: 'var(--brand)', fontWeight: 'bold', textDecoration: 'none' }}>
+                            <Link to="/admin/edit-content/params_cite" style={{ fontSize: 'var(--fs-1)', color: 'var(--brand)', fontWeight: 'var(--fw-bold)', textDecoration: 'none' }}>
                                 Edit reference
                             </Link>
                         </div>
@@ -97,7 +97,7 @@ export default function HowToCite() {
                 </div>
 
                 <div className="card" style={{ padding: 'var(--form-box-pad-lg, 1.5rem)', display: 'flex', flexDirection: 'column' }}>
-                    <small style={{ fontWeight: 'bold', color: 'var(--text-muted)' }}>For Public and Admins</small>
+                    <small style={{ fontWeight: 'var(--fw-bold)', color: 'var(--text-muted)' }}>For Public and Admins</small>
                     <h3 style={{ margin: '0.5rem 0' }}>Updated language list & map, analyses, graphs and scripts</h3>
                     <p style={{ fontSize: 'var(--fs-1)', marginBottom: '1.5rem', minHeight: '2lh' }}>
                         To cite any content of the PCM Hub (except for parameters and manifestations):
@@ -112,7 +112,7 @@ export default function HowToCite() {
                             onClick={() => copyToClipboard(dataText, 'data')}
                             style={{
                                 position: 'absolute', top: '8px', right: '8px',
-                                padding: '4px 8px', fontSize: 'var(--fs-xs)', cursor: 'pointer',
+                                padding: '4px 8px', fontSize: 'var(--fs-sm)', cursor: 'pointer',
                                 background: copyStatus.data === 'Copied' ? 'var(--ok-solid)' : 'var(--surface)',
                                 color: copyStatus.data === 'Copied' ? '#fff' : 'var(--text)',
                                 border: '1px solid var(--border)', borderRadius: '4px'
@@ -125,7 +125,7 @@ export default function HowToCite() {
 
                     {isAdmin && (
                         <div style={{ marginTop: '10px', textAlign: 'right' }}>
-                            <Link to="/admin/edit-content/data_cite" style={{ fontSize: 'var(--fs-1)', color: 'var(--brand)', fontWeight: 'bold', textDecoration: 'none' }}>
+                            <Link to="/admin/edit-content/data_cite" style={{ fontSize: 'var(--fs-1)', color: 'var(--brand)', fontWeight: 'var(--fw-bold)', textDecoration: 'none' }}>
                                 Edit reference
                             </Link>
                         </div>

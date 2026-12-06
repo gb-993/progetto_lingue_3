@@ -179,7 +179,7 @@ export default function PublicHome() {
                         borderRadius: '4px',
                         padding: '0.25rem 0.55rem',
                         fontSize: 'var(--fs-sm)',
-                        fontWeight: 600,
+                        fontWeight: 'var(--fw-semibold)',
                         pointerEvents: 'none',
                         whiteSpace: 'nowrap',
                         boxShadow: 'var(--shadow)',
@@ -195,7 +195,7 @@ export default function PublicHome() {
                         gap: '0.35rem 0.9rem',
                         alignItems: 'center',
                     }}>
-                        <span style={{ fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', fontSize: 'var(--fs-xs)', marginRight: '0.4rem' }}>
+                        <span style={{ fontWeight: 'var(--fw-bold)', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: 'var(--ls-caps)', fontSize: 'var(--fs-sm)', marginRight: '0.4rem' }}>
                             Top-Family
                         </span>
                         {familyColors.map(({ name, color }) => {
@@ -255,7 +255,7 @@ export default function PublicHome() {
                         <p className="page-muted-block">
                             Are you interested in contributing to data collection or proposing a scientific collaboration?
                         </p>
-                        <p style={{ marginTop: '1rem', fontWeight: 'bold' }}>
+                        <p style={{ marginTop: '1rem', fontWeight: 'var(--fw-bold)' }}>
                             Contact us at: <br />
                             <a href="mailto:pcm_lab@unimore.it" style={{ color: 'var(--brand)' }}>pcm_lab@unimore.it</a>
                         </p>

@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 
 export function LegendGroup({ title }) {
     return (
-        <span style={{ gridColumn: '1 / -1', marginTop: '0.45rem', fontSize: 'var(--fs-xs)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--text-muted)' }}>
+        <span style={{ gridColumn: '1 / -1', marginTop: '0.45rem', fontSize: 'var(--fs-sm)', fontWeight: 'var(--fw-bold)', textTransform: 'uppercase', letterSpacing: 'var(--ls-caps)', color: 'var(--text-muted)' }}>
             {title}
         </span>
     );
@@ -11,7 +11,7 @@ export function LegendGroup({ title }) {
 export function LegendItem({ symbol, children }) {
     return (
         <>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontWeight: 'bold', whiteSpace: 'nowrap' }}>{symbol}</span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontWeight: 'var(--fw-bold)', whiteSpace: 'nowrap' }}>{symbol}</span>
             <span>{children}</span>
         </>
     );

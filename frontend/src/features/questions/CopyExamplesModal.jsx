@@ -136,7 +136,7 @@ export default function CopyExamplesModal({ sourceQuestionId, onClose, onCopied 
                 </p>
 
                 <div style={{ marginBottom: 'var(--form-field-mb, 1rem)' }}>
-                    <label style={{ fontWeight: 'bold', display: 'block', marginBottom: '0.3rem' }}>
+                    <label style={{ fontWeight: 'var(--fw-bold)', display: 'block', marginBottom: '0.3rem' }}>
                         Destination question
                     </label>
                     <Select
@@ -202,7 +202,7 @@ export default function CopyExamplesModal({ sourceQuestionId, onClose, onCopied 
                 )}
 
                 <div style={{ marginBottom: 'var(--form-field-mb, 1rem)' }}>
-                    <label style={{ fontWeight: 'bold', display: 'block', marginBottom: '0.3rem' }}>
+                    <label style={{ fontWeight: 'var(--fw-bold)', display: 'block', marginBottom: '0.3rem' }}>
                         Change note (optional)
                     </label>
                     <textarea

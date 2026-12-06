@@ -113,7 +113,7 @@ export default function OldQuestionsTab() {
                                 <Fragment key={key}>
                                     <tr style={{ cursor: 'pointer' }} onClick={() => toggleExpanded(key)}>
                                         <td style={{ fontSize: '0.9rem' }}>{isOpen ? '▾' : '▸'}</td>
-                                        <td style={{ fontWeight: 'bold' }}>{key}</td>
+                                        <td style={{ fontWeight: 'var(--fw-bold)' }}>{key}</td>
                                         <td>
                                             <code style={{ fontSize: 'var(--fs-md)' }}>{group.parameter_id}</code>
                                             <span className="muted" style={{ marginLeft: '0.4rem', fontSize: 'var(--fs-sm)' }}>{group.parameter_name}</span>
@@ -148,7 +148,7 @@ export default function OldQuestionsTab() {
                                             </td>
                                             <td style={{ fontSize: 'var(--fs-md)' }}>
                                                 <div><strong>{version.answers_count}</strong> answers</div>
-                                                <div className="muted" style={{ fontSize: 'var(--fs-xs)' }}>{version.examples_count} examples</div>
+                                                <div className="muted" style={{ fontSize: 'var(--fs-sm)' }}>{version.examples_count} examples</div>
                                             </td>
                                             <td></td>
                                             <ActionsCell>

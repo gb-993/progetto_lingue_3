@@ -90,7 +90,7 @@ export default function GlossaryList() {
                     <tbody>
                     {filteredGlossary.map(item => (
                         <tr key={item.id}>
-                            <td style={{ fontWeight: 'bold', overflowWrap: 'anywhere' }}>{item.word}</td>
+                            <td style={{ fontWeight: 'var(--fw-bold)', overflowWrap: 'anywhere' }}>{item.word}</td>
                             <td style={{ whiteSpace: 'pre-wrap' }}>
                                 <ExpandableText text={item.description} words={30} />
                             </td>

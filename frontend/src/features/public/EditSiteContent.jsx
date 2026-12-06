@@ -48,7 +48,7 @@ export default function EditSiteContent() {
             <div className="card" style={{ maxWidth: '800px', padding: 'var(--form-box-pad-lg, 2rem)' }}>
                 <form onSubmit={handleSubmit}>
                     <div style={{ marginBottom: 'var(--form-col-gap, 1.5rem)' }}>
-                        <label htmlFor="content" style={{ display: 'block', fontWeight: 'bold', marginBottom: '0.5rem' }}>
+                        <label htmlFor="content" style={{ display: 'block', fontWeight: 'var(--fw-bold)', marginBottom: '0.5rem' }}>
                             Content (HTML tags allowed, e.g. &lt;em&gt;Title&lt;/em&gt;):
                         </label>
                         <textarea

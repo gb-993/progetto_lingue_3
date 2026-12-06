@@ -481,7 +481,7 @@ export default function QuestionRow({ question, value, onChange, currentLangId, 
                                     Clear
                                 </button>
                             </div>
-                            <h4 style={{ marginTop: 0, marginBottom: '0.85rem', fontSize: 'var(--fs-xs)', color: 'var(--brand)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                            <h4 style={{ marginTop: 0, marginBottom: '0.85rem', fontSize: 'var(--fs-sm)', color: 'var(--brand)', textTransform: 'uppercase', letterSpacing: 'var(--ls-caps)' }}>
                                 {copied.examples.length > 1
                                     ? `${copied.examples.length} examples in clipboard`
                                     : 'Example in clipboard'}
@@ -501,7 +501,7 @@ export default function QuestionRow({ question, value, onChange, currentLangId, 
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
                                     {copied.examples.map((example, index) => (
                                         <div key={index} style={{ ...clipboardFieldStyle, display: 'flex', gap: '0.6rem', alignItems: 'baseline' }}>
-                                            <span style={{ fontWeight: 700, color: 'var(--brand)', flex: '0 0 auto' }}>#{index + 1}</span>
+                                            <span style={{ fontWeight: 'var(--fw-bold)', color: 'var(--brand)', flex: '0 0 auto' }}>#{index + 1}</span>
                                             <span style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
                                                 {example.textarea || <span className="muted" style={{ fontStyle: 'italic' }}>(empty)</span>}
                                             </span>

@@ -20,7 +20,7 @@ const AccordionItem = ({ title, defaultOpen = false, children }) => {
                     userSelect: 'none', transition: 'background 0.2s',
                 }}
             >
-                <strong style={{ fontSize: 'var(--fs-2)', color: 'var(--text)' }}>{title}</strong>
+                <strong style={{ fontSize: 'var(--fs-1)', color: 'var(--text)' }}>{title}</strong>
                 <span style={{
                     fontSize: '0.8rem', color: 'var(--text-muted)',
                     transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)',
@@ -91,9 +91,9 @@ export default function BackupDetail() {
 
             <div className="card" style={{ padding: 'var(--ld-header-pad, 1.5rem 2rem)', marginBottom: 'var(--form-col-gap, 2rem)', border: '1px solid var(--border)' }}>
                 <div style={{ marginBottom: '1.5rem' }}>
-                    <h2 style={{ margin: 0, fontSize: 'var(--fs-5)', color: 'var(--brand)' }}>
+                    <h2 style={{ margin: 0, fontSize: 'var(--fs-4)', color: 'var(--brand)' }}>
                         {sub.language ? sub.language.name : 'Unknown Language'}
-                        <span className="muted" style={{ fontWeight: 400, fontSize: '0.7em', verticalAlign: 'middle', marginLeft: '0.5rem' }}>
+                        <span className="muted" style={{ fontWeight: 'var(--fw-regular)', fontSize: '0.7em', verticalAlign: 'middle', marginLeft: '0.5rem' }}>
                             ({sub.language ? sub.language.id : 'N/A'})
                         </span>
                     </h2>
@@ -101,18 +101,18 @@ export default function BackupDetail() {
 
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))', columnGap: '4rem', rowGap: '0.8rem' }}>
                     <div style={{ display: 'grid', gridTemplateColumns: '140px 1fr', gap: '1rem', alignItems: 'baseline' }}>
-                        <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 800, textTransform: 'uppercase', color: 'var(--text-muted)', textAlign: 'right' }}>Backup Date</span>
-                        <span style={{ fontSize: 'var(--fs-1)', fontWeight: 500 }}>{displayDate}</span>
+                        <span style={{ fontSize: 'var(--fs-sm)', fontWeight: 'var(--fw-bold)', textTransform: 'uppercase', color: 'var(--text-muted)', textAlign: 'right' }}>Backup Date</span>
+                        <span style={{ fontSize: 'var(--fs-1)', fontWeight: 'var(--fw-regular)' }}>{displayDate}</span>
                     </div>
 
                     <div style={{ display: 'grid', gridTemplateColumns: '140px 1fr', gap: '1rem', alignItems: 'baseline' }}>
-                        <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 800, textTransform: 'uppercase', color: 'var(--text-muted)', textAlign: 'right' }}>Created By</span>
-                        <span style={{ fontSize: 'var(--fs-1)', fontWeight: 500 }}>{sub.submitted_by}</span>
+                        <span style={{ fontSize: 'var(--fs-sm)', fontWeight: 'var(--fw-bold)', textTransform: 'uppercase', color: 'var(--text-muted)', textAlign: 'right' }}>Created By</span>
+                        <span style={{ fontSize: 'var(--fs-1)', fontWeight: 'var(--fw-regular)' }}>{sub.submitted_by}</span>
                     </div>
 
                     <div style={{ display: 'grid', gridTemplateColumns: '140px 1fr', gap: '1rem', alignItems: 'baseline', gridColumn: '1 / -1' }}>
-                        <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 800, textTransform: 'uppercase', color: 'var(--text-muted)', textAlign: 'right' }}>Note</span>
-                        <span style={{ fontSize: 'var(--fs-1)', fontWeight: 500 }}>{sub.note || <span className="muted">—</span>}</span>
+                        <span style={{ fontSize: 'var(--fs-sm)', fontWeight: 'var(--fw-bold)', textTransform: 'uppercase', color: 'var(--text-muted)', textAlign: 'right' }}>Note</span>
+                        <span style={{ fontSize: 'var(--fs-1)', fontWeight: 'var(--fw-regular)' }}>{sub.note || <span className="muted">—</span>}</span>
                     </div>
                 </div>
             </div>
@@ -140,7 +140,7 @@ export default function BackupDetail() {
                                         <td>{p.parameter_id}</td>
                                         <td
                                             className={p.warning_orig ? 'conflict-cell' : undefined}
-                                            style={{ fontWeight: 'bold' }}
+                                            style={{ fontWeight: 'var(--fw-bold)' }}
                                             title={p.warning_orig ? NOTICE_KINDS.conflict.legend : undefined}
                                         >
                                             {p.value_orig || ""}
@@ -148,7 +148,7 @@ export default function BackupDetail() {
                                         <td>
                                             {p.warning_orig && <ConflictMark />}
                                         </td>
-                                        <td style={{ fontWeight: 'bold' }}>
+                                        <td style={{ fontWeight: 'var(--fw-bold)' }}>
                                             {p.value_eval === '?' ? <UncertainMark /> : (p.value_eval || "")}
                                         </td>
                                         <td title={p.warning_eval ? 'Eval is uncertain (warning propagated or unresolved condition)' : undefined}>
@@ -182,9 +182,9 @@ export default function BackupDetail() {
                                         <td>{a.question_code}</td>
                                         <td>
                                             {a.response_text === 'yes' ? (
-                                                <span style={{ color: 'var(--ok)', fontWeight: 'bold' }}>Yes</span>
+                                                <span style={{ color: 'var(--ok)', fontWeight: 'var(--fw-bold)' }}>Yes</span>
                                             ) : a.response_text === 'no' ? (
-                                                <span style={{ color: 'var(--brand)', fontWeight: 'bold' }}>No</span>
+                                                <span style={{ color: 'var(--brand)', fontWeight: 'var(--fw-bold)' }}>No</span>
                                             ) : (
                                                 a.response_text
                                             )}

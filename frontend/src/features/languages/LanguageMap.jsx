@@ -447,7 +447,7 @@ function LanguageMap({ languages, filters, allTopFamilies, allFamilies, allGroup
                     borderRadius: '4px',
                     padding: '0.25rem 0.55rem',
                     fontSize: 'var(--fs-sm)',
-                    fontWeight: 600,
+                    fontWeight: 'var(--fw-semibold)',
                     pointerEvents: 'none',
                     whiteSpace: 'nowrap',
                     boxShadow: 'var(--shadow)',
@@ -462,7 +462,7 @@ function LanguageMap({ languages, filters, allTopFamilies, allFamilies, allGroup
                 gap: '0.35rem 0.9rem',
                 alignItems: 'center',
             }}>
-                <span style={{ fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', fontSize: 'var(--fs-xs)', marginRight: '0.4rem' }}>
+                <span style={{ fontWeight: 'var(--fw-bold)', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: 'var(--ls-caps)', fontSize: 'var(--fs-sm)', marginRight: '0.4rem' }}>
                     Coloring {plan.modeLabel}
                 </span>
                 {plan.entries.length === 0 ? (
@@ -497,7 +497,7 @@ function LanguageMap({ languages, filters, allTopFamilies, allFamilies, allGroup
                                     flexShrink: 0,
                                 }} />
                                 <span>{key}</span>
-                                <span className="muted" style={{ fontSize: 'var(--fs-xs)' }}>({counts[key] || 0})</span>
+                                <span className="muted" style={{ fontSize: 'var(--fs-sm)' }}>({counts[key] || 0})</span>
                             </span>
                         );
                     })

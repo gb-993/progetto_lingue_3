@@ -9,7 +9,7 @@ import usePersistentState from '../../utils/usePersistentState';
 import SegmentedToggle from '../../components/SegmentedToggle';
 import { saveBlob, saveResponse } from '../../utils/download';
 
-const labelStyle = { display: 'block', fontSize: 'var(--fs-xs)', fontWeight: 700, marginBottom: '0.3rem', color: 'var(--text-muted)', textTransform: 'uppercase' };
+const labelStyle = { display: 'block', fontSize: 'var(--fs-sm)', fontWeight: 'var(--fw-bold)', marginBottom: '0.3rem', color: 'var(--text-muted)', textTransform: 'uppercase' };
 
 // export che il backend esegue uno alla volta (routers/tablea.py)
 const HEAVY_EXPORT_NAMES = { dendrograms: 'dendrograms', pca: 'PCA scatterplot' };
@@ -512,7 +512,7 @@ export default function TableA() {
                                     return (
                                         <label key={lang.id} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.15rem 0', cursor: 'pointer', fontSize: 'var(--fs-md)', opacity: included ? 1 : 0.5 }}>
                                             <input type="checkbox" checked={included} onChange={() => toggleLangIncluded(lang.id)} />
-                                            <span style={{ fontWeight: 700, minWidth: '3rem' }}>{lang.id}</span>
+                                            <span style={{ fontWeight: 'var(--fw-bold)', minWidth: '3rem' }}>{lang.id}</span>
                                             <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{lang.name}</span>
                                             {!baseIdSet.has(lang.id) && (
                                                 <span className="status" style={{ padding: '0 0.35rem', marginLeft: 'auto', background: 'var(--surface-2)', color: 'var(--text-muted)' }}>added</span>
@@ -690,7 +690,7 @@ export default function TableA() {
                                             onChange={() => handleRowCheckbox(row.item.id)}
                                         />
                                     </td>
-                                    <td style={{ position: 'sticky', left: '45px', background: 'var(--surface)', zIndex: 5, fontWeight: 'bold', borderRight: '1px solid var(--border)' }}>
+                                    <td style={{ position: 'sticky', left: '45px', background: 'var(--surface)', zIndex: 5, fontWeight: 'var(--fw-bold)', borderRight: '1px solid var(--border)' }}>
                                         {row.item.id}
                                     </td>
                                     <td style={{ whiteSpace: 'normal', borderRight: '1px solid var(--border)' }}>
@@ -706,7 +706,7 @@ export default function TableA() {
                                             key={`${row.item.id}-${idx}`}
                                             style={{
                                                 textAlign: 'center',
-                                                fontWeight: cell.val ? 'bold' : 'normal',
+                                                fontWeight: cell.val ? 'var(--fw-bold)' : 'var(--fw-regular)',
                                                 background: cell.is_incomplete ? 'color-mix(in oklab, var(--brand) 15%, transparent)' : undefined,
                                             }}
                                             title={
@@ -798,7 +798,7 @@ export default function TableA() {
                         </p>
 
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', margin: '1rem 0' }}>
-                            <label style={{ fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '0.2rem' }}>Distance</label>
+                            <label style={{ fontSize: 'var(--fs-sm)', fontWeight: 'var(--fw-bold)', color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '0.2rem' }}>Distance</label>
                             <label style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', cursor: 'pointer', fontSize: 'var(--fs-1)' }}>
                                 <input type="radio" name="cmap_dist" value="hamming"
                                     checked={clusterMapOpts.distance === 'hamming'}
@@ -814,7 +814,7 @@ export default function TableA() {
                         </div>
 
                         <div style={{ margin: '1rem 0' }}>
-                            <label style={{ display: 'block', fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '0.3rem' }}>
+                            <label style={{ display: 'block', fontSize: 'var(--fs-sm)', fontWeight: 'var(--fw-bold)', color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '0.3rem' }}>
                                 Cluster threshold (× max linkage distance)
                             </label>
                             <input

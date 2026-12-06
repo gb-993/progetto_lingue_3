@@ -128,7 +128,7 @@ export default function MotivationList() {
                     <tbody>
                     {!loading && filteredMots.map(m => (
                         <tr key={m.id}>
-                            <td style={{fontWeight: 'bold'}}>{m.code}</td>
+                            <td style={{fontWeight: 'var(--fw-bold)'}}>{m.code}</td>
                             <td>{m.label}</td>
                             <td>
                                 {(m.linked_questions || []).length === 0 ? (
@@ -148,7 +148,7 @@ export default function MotivationList() {
                                                     padding: '0.15rem 0.4rem',
                                                     borderRadius: '4px',
                                                     border: '1px solid var(--border)',
-                                                    fontSize: 'var(--fs-xs)',
+                                                    fontSize: 'var(--fs-sm)',
                                                 }}>
                                                     {qid}
                                                 </code>
@@ -175,7 +175,7 @@ export default function MotivationList() {
                         </h3>
                         <form onSubmit={handleSave}>
                             <div style={{ marginBottom: 'var(--form-field-mb, 1rem)' }}>
-                                <label style={{fontWeight: 'bold', display: 'block', marginBottom: '0.3rem'}}>Code</label>
+                                <label style={{fontWeight: 'var(--fw-bold)', display: 'block', marginBottom: '0.3rem'}}>Code</label>
                                 <input
                                     type="text"
                                     value={formData.code}
@@ -192,7 +192,7 @@ export default function MotivationList() {
                                 />
                             </div>
                             <div style={{ marginBottom: 'var(--form-col-gap, 1.5rem)' }}>
-                                <label style={{fontWeight: 'bold', display: 'block', marginBottom: '0.3rem'}}>Description</label>
+                                <label style={{fontWeight: 'var(--fw-bold)', display: 'block', marginBottom: '0.3rem'}}>Description</label>
                                 <textarea rows="3" value={formData.label} onChange={e => setFormData({...formData, label: e.target.value})} required style={{ width: '100%', padding: 'var(--form-input-pad, 0.5rem)' }} />
                             </div>
                             <div style={{ display: 'flex', gap: '1rem', justifyContent: 'flex-end' }}>
