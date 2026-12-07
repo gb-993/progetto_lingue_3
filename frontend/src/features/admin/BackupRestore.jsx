@@ -1,8 +1,9 @@
-import { useState, useEffect, useRef } from 'react';
-import { Link } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { DatabaseBackup, Upload, FileArchive, Loader2 } from 'lucide-react';
 import api from '../../api';
 import { saveResponse } from '../../utils/download';
 import useJobPolling from '../../utils/useJobPolling';
+import ConfirmDialog from '../../components/ConfirmDialog';
 
 // fasi del backend (backup_restore.py)
 const PHASE_ORDER = [
@@ -36,7 +37,7 @@ const TOTAL_WEIGHT = Object.values(PHASE_WEIGHTS).reduce((a, b) => a + b, 0);
 
 const MAX_POLL_FAILURES_IN_A_ROW = 40;
 
-function computeOverallPercent(state) {
+function computeRestorePercent(state) {
     if (!state) return 0;
     if (state.finished) return state.error ? 0 : 100;
     const phaseIndex = PHASE_ORDER.indexOf(state.phase);
@@ -51,56 +52,97 @@ function computeOverallPercent(state) {
     return Math.min(99, Math.round((cumulative / TOTAL_WEIGHT) * 100));
 }
 
+function computeExportPercent(state) {
+    if (!state) return 0;
+    if (state.finished) return 100;
+    return state.total > 0 ? Math.min(99, Math.round(((state.current || 0) / state.total) * 100)) : 0;
+}
+
 function formatElapsed(seconds) {
-    if (seconds == null) return '';
     const s = Math.max(0, Math.floor(seconds));
     const m = Math.floor(s / 60);
     const r = s % 60;
     return m > 0 ? `${m}m ${r}s` : `${r}s`;
 }
 
+function useStopwatch(running) {
+    const [startedAt, setStartedAt] = useState(0);
+    const [now, setNow] = useState(0);
+    useEffect(() => {
+        if (!running) return undefined;
+        const timer = setInterval(() => setNow(Date.now()), 500);
+        return () => clearInterval(timer);
+    }, [running]);
+    return [Math.max(0, now - startedAt) / 1000, () => setStartedAt(Date.now())];
+}
+
 export default function BackupRestore() {
-    const [file, setFile] = useState(null);
-    const [wipe, setWipe] = useState(false);
-    const [confirmText, setConfirmText] = useState('');
+    const [restoreMode, setRestoreMode] = useState(null);
     const [busy, setBusy] = useState(false);
     const [report, setReport] = useState(null);
     const [error, setError] = useState('');
-
     const [jobId, setJobId] = useState(null);
     const [jobState, setJobState] = useState(null);
-    const [elapsed, setElapsed] = useState(0);
-    const startedAtRef = useRef(null);
+    const [dialog, setDialog] = useState(null);
+    const [elapsed, startStopwatch] = useStopwatch(busy);
 
     const [exportJob, setExportJob] = useState(null);
     const [exporting, setExporting] = useState(false);
-    const [exportElapsed, setExportElapsed] = useState(0);
-    const exportStartedAtRef = useRef(null);
+    const [exportError, setExportError] = useState('');
+    const [exportElapsed, startExportStopwatch] = useStopwatch(exporting);
 
-    const canSubmit = !!file && !busy && (!wipe || confirmText === 'WIPE');
+    const [importing, setImporting] = useState(false);
+    const [importReport, setImportReport] = useState(null);
+    const [importError, setImportError] = useState('');
+    const [importElapsed, startImportStopwatch] = useStopwatch(importing);
 
-    const handleFile = (e) => {
-        setFile(e.target.files[0] || null);
-        setReport(null);
-        setError('');
-        setJobId(null);
-        setJobState(null);
+    const uploadBusy = busy || importing;
+
+    const startImport = async (file) => {
+        setImporting(true);
+        startImportStopwatch();
+        setImportError('');
+        setImportReport(null);
+        try {
+            const formData = new FormData();
+            formData.append('file', file);
+            const res = await api.post('/api/admin/import/excel', formData, {
+                headers: { 'Content-Type': 'multipart/form-data' },
+            });
+            setImportReport(res.data);
+        } catch (err) {
+            setImportError(err.response?.data?.detail || 'Error during import.');
+        } finally {
+            setImporting(false);
+        }
     };
 
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-        if (!canSubmit) return;
+    const downloadImportErrors = async () => {
+        try {
+            const res = await api.post('/api/admin/import/error-report/xlsx', {
+                errors: importReport.errors,
+                target_language_id: importReport.target_language_id,
+                target_language_name: importReport.target_language_name,
+            }, { responseType: 'blob' });
+            saveResponse(res, 'PCM_import_errors.xlsx');
+        } catch {
+            setImportError('Error downloading the report.');
+        }
+    };
+
+    const startRestore = async (file, mode) => {
+        setRestoreMode(mode);
         setBusy(true);
+        startStopwatch();
         setError('');
         setReport(null);
         setJobId(null);
         setJobState(null);
-        startedAtRef.current = Date.now();
         try {
             const formData = new FormData();
             formData.append('file', file);
             const res = await api.post(
-                `/api/admin/backup-restore?wipe=${wipe ? 'true' : 'false'}`,
+                `/api/admin/backup-restore?wipe=${mode === 'wipe' ? 'true' : 'false'}`,
                 formData,
                 { headers: { 'Content-Type': 'multipart/form-data' } }
             );
@@ -115,6 +157,32 @@ export default function BackupRestore() {
             setBusy(false);
         }
     };
+
+    const confirmWipeRestore = (file) => setDialog({
+        title: 'Wipe and restore?',
+        message: 'All data will be deleted and replaced with the backup. Users are kept. This cannot be undone.',
+        confirmLabel: 'Wipe and restore',
+        danger: true,
+        onConfirm: () => { startRestore(file, 'wipe'); },
+    });
+
+    const restoreOutcome = (mode) => restoreMode === mode && (
+        <>
+            {busy && (
+                <JobProgress
+                    percent={computeRestorePercent(jobState)}
+                    label={jobState?.phase_label || 'Starting…'}
+                    current={jobState?.current}
+                    total={jobState?.total}
+                    elapsed={elapsed}
+                />
+            )}
+            {error && (
+                <div className="alert alert-error">{error}</div>
+            )}
+            {report && <RestoreReport report={report} />}
+        </>
+    );
 
     useJobPolling(jobId ? `/api/admin/backup-restore/status/${jobId}` : null, {
         onUpdate: setJobState,
@@ -132,27 +200,18 @@ export default function BackupRestore() {
         },
     });
 
-    useEffect(() => {
-        if (!busy) return;
-        const timer = setInterval(() => {
-            if (startedAtRef.current) {
-                setElapsed((Date.now() - startedAtRef.current) / 1000);
-            }
-        }, 500);
-        return () => clearInterval(timer);
-    }, [busy]);
-
     const handleStartFullBackup = async () => {
         setExporting(true);
+        startExportStopwatch();
         setExportJob(null);
-        exportStartedAtRef.current = Date.now();
+        setExportError('');
         try {
             const res = await api.post('/api/admin/export/full-backup/zip', {});
             const newJobId = res.data?.job_id;
             if (!newJobId) throw new Error('Server did not return a job_id.');
-            setExportJob({ jobId: newJobId, state: null, error: null });
+            setExportJob({ jobId: newJobId, state: null, retrying: false });
         } catch (err) {
-            alert(err.response?.data?.detail || err.message || 'Could not start the full backup.');
+            setExportError(err.response?.data?.detail || err.message || 'Could not start the full backup.');
             setExporting(false);
         }
     };
@@ -167,18 +226,17 @@ export default function BackupRestore() {
         onRetry: () => updateExportJob({ retrying: true }),
         onFinished: async (state, isCancelled) => {
             if (state.error) {
-                updateExportJob({ error: state.error });
-                setExporting(false);
-                return;
-            }
-            try {
-                const res = await api.get(
-                    `/api/admin/export/full-backup/zip/download/${exportJobId}`,
-                    { responseType: 'blob' }
-                );
-                saveResponse(res, 'PCM_full_backup.zip');
-            } catch (err) {
-                alert(err.response?.data?.detail || 'Could not download the full backup file.');
+                setExportError(state.error);
+            } else {
+                try {
+                    const res = await api.get(
+                        `/api/admin/export/full-backup/zip/download/${exportJobId}`,
+                        { responseType: 'blob' }
+                    );
+                    saveResponse(res, 'PCM_full_backup.zip');
+                } catch (err) {
+                    setExportError(err.response?.data?.detail || 'Could not download the full backup file.');
+                }
             }
             if (!isCancelled()) {
                 setExporting(false);
@@ -193,224 +251,161 @@ export default function BackupRestore() {
             } else if (!err.response || status >= 500) {
                 message = 'The server stopped responding while generating the backup. Please try again.';
             }
-            updateExportJob({ retrying: false, error: message });
+            setExportError(message);
             setExporting(false);
+            setExportJob(null);
         },
     });
 
-    useEffect(() => {
-        if (!exporting) return;
-        const timer = setInterval(() => {
-            if (exportStartedAtRef.current) {
-                setExportElapsed((Date.now() - exportStartedAtRef.current) / 1000);
-            }
-        }, 500);
-        return () => clearInterval(timer);
-    }, [exporting]);
+    const exportLabel = exportJob?.retrying
+        ? 'Server not responding, retrying…'
+        : exportJob?.state?.phase_label || 'Starting…';
 
     return (
         <div className="container">
             <header className="dashboard-hero">
                 <h1>Backup &amp; Restore</h1>
-                <p className="muted">
-                    Download a complete site backup for disaster recovery, or upload a
-                    backup zip to restore schema, languages, glossary, compilation data
-                    and (when present) site content / submissions / archived questions.
-                </p>
             </header>
 
-            <div className="card" style={{ padding: 'var(--form-box-pad-lg, 1.5rem)', marginBottom: 'var(--form-col-gap, 1.5rem)' }}>
-                <h3 style={{ marginTop: 0 }}>Export full backup</h3>
-                <p style={{ marginTop: 0, marginBottom: '0.75rem' }}>
-                    Generates a <code>PCM_full_backup_*.zip</code> with everything the
-                    standard backup contains plus the site&apos;s satellite data:
-                    editable site content, submission history, parameter submission
-                    snapshots and archived questions. Users are <strong>not</strong> included
-                    (manage them via your DB tooling).
-                </p>
-                <details style={{ marginBottom: '0.75rem' }}>
-                    <summary className="muted" style={{ cursor: 'pointer' }}>
-                        What&apos;s the difference vs the standard backup?
-                    </summary>
-                    <ul style={{ lineHeight: 1.7, marginTop: '0.5rem', marginBottom: 0 }}>
-                        <li>
-                            The standard <code>PCM_backup.zip</code> (from <em>Languages → Download data</em>)
-                            contains schema + languages + glossary. Use it for sharing or partial restore.
-                        </li>
-                        <li>
-                            The full backup adds an <code>extras/</code> folder with{' '}
-                            <code>site_content.xlsx</code>, <code>submissions.xlsx</code>,{' '}
-                            <code>parameter_submissions.xlsx</code>, <code>archived_questions.xlsx</code>.
-                            Use it for emergency recovery.
-                        </li>
-                        <li>
-                            On restore, the snapshot tables (submissions, parameter
-                            submissions, archived questions) are repopulated only when
-                            the <strong>wipe</strong> option is enabled.
-                        </li>
-                    </ul>
-                </details>
-
-                <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                    <button
-                        type="button"
-                        className="btn btn--primary"
-                        onClick={handleStartFullBackup}
-                        disabled={exporting}
-                    >
-                        {exporting ? 'Generating…' : 'Download full backup (.zip)'}
-                    </button>
-                </div>
-
-                {(exporting || exportJob?.error) && (
-                    <ExportProgressPanel
-                        jobState={exportJob?.state}
-                        elapsed={exportElapsed}
-                        error={exportJob?.error}
-                        retrying={exportJob?.retrying}
-                    />
-                )}
-            </div>
-
-            <div className="card" style={{ padding: 'var(--form-box-pad-lg, 1.5rem)', marginBottom: 'var(--form-col-gap, 1.5rem)' }}>
-                <h3 style={{ marginTop: 0 }}>How to get the bundle for restore</h3>
-                <ol style={{ lineHeight: 1.7, marginTop: 0, marginBottom: '0.75rem', paddingLeft: '1.25rem' }}>
-                    <li>
-                        Use the <strong>Download full backup</strong> button above for a
-                        disaster-recovery snapshot, or open the{' '}
-                        <Link to="/languages" style={{ color: 'var(--brand)', textDecoration: 'underline' }}>
-                            Languages
-                        </Link>{' '}
-                        page and pick <strong>Download Data ▾ → Export backup (.zip)</strong>{' '}
-                        for the lighter linguistic-data-only snapshot.
-                    </li>
-                    <li>Save the <code>PCM_*backup_*.zip</code> file and upload it below.</li>
-                </ol>
-                <details>
-                    <summary className="muted" style={{ cursor: 'pointer' }}>
-                        Files contained in the zip (technical reference)
-                    </summary>
-                    <ul style={{ lineHeight: 1.7, marginTop: '0.5rem', marginBottom: 0 }}>
-                        <li><code>schema.xlsx</code> — Motivations / Parameters / Questions / QAM</li>
-                        <li><code>languages_metadata.xlsx</code> — metadata for all languages</li>
-                        <li><code>glossary.xlsx</code> — Word / Description</li>
-                        <li><code>languages/&lt;ID&gt;.xlsx</code> — one file per language with answers, examples, motivations and admin notes</li>
-                        <li><code>extras/*.xlsx</code> (full backup only) — site content, submissions history, parameter submissions, archived questions</li>
-                    </ul>
-                </details>
-            </div>
-
-            {wipe && (
-                <div className="card" style={{ padding: 'var(--form-box-pad-lg, 1.5rem)', marginBottom: 'var(--form-col-gap, 1.5rem)', borderLeft: '4px solid var(--brand)' }}>
-                    <h3 style={{ marginTop: 0, color: 'var(--brand)' }}>⚠ Destructive operation</h3>
-                    <ul style={{ lineHeight: 1.7, marginBottom: 0 }}>
-                        <li>With <code>wipe</code> enabled, <strong>all data tables are deleted</strong> before the restore (schema, languages, answers, examples, motivations, glossary, snapshots, change logs, taxonomy, site content, archived questions, parameter submissions).</li>
-                        <li>Users are NOT affected.</li>
-                        <li>Without wipe, the restore is an <strong>upsert</strong>: it updates or adds the rows present in the bundle and does not remove those not mentioned, except that for each language in the bundle the answers it contains replace the current ones.</li>
-                    </ul>
-                </div>
-            )}
-
-            <div className="card" style={{ padding: 'var(--form-box-pad-lg, 1.5rem)', marginBottom: 'var(--form-col-gap, 1.5rem)' }}>
-                <form onSubmit={handleSubmit}>
-                    <div style={{ marginBottom: '1rem' }}>
-                        <label className="form-label" htmlFor="backupFile">
-                            Backup ZIP file
-                        </label>
-                        <input
-                            id="backupFile"
-                            type="file"
-                            accept=".zip"
-                            onChange={handleFile}
-                            disabled={busy}
-                            style={{ display: 'block', marginTop: '0.4rem' }}
-                        />
-                        {file && (
-                            <div className="muted" style={{ marginTop: '0.4rem' }}>
-                                Selected: <strong>{file.name}</strong> · {(file.size / (1024 * 1024)).toFixed(2)} MB
-                            </div>
+            <div className="grid grid-2">
+                <div className="card card--tile">
+                    <div className="card--tile__body">
+                        {exporting ? (
+                            <JobProgress
+                                percent={computeExportPercent(exportJob?.state)}
+                                label={exportLabel}
+                                current={exportJob?.state?.current}
+                                total={exportJob?.state?.total}
+                                elapsed={exportElapsed}
+                            />
+                        ) : (
+                            <DatabaseBackup size={96} strokeWidth={1.25} />
+                        )}
+                        {exportError && (
+                            <div className="alert alert-error">{exportError}</div>
                         )}
                     </div>
+                    <div className="card--tile__actions">
+                        <button
+                            type="button"
+                            className="btn btn--primary"
+                            onClick={handleStartFullBackup}
+                            disabled={exporting}
+                        >
+                            {exporting ? 'Generating…' : 'Start backup'}
+                        </button>
+                    </div>
+                </div>
 
-                    <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.75rem', cursor: 'pointer' }}>
-                        <input
-                            type="checkbox"
-                            checked={wipe}
-                            onChange={(e) => { setWipe(e.target.checked); setConfirmText(''); }}
-                            disabled={busy}
-                        />
-                        <span><strong>Wipe data tables before restore</strong> (destructive)</span>
-                    </label>
-
-                    {wipe && (
-                        <div style={{ marginBottom: '1rem' }}>
-                            <label className="form-label" htmlFor="wipeConfirm">
-                                Type <code>WIPE</code> to confirm:
-                            </label>
-                            <input
-                                id="wipeConfirm"
-                                type="text"
-                                value={confirmText}
-                                onChange={(e) => setConfirmText(e.target.value)}
-                                disabled={busy}
-                                style={{ marginTop: '0.3rem' }}
-                            />
+                <UploadCard
+                    title="Single upload"
+                    accept=".xlsx,.xlsm"
+                    dropLabel="Choose or drop an Excel file"
+                    buttonLabel="Upload"
+                    busy={uploadBusy}
+                    onStart={startImport}
+                >
+                    {importing && (
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}>
+                            <Loader2 size={18} className="spin" />
+                            Importing… {formatElapsed(importElapsed)}
                         </div>
                     )}
+                    {importError && <div className="alert alert-error">{importError}</div>}
+                    {importReport && <ImportReport report={importReport} onDownloadErrors={downloadImportErrors} />}
+                </UploadCard>
 
-                    <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                        <button type="submit" className="btn btn--primary" disabled={!canSubmit}>
-                            {busy ? 'Restoring…' : 'Start restore'}
-                        </button>
-                        <Link to="/admin/import-excel" className="btn btn--ghost" style={{ alignSelf: 'center' }}>
-                            Emergency: import from Excel
-                        </Link>
-                    </div>
-                </form>
+                <UploadCard
+                    title="Update"
+                    buttonLabel="Upsert"
+                    busy={uploadBusy}
+                    onStart={(file) => startRestore(file, 'update')}
+                >
+                    {restoreOutcome('update')}
+                </UploadCard>
+
+                <UploadCard
+                    title="Delete database, restart from zero"
+                    buttonLabel="Wipe and restore"
+                    danger
+                    busy={uploadBusy}
+                    onStart={confirmWipeRestore}
+                >
+                    {restoreOutcome('wipe')}
+                </UploadCard>
             </div>
 
-            {(busy || jobState) && (
-                <ProgressPanel jobState={jobState} elapsed={elapsed} />
-            )}
-
-            {error && (
-                <div className="card" style={{ padding: 'var(--form-box-pad, 1rem)', marginBottom: 'var(--form-col-gap, 1.5rem)', borderLeft: '4px solid var(--brand)', color: 'var(--brand)' }}>
-                    <strong>Error:</strong> {error}
-                </div>
-            )}
-
-            {report && <RestoreReport report={report} />}
+            {dialog && <ConfirmDialog config={dialog} onClose={() => setDialog(null)} />}
         </div>
     );
 }
 
-
-function ProgressPanel({ jobState, elapsed }) {
-    const percent = computeOverallPercent(jobState);
-    const phase = jobState?.phase || 'queued';
-    const label = jobState?.phase_label || 'Job queued, waiting for backend…';
-    const current = jobState?.current || 0;
-    const total = jobState?.total || 0;
-    const showCounter = total > 0;
-
+function UploadCard({
+    title, buttonLabel, accept = '.zip', dropLabel = 'Choose or drop a backup .zip',
+    danger = false, busy, onStart, children,
+}) {
+    const [file, setFile] = useState(null);
+    const [dragOver, setDragOver] = useState(false);
+    const handleSubmit = (e) => {
+        e.preventDefault();
+        if (file && !busy) onStart(file);
+    };
+    const handleDrop = (e) => {
+        e.preventDefault();
+        setDragOver(false);
+        const dropped = e.dataTransfer.files[0];
+        if (dropped && !busy) setFile(dropped);
+    };
+    const dropClass = ['file-drop', dragOver && 'is-over', file && 'has-file', busy && 'is-disabled']
+        .filter(Boolean).join(' ');
+    const FileIcon = file ? FileArchive : Upload;
     return (
-        <div className="card" style={{ padding: 'var(--form-box-pad-lg, 1.5rem)', marginBottom: 'var(--form-col-gap, 1.5rem)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '0.6rem', flexWrap: 'wrap', gap: '0.5rem' }}>
-                <h3 style={{ margin: 0 }}>Restore in progress</h3>
-                <span className="muted">
-                    Elapsed: {formatElapsed(elapsed)}
-                </span>
+        <form className="card card--tile" onSubmit={handleSubmit}>
+            <h3 style={{ color: danger ? 'var(--brand)' : undefined }}>{title}</h3>
+            <div className="card--tile__body">
+                <label
+                    className={dropClass}
+                    onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+                    onDragLeave={() => setDragOver(false)}
+                    onDrop={handleDrop}
+                >
+                    <input
+                        type="file"
+                        accept={accept}
+                        className="sr-only"
+                        onChange={(e) => setFile(e.target.files[0] || null)}
+                        disabled={busy}
+                    />
+                    <FileIcon size={48} strokeWidth={1.25} />
+                    {file ? file.name : dropLabel}
+                </label>
+                {children}
             </div>
+            <div className="card--tile__actions">
+                <button
+                    type="submit"
+                    className={`btn ${danger ? 'btn--danger' : 'btn--primary'}`}
+                    disabled={!file || busy}
+                    style={danger ? { color: 'var(--brand)' } : undefined}
+                >
+                    {buttonLabel}
+                </button>
+            </div>
+        </form>
+    );
+}
 
+function JobProgress({ percent, label, current, total, elapsed }) {
+    return (
+        <div>
             <div style={{
-                position: 'relative',
                 width: '100%',
-                height: '22px',
+                height: '14px',
                 background: 'var(--surface-2)',
-                borderRadius: '11px',
+                borderRadius: '7px',
                 overflow: 'hidden',
                 border: '1px solid var(--border)',
-                marginBottom: '0.75rem',
+                marginBottom: '0.5rem',
             }}>
                 <div style={{
                     width: `${percent}%`,
@@ -418,126 +413,37 @@ function ProgressPanel({ jobState, elapsed }) {
                     background: 'var(--progress-gradient)',
                     transition: 'width 0.4s ease',
                 }} />
-                <div style={{
-                    position: 'absolute', inset: 0,
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    fontSize: 'var(--fs-sm)', fontWeight: 'var(--fw-bold)', color: 'var(--text)',
-                    mixBlendMode: 'difference',
-                }}>
-                    {percent}%
-                </div>
             </div>
-
-            <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
-                <div>
-                    <strong>Phase:</strong> {phase}{' '}
-                    <span className="muted">— {label}</span>
-                </div>
-                {showCounter && (
-                    <div className="muted" style={{ whiteSpace: 'nowrap' }}>
-                        {current} / {total}
-                    </div>
-                )}
+            <div className="muted" style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap' }}>
+                <span>{percent}% · {label}{total > 0 && ` (${current || 0} / ${total})`}</span>
+                <span>{formatElapsed(elapsed)}</span>
             </div>
         </div>
     );
 }
-
-function ExportProgressPanel({ jobState, elapsed, error, retrying }) {
-    const current = jobState?.current || 0;
-    const total = jobState?.total || 0;
-    const percent = total > 0 ? Math.min(99, Math.round((current / total) * 100)) : 0;
-    const finished = jobState?.finished;
-    const displayPercent = finished && !error ? 100 : percent;
-    const label = retrying
-        ? 'Server not responding, retrying…'
-        : jobState?.phase_label || (finished ? (error ? 'Failed' : 'Done') : 'Starting…');
-
-    return (
-        <div style={{ marginTop: '1rem' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '0.4rem', flexWrap: 'wrap', gap: '0.5rem' }}>
-                <span><strong>{label}</strong></span>
-                <span className="muted">
-                    {total > 0 && `${current} / ${total} · `}
-                    Elapsed: {formatElapsed(elapsed)}
-                </span>
-            </div>
-            <div style={{
-                position: 'relative',
-                width: '100%',
-                height: '18px',
-                background: 'var(--surface-2)',
-                borderRadius: '9px',
-                overflow: 'hidden',
-                border: '1px solid var(--border)',
-            }}>
-                <div style={{
-                    width: `${displayPercent}%`,
-                    height: '100%',
-                    background: error
-                        ? 'var(--brand)'
-                        : 'var(--progress-gradient)',
-                    transition: 'width 0.4s ease',
-                }} />
-                <div style={{
-                    position: 'absolute', inset: 0,
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    fontSize: 'var(--fs-sm)', fontWeight: 'var(--fw-bold)', color: 'var(--text)',
-                    mixBlendMode: 'difference',
-                }}>
-                    {displayPercent}%
-                </div>
-            </div>
-            {error && (
-                <div style={{ marginTop: '0.5rem', color: 'var(--brand)' }}>
-                    <strong>Error:</strong> {error}
-                </div>
-            )}
-        </div>
-    );
-}
-
 
 function RestoreReport({ report }) {
-    const filesProcessed = report.files_processed || [];
-    const filesSkipped = report.files_skipped || [];
     const langsRestored = report.languages_restored || [];
     const langsFailed = report.languages_failed || [];
     const errors = report.errors || [];
-    const hasErrors = errors.length > 0 || langsFailed.length > 0;
+    const hasProblems = errors.length > 0 || langsFailed.length > 0;
 
     return (
-        <div className="card" style={{ padding: 'var(--form-box-pad-lg, 1.5rem)' }}>
-            <h3 style={{ marginTop: 0 }}>
-                {hasErrors ? 'Restore completed with warnings' : 'Restore completed'}
-            </h3>
-            <div style={{ marginBottom: '0.75rem' }}>
-                <strong>Files processed:</strong> {filesProcessed.length}
-                {filesSkipped.length > 0 && (
-                    <span className="muted"> · {filesSkipped.length} skipped</span>
-                )}
-                {' · '}
-                <strong>Languages:</strong> {langsRestored.length} restored
-                {langsFailed.length > 0 && (
-                    <span style={{ color: 'var(--brand)' }}>, {langsFailed.length} failed</span>
-                )}
-                {' · '}
-                <strong>Errors:</strong> {errors.length}
+        <div style={{ textAlign: 'left' }}>
+            <div className={`alert ${hasProblems ? 'alert-warning' : 'alert-success'}`}>
+                <strong>{hasProblems ? 'Restore completed with warnings' : 'Restore completed'}</strong>
+                {' · '}{langsRestored.length} languages restored
+                {langsFailed.length > 0 && ` · ${langsFailed.length} failed`}
+                {errors.length > 0 && ` · ${errors.length} errors`}
             </div>
 
-            {langsFailed.length > 0 && (
-                <div style={{ marginBottom: '0.5rem' }}>
-                    <strong style={{ color: 'var(--brand)' }}>Failed languages:</strong>{' '}
-                    {langsFailed.join(', ')}
-                </div>
-            )}
-
-            {errors.length > 0 && (
+            {hasProblems && (
                 <details style={{ marginTop: '0.75rem' }}>
-                    <summary style={{ cursor: 'pointer' }}>
-                        Show {errors.length} error(s)
-                    </summary>
+                    <summary style={{ cursor: 'pointer' }}>Show details</summary>
                     <ul style={{ marginTop: '0.5rem', maxHeight: '300px', overflow: 'auto' }}>
+                        {langsFailed.length > 0 && (
+                            <li><strong>Failed languages:</strong> {langsFailed.join(', ')}</li>
+                        )}
                         {errors.slice(0, 200).map((errorEntry, index) => (
                             <li key={index}>
                                 <code>{errorEntry._file || errorEntry.sheet || '?'}</code>
@@ -550,6 +456,43 @@ function RestoreReport({ report }) {
                         {errors.length > 200 && (
                             <li className="muted">…and {errors.length - 200} more</li>
                         )}
+                    </ul>
+                </details>
+            )}
+        </div>
+    );
+}
+
+function ImportReport({ report, onDownloadErrors }) {
+    const errors = report.errors || [];
+    const hasErrors = errors.length > 0;
+
+    return (
+        <div style={{ textAlign: 'left' }}>
+            <div className={`alert ${hasErrors ? 'alert-warning' : 'alert-success'}`}>
+                <strong>{hasErrors ? 'Import completed with errors' : 'Import completed'}</strong>
+                {report.target_language_name && ` · ${report.target_language_name}`}
+                {hasErrors && ` · ${errors.length} errors`}
+                {report.recompute === 'all_languages_started' && ' · values are being recomputed'}
+            </div>
+
+            {hasErrors && (
+                <details style={{ marginTop: '0.75rem' }}>
+                    <summary style={{ cursor: 'pointer' }}>Show details</summary>
+                    <button type="button" className="btn" onClick={onDownloadErrors} style={{ marginTop: '0.5rem' }}>
+                        Download error report (.xlsx)
+                    </button>
+                    <ul style={{ marginTop: '0.5rem', maxHeight: '300px', overflow: 'auto' }}>
+                        {errors.map((errorEntry, index) => (
+                            <li key={index}>
+                                <code>{errorEntry.sheet}</code>
+                                {errorEntry.row ? `, row ${errorEntry.row}` : ''}
+                                {errorEntry.column ? `, ${errorEntry.column}` : ''}
+                                {errorEntry.value ? ` (${errorEntry.value})` : ''}
+                                {' — '}
+                                {errorEntry.reason}
+                            </li>
+                        ))}
                     </ul>
                 </details>
             )}

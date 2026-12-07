@@ -219,7 +219,7 @@ pcm-hub/
 │   │   │   ├── taxonomy/
 │   │   │   ├── history/
 │   │   │   ├── backups/
-│   │   │   └── admin/       ← BackupRestore, ImportExcel
+│   │   │   └── admin/       ← BackupRestore
 │   │   └── utils/           ← shared helpers (search, dateFormat, etc.)
 │   ├── public/              ← favicon, info PDFs, static assets
 │   ├── package.json

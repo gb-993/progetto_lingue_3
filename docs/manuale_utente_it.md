@@ -134,7 +134,7 @@ Tutte le pagine principali. Le voci che vedi dipendono dal tuo ruolo:
 | Manual | ✓ | ✓ |
 | Glossary | ✓ | ✓ |
 
-> **Super-admin**: lo strumento distruttivo **Backup Restore** è riservato agli amministratori con il flag *super-admin*. Un admin normale non vede affatto questa voce. Anche **Import from Excel** è riservato al super-admin: non sta nella sidebar, si apre dal link in fondo alla pagina Backup Restore.
+> **Super-admin**: lo strumento distruttivo **Backup Restore** è riservato agli amministratori con il flag *super-admin*. Un admin normale non vede affatto questa voce.
 
 Il **bottone in alto della sidebar** la collassa/espande (utile per recuperare spazio orizzontale, soprattutto in TableA). La preferenza viene ricordata.
 
@@ -832,19 +832,12 @@ Utile per chi deve dimostrare a un revisore "i dati linguistici originali esisto
 
 ### Backup Restore (`/admin/backup-restore`) — solo super-admin
 
-![Pagina Backup Restore: descrizione del bundle accettato, file picker "Backup ZIP file", checkbox "Wipe data tables before restore", pulsanti Start restore e "Emergency: import from Excel"](img/manuale/backup-restore.png)
+![Pagina Backup Restore: card Start backup, Single upload, Update e Delete database, restart from zero](img/manuale/backup-restore.png)
 
-Restore di un **bundle ZIP esportato** da [Languages → Download → Export backup (.zip)](#6-la-pagina-languages). Permette di ripristinare un set di lingue specifiche da uno snapshot precedente, senza wipe del DB.
-
----
-
-### Import from Excel (`/admin/import-excel`) — solo super-admin
-
-![Pagina Import from Excel: blocco Strategy (Schema strict update / Database_model full replace / Cascading errors), file picker File Excel, pulsanti Start Import e Cancel](img/manuale/import-excel.png)
-
-⚠ **Solo per emergenze**: il caricamento dei dati da Excel è concluso, lingue, parametri e question si modificano direttamente sul sito. La pagina si apre dal link *Emergency: import from Excel* in fondo a Backup Restore.
-
-Import strutturato da Excel. Cap 50 MB sul file. Il foglio deve seguire lo stesso formato prodotto dall'export Excel del sito (foglio `Database_model`).
+- **Start backup**: scarica il backup completo del sito (.zip).
+- **Single upload**: importa da un file Excel lo schema o i dati di una sola lingua, nello stesso formato dell'export Excel del sito (foglio `Database_model`, max 50 MB). ⚠ **Solo per emergenze**: lingue, parametri e question si modificano direttamente sul sito.
+- **Update**: ripristina un backup .zip aggiornando i dati che esistono già e aggiungendo quelli mancanti, senza cancellare nulla. Accetta anche il backup leggero di [Languages → Download → Export backup (.zip)](#6-la-pagina-languages).
+- **Delete database, restart from zero**: cancella tutti i dati (gli utenti restano) e li sostituisce con quelli del backup. Chiede conferma prima di partire.
 
 ---
 
@@ -939,7 +932,7 @@ Rinomine e spostamenti fatti nella pagina **Taxonomy** aggiornano le lingue da s
 | **Approved / Rejected / Pending / Waiting** | i 4 stati di una lingua |
 | **Admin override** | il banner viola che ricorda all'admin che sta editando una lingua bloccata |
 | **Force status** | il dropdown admin per forzare lo stato di una lingua bypassando il workflow |
-| **Super-admin** | un amministratore con privilegi extra — l'unico che può accedere a Backup Restore e Import from Excel |
+| **Super-admin** | un amministratore con privilegi extra — l'unico che può accedere a Backup Restore |
 | **DAG implicazionale** | il grafo di dipendenze tra parametri (`+SPK & -DEM`) che decide se un valore va neutralizzato |
 | **value_orig vs value_eval** | `orig` = aggregato dalle risposte del linguista; `eval` = `orig` post-DAG (può essere `0` se neutralizzato) |
 | **Comparable** | un parametro è "comparable" tra due lingue se entrambe hanno un `value_eval` non nullo |

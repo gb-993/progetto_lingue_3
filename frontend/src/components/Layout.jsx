@@ -38,7 +38,6 @@ const PATH_LABELS = {
     'backups': 'History & Backups',
     'backup-restore': 'Backup Restore',
     'legal-documents': 'Legal Documents',
-    'import-excel': 'Import Excel',
     'edit-content': 'Edit content',
     'submissions': 'Submissions',
     'tablea': 'Table A',

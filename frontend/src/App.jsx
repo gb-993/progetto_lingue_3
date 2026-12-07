@@ -51,7 +51,6 @@ import ArchivedQuestionDetail from './features/backups/ArchivedQuestionDetail';
 import EditSiteContent from './features/public/EditSiteContent';
 import TableA from './features/tablea/TableA';
 import QueriesDashboard from "./features/queries/QueriesDashboard.jsx";
-import ImportExcel from './features/admin/ImportExcel';
 import LegalDocuments from './features/admin/LegalDocuments';
 import BackupRestore from './features/admin/BackupRestore';
 import WhatsNew from './features/admin/WhatsNew';
@@ -159,7 +158,6 @@ const router = createBrowserRouter([
             { path: 'admin/archived-questions/:id', element: <AdminRoute><Layout><ArchivedQuestionDetail /></Layout></AdminRoute> },
 
             { path: 'admin/edit-content/:key', element: <AdminRoute><Layout><EditSiteContent /></Layout></AdminRoute> },
-            { path: 'admin/import-excel', element: <AdminRoute requireSuperAdmin><Layout><ImportExcel /></Layout></AdminRoute> },
             { path: 'admin/backup-restore', element: <AdminRoute requireSuperAdmin><Layout><BackupRestore /></Layout></AdminRoute> },
             { path: 'admin/whats-new', element: <AdminRoute requireSuperAdmin><Layout><WhatsNew /></Layout></AdminRoute> },
             { path: 'admin/legal-documents', element: <AdminRoute><Layout><LegalDocuments /></Layout></AdminRoute> },
