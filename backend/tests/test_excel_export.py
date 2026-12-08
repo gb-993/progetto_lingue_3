@@ -28,6 +28,7 @@ from services.excel_export import (
 
 _EXPECTED_DATABASE_MODEL_HEADERS = [
     "Language",
+    "Language_ID",
     "Parameter_Label",
     "Question_ID",
     "Language_Answer",
@@ -74,7 +75,7 @@ def test_answers_headers():
 
 
 def test_database_model_headers_count():
-    assert len(DATABASE_MODEL_HEADERS) == 14
+    assert len(DATABASE_MODEL_HEADERS) == 15
 
 
 def test_examples_headers_count():

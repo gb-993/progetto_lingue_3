@@ -78,7 +78,7 @@ SUPPORTED_SHEET_TYPES = (
 
 # riconoscimento per colonne, se il nome della tab non torna
 SHEET_SIGNATURES: Dict[str, Set[str]] = {
-    COMPILATION_SHEET: {"Language", "Parameter_Label", "Question_ID", "Language_Answer"},
+    COMPILATION_SHEET: {"Parameter_Label", "Question_ID", "Language_Answer"},
     "Motivations": {"Code"},
     "Parameters": {"ID", "Schema"},
     "Questions": {"ID", "Parameter ID", "Text"},
@@ -885,6 +885,27 @@ def _examples_from_sheet(ws: Worksheet, resolve_question_id) -> Dict[str, List[D
     return examples_by_question
 
 
+def _find_target_language(
+    db: Session, language_column: str, lang_key: str,
+) -> Tuple[Optional[models.Language], Optional[str]]:
+    if language_column == "Language_ID":
+        lang = resolve_language(db, lang_key).language
+        if lang is None:
+            return None, f"Language ID '{lang_key}' not found"
+        return lang, None
+
+    matches = db.query(models.Language).filter(models.Language.name_full == lang_key).all()
+    if not matches:
+        return None, f"Language '{lang_key}' not found (search by name_full)"
+    if len(matches) > 1:
+        ids = ", ".join(sorted(m.id for m in matches))
+        return None, (
+            f"Language name '{lang_key}' is shared by several languages ({ids}): "
+            "add a Language_ID column to choose one"
+        )
+    return matches[0], None
+
+
 def _import_compilation(db: Session, ws: Worksheet, report: ImportReport,
                         failed_question_ids: Set[str],
                         examples_ws: Optional[Worksheet] = None) -> None:
@@ -893,8 +914,10 @@ def _import_compilation(db: Session, ws: Worksheet, report: ImportReport,
     report.by_sheet[COMPILATION_SHEET] = summary
 
     hmap = _build_header_map(ws)
-    required = ["Language", "Parameter_Label", "Question_ID", "Language_Answer"]
+    required = ["Parameter_Label", "Question_ID", "Language_Answer"]
     missing = [c for c in required if c not in hmap]
+    if "Language_ID" not in hmap and "Language" not in hmap:
+        missing.insert(0, "Language_ID")
     if missing:
         report.errors.append(ImportError(
             sheet=COMPILATION_SHEET, row=1,
@@ -902,14 +925,14 @@ def _import_compilation(db: Session, ws: Worksheet, report: ImportReport,
         ))
         return
 
-    # la lingua viene dalla colonna "Language" (deve essere unica)
+    language_column = "Language_ID" if "Language_ID" in hmap else "Language"
     lang_values: Set[str] = set()
     rows = []
     for ridx, row in enumerate(ws.iter_rows(min_row=2, values_only=True), start=2):
         if all(v is None or _str(v) == "" for v in row):
             continue
         rows.append((ridx, row))
-        lv = _str(_get(row, hmap, "Language"))
+        lv = _str(_get(row, hmap, language_column))
         if lv:
             lang_values.add(lv)
 
@@ -917,19 +940,17 @@ def _import_compilation(db: Session, ws: Worksheet, report: ImportReport,
         return
     if len(lang_values) != 1:
         report.errors.append(ImportError(
-            sheet=COMPILATION_SHEET, row=0,
+            sheet=COMPILATION_SHEET, row=0, column=language_column,
             reason=f"The file must contain a single language. Found: {sorted(lang_values)}"
         ))
         return
 
-    lang_name = next(iter(lang_values))
-    lang = db.query(models.Language).filter(
-        models.Language.name_full == lang_name
-    ).first()
-    if not lang:
+    lang_key = next(iter(lang_values))
+    lang, lang_error = _find_target_language(db, language_column, lang_key)
+    if lang is None:
         report.errors.append(ImportError(
-            sheet=COMPILATION_SHEET, row=0, value=lang_name,
-            reason=f"Language '{lang_name}' not found (search by name_full)"
+            sheet=COMPILATION_SHEET, row=0, column=language_column, value=lang_key,
+            reason=lang_error,
         ))
         return
 

@@ -274,7 +274,7 @@ def test_single_language_export_still_lists_only_active_questions(db_session):
 
     wb = load_workbook(io.BytesIO(_wb_to_bytes(build_language_workbook(db_session, lang, is_admin=True))))
 
-    question_ids = {row[2] for row in wb["Database_model"].iter_rows(min_row=2, values_only=True)}
+    question_ids = {row[3] for row in wb["Database_model"].iter_rows(min_row=2, values_only=True)}
     assert question_ids == {"FGM_01", "FGM_02"}
 
 

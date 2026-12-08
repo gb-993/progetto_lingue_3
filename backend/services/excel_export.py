@@ -26,6 +26,7 @@ from services.citation import apply_excel_citation
 
 DATABASE_MODEL_HEADERS = [
     "Language",
+    "Language_ID",
     "Parameter_Label",
     "Question_ID",
     "Language_Answer",
@@ -349,6 +350,7 @@ def build_language_workbook(
 
             ws_db.append([
                 lang.name_full,
+                lang.id,
                 p.id,
                 q.id,
                 lang_answer,
@@ -366,7 +368,7 @@ def build_language_workbook(
 
     _style_table(
         ws_db, "DatabaseModel", len(DATABASE_MODEL_HEADERS),
-        [18, 14, 18, 12, 26, 30, 22, 22, 22, 22, 10, 22, 30, 14],
+        [18, 12, 14, 18, 12, 26, 30, 22, 22, 22, 22, 10, 22, 30, 14],
     )
 
     # wrap + allineamento in alto (vedi DEV-NOTES.md)

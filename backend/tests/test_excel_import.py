@@ -226,18 +226,18 @@ def test_database_model_replace_with_invalid_question_skipped(db_session):
     from services.excel_export import DATABASE_MODEL_HEADERS
     ws.append(DATABASE_MODEL_HEADERS)
     ws.append([
-        "Italiano", "FGM", "FGM_01",
+        "Italiano", "ITA", "FGM", "FGM_01",
         "YES", "new comment",
         "Esempio nuovo 1\nEsempio nuovo 2",
         "tr1\ntr2", "g1\ng2", "t1\nt2", "r1\nr2",
         "", "",
     ])
     ws.append([
-        "Italiano", "FGM", "FGM_02",
+        "Italiano", "ITA", "FGM", "FGM_02",
         "NO", "", "", "", "", "", "", "", "",
     ])
     ws.append([
-        "Italiano", "FGM", "FGM_99",
+        "Italiano", "ITA", "FGM", "FGM_99",
         "YES", "should fail", "ex", "tl", "g", "t", "r", "", "",
     ])
 
@@ -275,7 +275,7 @@ def test_database_model_invalid_answer_value_skipped(db_session):
     from services.excel_export import DATABASE_MODEL_HEADERS
     ws.append(DATABASE_MODEL_HEADERS)
     ws.append([
-        "Italiano", "FGM", "FGM_01",
+        "Italiano", "ITA", "FGM", "FGM_01",
         "MAYBE", "", "", "", "", "", "", "", "",
     ])
 
@@ -295,7 +295,7 @@ def test_database_model_unknown_language(db_session):
     from services.excel_export import DATABASE_MODEL_HEADERS
     ws.append(DATABASE_MODEL_HEADERS)
     ws.append([
-        "Klingon", "FGM", "FGM_01",
+        "Klingon", "KLI", "FGM", "FGM_01",
         "YES", "", "", "", "", "", "", "", "",
     ])
 
@@ -306,7 +306,7 @@ def test_database_model_unknown_language(db_session):
 
     answers_after = db_session.query(models.Answer).filter_by(language_id="ITA").count()
     assert answers_after == answers_before
-    assert any("Klingon" in (e.value or "") for e in report.errors)
+    assert any("KLI" in (e.value or "") for e in report.errors)
 
 
 def test_cascade_qam_when_motivation_failed(db_session):
@@ -456,7 +456,7 @@ def test_database_model_unsure_uppercase_imports_as_unsure(db_session):
     from services.excel_export import DATABASE_MODEL_HEADERS
     ws.append(DATABASE_MODEL_HEADERS)
     ws.append([
-        "Italiano", "FGM", "FGM_01",
+        "Italiano", "ITA", "FGM", "FGM_01",
         "UNSURE", "uncertain comment", "", "", "", "", "", "", "",
     ])
 
@@ -480,8 +480,8 @@ def test_database_model_unsure_short_forms_also_accepted(db_session):
     ws = wb.create_sheet("Database_model")
     from services.excel_export import DATABASE_MODEL_HEADERS
     ws.append(DATABASE_MODEL_HEADERS)
-    ws.append(["Italiano", "FGM", "FGM_01", "U", "", "", "", "", "", "", "", ""])
-    ws.append(["Italiano", "FGM", "FGM_02", "?", "", "", "", "", "", "", "", ""])
+    ws.append(["Italiano", "ITA", "FGM", "FGM_01", "U", "", "", "", "", "", "", "", ""])
+    ws.append(["Italiano", "ITA", "FGM", "FGM_02", "?", "", "", "", "", "", "", "", ""])
 
     report = import_excel(db_session, _wb_to_bytes(wb), user.id)
     db_session.commit()
@@ -524,10 +524,161 @@ def test_database_model_invalid_answer_error_message_mentions_unsure(db_session)
     ws = wb.create_sheet("Database_model")
     from services.excel_export import DATABASE_MODEL_HEADERS
     ws.append(DATABASE_MODEL_HEADERS)
-    ws.append(["Italiano", "FGM", "FGM_01", "MAYBE", "", "", "", "", "", "", "", ""])
+    ws.append(["Italiano", "ITA", "FGM", "FGM_01", "MAYBE", "", "", "", "", "", "", "", ""])
 
     report = import_excel(db_session, _wb_to_bytes(wb), user.id)
     db_session.commit()
     err = next((e for e in report.errors if (e.value or "").upper() == "MAYBE"), None)
     assert err is not None
     assert "UNSURE" in (err.reason or "")
+
+
+def _compilation_wb(rows, headers=None):
+    from services.excel_export import DATABASE_MODEL_HEADERS
+    wb = Workbook(); wb.remove(wb.active)
+    ws = wb.create_sheet("Database_model")
+    ws.append(headers or DATABASE_MODEL_HEADERS)
+    for row in rows:
+        ws.append(row)
+    return _wb_to_bytes(wb)
+
+
+def _add_namesake_of_italiano(db_session):
+    db_session.add(models.Language(id="ITB", name_full="Italiano", position=2))
+    db_session.flush()
+    answer = models.Answer(language_id="ITB", question_id="FGM_01",
+                           response_text="no", status="approved")
+    db_session.add(answer)
+    db_session.commit()
+
+
+def test_database_model_language_found_by_id_when_names_are_shared(db_session):
+    lang, user = _seed_full(db_session)
+    _add_namesake_of_italiano(db_session)
+
+    report = import_excel(db_session, _compilation_wb([
+        ["Italiano", "ITB", "FGM", "FGM_01", "YES", "", "", "", "", "", "", "", ""],
+    ]), user.id)
+    db_session.commit()
+
+    assert report.errors == []
+    assert report.target_language_id == "ITB"
+    itb = db_session.query(models.Answer).filter_by(language_id="ITB", question_id="FGM_01").one()
+    assert itb.response_text == "yes"
+    ita = db_session.query(models.Answer).filter_by(language_id="ITA", question_id="FGM_01").one()
+    assert ita.comments == "old comment"
+
+
+def test_database_model_language_id_wins_over_name(db_session):
+    lang, user = _seed_full(db_session)
+    db_session.add(models.Language(id="FRA", name_full="Francais", position=2))
+    db_session.commit()
+
+    report = import_excel(db_session, _compilation_wb([
+        ["Italiano", "FRA", "FGM", "FGM_01", "NO", "", "", "", "", "", "", "", ""],
+    ]), user.id)
+    db_session.commit()
+
+    assert report.target_language_id == "FRA"
+    assert db_session.query(models.Answer).filter_by(language_id="FRA").one().response_text == "no"
+    assert db_session.query(models.Answer).filter_by(language_id="ITA", question_id="FGM_01").one().response_text == "yes"
+
+
+def test_database_model_language_id_is_case_sensitive(db_session):
+    lang, user = _seed_full(db_session)
+    answers_before = db_session.query(models.Answer).filter_by(language_id="ITA").count()
+
+    report = import_excel(db_session, _compilation_wb([
+        ["Italiano", "ita", "FGM", "FGM_01", "NO", "", "", "", "", "", "", "", ""],
+    ]), user.id)
+    db_session.commit()
+
+    assert db_session.query(models.Answer).filter_by(language_id="ITA").count() == answers_before
+    assert any(e.column == "Language_ID" and e.value == "ita" for e in report.errors)
+
+
+def test_database_model_old_language_id_follows_rename(db_session):
+    lang, user = _seed_full(db_session)
+    db_session.add(models.LanguageAlias(language_id="ITA", old_id="IT_OLD"))
+    db_session.commit()
+
+    report = import_excel(db_session, _compilation_wb([
+        ["Italiano", "IT_OLD", "FGM", "FGM_01", "NO", "", "", "", "", "", "", "", ""],
+    ]), user.id)
+    db_session.commit()
+
+    assert report.errors == []
+    assert report.target_language_id == "ITA"
+    assert db_session.query(models.Answer).filter_by(language_id="ITA", question_id="FGM_01").one().response_text == "no"
+
+
+def test_database_model_mixed_language_ids_rejected(db_session):
+    lang, user = _seed_full(db_session)
+    db_session.add(models.Language(id="FRA", name_full="Francais", position=2))
+    db_session.commit()
+
+    report = import_excel(db_session, _compilation_wb([
+        ["Italiano", "ITA", "FGM", "FGM_01", "NO", "", "", "", "", "", "", "", ""],
+        ["Italiano", "FRA", "FGM", "FGM_02", "NO", "", "", "", "", "", "", "", ""],
+    ]), user.id)
+    db_session.commit()
+
+    assert any("single language" in e.reason for e in report.errors)
+    assert db_session.query(models.Answer).filter_by(language_id="FRA").count() == 0
+    assert db_session.query(models.Answer).filter_by(language_id="ITA", question_id="FGM_01").one().response_text == "yes"
+
+
+_LEGACY_HEADERS = ["Language", "Parameter_Label", "Question_ID", "Language_Answer"]
+
+
+def test_database_model_legacy_file_without_id_still_found_by_name(db_session):
+    lang, user = _seed_full(db_session)
+
+    report = import_excel(db_session, _compilation_wb(
+        [["Italiano", "FGM", "FGM_01", "NO"]], headers=_LEGACY_HEADERS,
+    ), user.id)
+    db_session.commit()
+
+    assert report.errors == []
+    assert report.target_language_id == "ITA"
+    assert db_session.query(models.Answer).filter_by(language_id="ITA", question_id="FGM_01").one().response_text == "no"
+
+
+def test_database_model_legacy_file_with_shared_name_rejected(db_session):
+    lang, user = _seed_full(db_session)
+    _add_namesake_of_italiano(db_session)
+
+    report = import_excel(db_session, _compilation_wb(
+        [["Italiano", "FGM", "FGM_01", "MISSING"]], headers=_LEGACY_HEADERS,
+    ), user.id)
+    db_session.commit()
+
+    err = next(e for e in report.errors if e.value == "Italiano")
+    assert "ITA" in err.reason and "ITB" in err.reason
+    assert db_session.query(models.Answer).filter_by(language_id="ITA", question_id="FGM_01").one().response_text == "yes"
+    assert db_session.query(models.Answer).filter_by(language_id="ITB", question_id="FGM_01").one().response_text == "no"
+
+
+def test_database_model_without_any_language_column_rejected(db_session):
+    lang, user = _seed_full(db_session)
+
+    report = import_excel(db_session, _compilation_wb(
+        [["FGM", "FGM_01", "NO"]], headers=["Parameter_Label", "Question_ID", "Language_Answer"],
+    ), user.id)
+    db_session.commit()
+
+    assert any("Missing columns: Language_ID" in e.reason for e in report.errors)
+    assert db_session.query(models.Answer).filter_by(language_id="ITA", question_id="FGM_01").one().response_text == "yes"
+
+
+def test_roundtrip_targets_exported_language_even_with_shared_name(db_session):
+    lang, user = _seed_full(db_session)
+    _add_namesake_of_italiano(db_session)
+
+    itb = db_session.get(models.Language, "ITB")
+    report = import_excel(db_session, _wb_to_bytes(build_language_workbook(db_session, itb, is_admin=True)), user.id)
+    db_session.commit()
+
+    assert report.errors == []
+    assert report.target_language_id == "ITB"
+    assert db_session.query(models.Answer).filter_by(language_id="ITA", question_id="FGM_01").one().comments == "old comment"
