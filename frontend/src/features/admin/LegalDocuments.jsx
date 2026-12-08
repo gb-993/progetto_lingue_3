@@ -55,8 +55,8 @@ export default function LegalDocuments() {
             </header>
 
             <div
+                className="grid"
                 style={{
-                    display: 'grid',
                     gridTemplateColumns: 'repeat(auto-fit, minmax(420px, 1fr))',
                     gap: 'var(--form-col-gap, 1.5rem)',
                     marginBottom: 'var(--form-col-gap, 2rem)',

@@ -440,7 +440,7 @@ export default function ParameterGraph() {
                 </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 360px', gap: '0.75rem', flex: 1, minHeight: 500 }}>
+            <div className="grid" style={{ gridTemplateColumns: 'minmax(0, 1fr) 360px', gap: '0.75rem', flex: 1, minHeight: 500 }}>
                 <div className="card" style={{ position: 'relative', minHeight: 500, padding: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
                     <Legend ref={legendRef} hasLang={!!selectedLang} />
                     {loading && (

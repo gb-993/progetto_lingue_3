@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import React, { useState, useEffect, useRef } from 'react';
+import { useParams, useSearchParams, Link } from 'react-router-dom';
 import api from '../../api';
 import { ConflictMark, UncertainMark } from '../../components/Notice';
 import { NOTICE_KINDS } from '../../components/notices';
+import { languageDataPath } from '../../utils/languageLinks';
 
 const SHOW_INACTIVE_KEY = 'language-debug.show-inactive-questions';
 
@@ -44,6 +45,15 @@ export default function LanguageDebug() {
     };
 
     useEffect(() => { fetchDebugData(); }, [id]);
+
+    const [searchParams] = useSearchParams();
+    const linkedParam = searchParams.get('param');
+    const linkedScrollDoneRef = useRef(false);
+    useEffect(() => {
+        if (!debugData || !linkedParam || linkedScrollDoneRef.current) return;
+        linkedScrollDoneRef.current = true;
+        document.getElementById(`p-${linkedParam}`)?.scrollIntoView({ block: 'center' });
+    }, [debugData, linkedParam]);
 
     const handleRunDag = async () => {
         setIsRunningDag(true);
@@ -137,10 +147,10 @@ export default function LanguageDebug() {
                     {debugData.rows.map(row => {
                         const visibleQuestions = showInactive ? row.questions : row.questions.filter(question => question.is_active);
                         return (
-                        <tr key={row.param_id} id={`p-${row.param_id}`}>
+                        <tr key={row.param_id} id={`p-${row.param_id}`} style={row.param_id === linkedParam ? { background: 'var(--row-hover)' } : undefined}>
                             <td>{row.position}</td>
                             <td>
-                                <Link to={`/languages/${id}/data#p-${row.param_id}`} style={{ textDecoration: 'underline', fontWeight: 'var(--fw-bold)' }}>
+                                <Link to={languageDataPath(id, { param: row.param_id })} style={{ textDecoration: 'underline', fontWeight: 'var(--fw-bold)' }}>
                                     {row.param_id}
                                 </Link>
                             </td>

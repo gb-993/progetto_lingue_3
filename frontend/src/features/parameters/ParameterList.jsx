@@ -83,11 +83,7 @@ export default function ParameterList() {
             if (filters.active === 'yes' && !param.is_active) return false;
             if (filters.active === 'no' && param.is_active) return false;
             if (filters.todo === 'yes' && !(param.needs_work || []).length) return false;
-            return searchMatchesOrIdList(param, search, [
-                'id', 'name', 'short_description', 'long_description',
-                'implicational_condition', 'description_of_the_implicational_condition',
-                'schema', 'param_type', 'level_of_comparison',
-            ]);
+            return searchMatchesOrIdList(param, search, ['id', 'name']);
         });
     }, [parameters, filters, search]);
 
@@ -316,7 +312,7 @@ export default function ParameterList() {
                     <FilterField label="Search">
                         <input
                             type="search"
-                            placeholder="Search every field..."
+                            placeholder="Search ID or name..."
                             title={ID_LIST_SEARCH_TITLE}
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}

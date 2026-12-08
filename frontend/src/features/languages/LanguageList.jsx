@@ -11,6 +11,7 @@ import { RowActionsMenu, DropdownItem, MenuButton, ActionsHeader, ActionsCell } 
 import LanguageMap from './LanguageMap';
 import { downloadBlob, saveBlob, saveResponse } from '../../utils/download';
 import useJobPolling from '../../utils/useJobPolling';
+import { COMPLETION_META } from '../../utils/completion';
 
 // Asse B (review): senza colori
 const STATUS_BADGE = {
@@ -28,12 +29,26 @@ function StatusBadge({ status }) {
     );
 }
 
+function CompletionBadge({ completion, forced }) {
+    const meta = COMPLETION_META[completion] || COMPLETION_META.empty;
+    return (
+        <span
+            className={`status ${meta.cls}`}
+            style={{ padding: '0.15rem 0.55rem' }}
+            title={forced ? 'Forced by a super-admin' : 'Computed from the parameter squares'}
+        >
+            {meta.label}{forced ? ' *' : ''}
+        </span>
+    );
+}
+
 const INITIAL_FILTERS = {
     top_family: [],
     family: [],
     grp: [],
     historical: [],
     status: [],
+    completion: [],
 };
 
 const HISTORICAL_LABELS = { historical: 'Historical', 'non-historical': 'Non-historical' };
@@ -41,7 +56,7 @@ const HISTORICAL_LABELS = { historical: 'Historical', 'non-historical': 'Non-his
 export default function LanguageList() {
     const [languages, setLanguages] = useState([]);
     const [search, setSearch] = usePersistentState('languages:search', '');
-    const [filters, setFilters] = usePersistentState('languages:filters:v2', INITIAL_FILTERS);
+    const [filters, setFilters] = usePersistentState('languages:filters:v3', INITIAL_FILTERS);
     const [options, setOptions] = useState({ opt_top_families: [], opt_families: [], opt_groups: [] });
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
@@ -178,10 +193,8 @@ export default function LanguageList() {
             if (filters.grp.length > 0 && !filters.grp.includes(lang.grp)) return false;
             if (filters.historical.length > 0 && !filters.historical.includes(lang.historical_language ? 'historical' : 'non-historical')) return false;
             if (filters.status.length > 0 && !filters.status.includes(lang.status)) return false;
-            return searchMatchesOrIdList(lang, search, [
-                'id', 'name_full', 'family', 'top_level_family', 'grp',
-                'status', 'rejection_note',
-            ]);
+            if (filters.completion.length > 0 && !filters.completion.includes(lang.completion)) return false;
+            return searchMatchesOrIdList(lang, search, ['id', 'name_full']);
         }).sort((a, b) => compareText(a.id, b.id));
     }, [languages, filters, search, isAdmin]);
 
@@ -191,6 +204,7 @@ export default function LanguageList() {
         (filters.grp.length > 0 ? 1 : 0) +
         (filters.historical.length > 0 ? 1 : 0) +
         (filters.status.length > 0 ? 1 : 0) +
+        (filters.completion.length > 0 ? 1 : 0) +
         (search ? 1 : 0);
 
     // lingue usate da mappa, distanze ed export
@@ -471,7 +485,7 @@ export default function LanguageList() {
                         <FilterField label="Search">
                             <input
                                 type="search"
-                                placeholder="Search every field..."
+                                placeholder="Search ID or name..."
                                 title={ID_LIST_SEARCH_TITLE}
                                 value={search}
                                 onChange={(e) => setSearch(e.target.value)}
@@ -508,6 +522,14 @@ export default function LanguageList() {
                                 options={Object.keys(HISTORICAL_LABELS)}
                                 labelOf={(option) => HISTORICAL_LABELS[option]}
                                 onChange={(selected) => setFilters(prev => ({ ...prev, historical: selected }))}
+                            />
+                        </FilterField>
+                        <FilterField label="Completion">
+                            <MultiSelect
+                                value={filters.completion}
+                                options={Object.keys(COMPLETION_META)}
+                                labelOf={(option) => COMPLETION_META[option].label}
+                                onChange={(selected) => setFilters(prev => ({ ...prev, completion: selected }))}
                             />
                         </FilterField>
                         <FilterField label="Compilation">
@@ -622,7 +644,7 @@ export default function LanguageList() {
 
             <div className="card" style={{ padding: 0, overflowX: 'auto' }}>
                 {error && <div style={{ color: 'var(--brand)', padding: '1rem' }}>{error}</div>}
-                <table className="table table--vcenter table--even" style={{ '--even-cols': 5 }}>
+                <table className="table table--vcenter table--even" style={{ '--even-cols': 6 }}>
                     <thead>
                         <tr>
                             <th className="col-fit" title="Checked = included in map, distances and exports">
@@ -638,6 +660,7 @@ export default function LanguageList() {
                             </th>
                             <th className="col-fit">ID</th>
                             <th>Name</th>
+                            <th className="hide-mobile" title="Completion of the parameter squares (automatic)">Completion</th>
                             <th className="hide-mobile" title="Compilation/review status">Compilation</th>
                             <th className="hide-mobile">Top family</th>
                             <th className="hide-mobile">Subfamily</th>
@@ -648,7 +671,7 @@ export default function LanguageList() {
                     <tbody>
                         {loading && (
                             <tr>
-                                <td colSpan="8" className="muted" style={{ textAlign: 'center', padding: '2rem' }}>Loading languages…</td>
+                                <td colSpan="9" className="muted" style={{ textAlign: 'center', padding: '2rem' }}>Loading languages…</td>
                             </tr>
                         )}
                         {!loading && filteredLanguages.map(lang => (
@@ -663,6 +686,7 @@ export default function LanguageList() {
                                 </td>
                                 <td className="col-fit" style={{ fontWeight: 'var(--fw-bold)' }}>{lang.id}</td>
                                 <td style={{ whiteSpace: 'normal', wordBreak: 'break-word', overflowWrap: 'anywhere' }}>{lang.name_full}</td>
+                                <td className="hide-mobile"><CompletionBadge completion={lang.completion} forced={!!lang.completion_override} /></td>
                                 <td className="hide-mobile"><StatusBadge status={lang.status} /></td>
                                 <td className="muted hide-mobile">{lang.top_level_family || '—'}</td>
                                 <td className="muted hide-mobile">{lang.family || '—'}</td>
@@ -684,7 +708,7 @@ export default function LanguageList() {
                         ))}
                         {filteredLanguages.length === 0 && !loading && (
                             <tr>
-                                <td colSpan="8" style={{ textAlign: 'center', padding: '2rem' }}>No language found.</td>
+                                <td colSpan="9" style={{ textAlign: 'center', padding: '2rem' }}>No language found.</td>
                             </tr>
                         )}
                     </tbody>

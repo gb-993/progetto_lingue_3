@@ -129,7 +129,7 @@ export default function ParameterByLanguage() {
             // un vecchio filtro "unsure" rimasto salvato nella sessione viene ignorato
             if (['empty', 'partial', 'complete'].includes(filters.completion)
                 && completionOf(lang) !== filters.completion) return false;
-            return searchMatchesOrIdList(lang, search, ['id', 'name_full', 'top_level_family', 'family', 'grp']);
+            return searchMatchesOrIdList(lang, search, ['id', 'name_full']);
         });
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [languages, filters, search, total]);

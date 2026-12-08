@@ -7,6 +7,7 @@ import { NoticeIcon, UncertainMark } from '../../components/Notice';
 import { MenuButton } from '../../components/ActionsMenu';
 import { needsWorkLabels, firstNeedsWorkSection } from '../parameters/needsWork';
 import { formatBackendDate, parseBackendDate } from '../../utils/dateFormat';
+import { languageDataPath } from '../../utils/languageLinks';
 
 // Asse B (review): senza colori
 const STATUS_BADGE = {
@@ -418,7 +419,7 @@ function AdminDashboard() {
                         <button type="button" className="btn btn--primary" onClick={() => setEditing(false)}>Done</button>
                     </>
                 ) : (
-                    <button type="button" className="btn" onClick={() => setEditing(true)}>Edit dashboard</button>
+                    <button type="button" className="btn" onClick={() => setEditing(true)}>Customize dashboard</button>
                 )}
             </div>
             <div className="dashboard-grid-admin">{panels}{emptySlots}</div>
@@ -544,7 +545,7 @@ function workedOnLink(item) {
     if (item.kind === 'block') {
         return {
             label: `${item.language_id} · ${item.parameter_id}`,
-            to: `/languages/${item.language_id}/data?param=${encodeURIComponent(item.parameter_id)}`,
+            to: languageDataPath(item.language_id, { param: item.parameter_id }),
         };
     }
     const id = encodeURIComponent(item.id);
@@ -637,7 +638,7 @@ const languageChips = (groups, countOf) => groups.map(g => ({
     label: g.language_id,
     count: countOf(g),
     title: `${g.language_name}: ${g.params.map(p => p.id).join(', ')}`,
-    to: `/languages/${g.language_id}/data?param=${encodeURIComponent(g.params[0].id)}`,
+    to: languageDataPath(g.language_id, { param: g.params[0].id }),
 }));
 
 function ToFixRow({ icon, title, chips, open, onToggle }) {

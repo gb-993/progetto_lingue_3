@@ -11,6 +11,7 @@ import { blockNotices, noticesAriaText, COLOR_CLASS, COLOR_TITLE } from '../../c
 import SquarePopover from './SquarePopover';
 import useSquarePopover from './useSquarePopover';
 import { saveResponse } from '../../utils/download';
+import { COMPLETION_META } from '../../utils/completion';
 
 // Asse B (review): senza colori
 const STATUS_META = {
@@ -19,17 +20,14 @@ const STATUS_META = {
     validated: { label: 'Validated' },
 };
 
-// Asse A (completamento): colori dei quadratini
-const COMPLETION_META = {
-    empty: { label: 'Empty', cls: '' },
-    incomplete: { label: 'Incomplete', cls: 'warn' },
-    complete: { label: 'Complete', cls: 'ok' },
-};
-
 export default function LanguageData() {
     const { id } = useParams();
     const [searchParams] = useSearchParams();
-    const linkedParamRef = useRef(searchParams.get('param'));
+    const linkedTargetRef = useRef(
+        searchParams.get('param') || searchParams.get('question')
+            ? { param: searchParams.get('param'), question: searchParams.get('question') }
+            : null
+    );
     const { user } = useAuth();
     const [data, setData] = useState(null);
     const [activeIndex, setActiveIndex] = useState(0);
@@ -98,10 +96,19 @@ export default function LanguageData() {
             const res = await api.get(`/api/languages/${id}/compilation`);
             setData(res.data);
             setError('');
-            if (linkedParamRef.current) {
-                const linkedIndex = res.data.parameters.findIndex((p) => p.id === linkedParamRef.current);
-                linkedParamRef.current = null;
-                if (linkedIndex >= 0) setActiveIndex(linkedIndex);
+            const linked = linkedTargetRef.current;
+            if (linked) {
+                linkedTargetRef.current = null;
+                const linkedIndex = res.data.parameters.findIndex((p) =>
+                    p.id === linked.param || p.questions.some((q) => q.id === linked.question)
+                );
+                if (linkedIndex >= 0) {
+                    if (linked.question) {
+                        skipNextTopScrollRef.current = linkedIndex !== activeIndex;
+                        setFocusRequest({ questionId: linked.question });
+                    }
+                    setActiveIndex(linkedIndex);
+                }
             }
         } catch (err) {
             console.error(err);

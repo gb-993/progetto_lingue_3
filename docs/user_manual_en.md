@@ -2,9 +2,7 @@
 
 Practical guide to using the **PCM-Hub** website (`hub.parametricomparison.unimore.it`). This manual is for daily users: linguists who compile their assigned languages, and administrators who manage parameters, questions, accounts and cross-language analyses.
 
-> **You'll find what you need faster** if you know your role:
-> - **Linguist (User)** → read sections 1-7 and jump straight to §7 (Compiling a language).
-> - **Administrator (Admin)** → read everything: admins see all User functionality plus a dozen extra tools (sections 8-15).
+Linguists need sections 1-7; administrators also need sections 8-15.
 
 ---
 
@@ -24,7 +22,7 @@ Practical guide to using the **PCM-Hub** website (`hub.parametricomparison.unimo
 12. [ADMIN ONLY — Accounts](#12-admin-only--accounts)
 13. [ADMIN ONLY — Table A](#13-admin-only--table-a)
 14. [ADMIN ONLY — Filters (Queries Q1–Q13)](#14-admin-only--filters-queries-q1q13)
-15. [ADMIN ONLY — History & Backups, Backup Restore, Import Excel, Recompute, Legal Documents](#15-admin-only--history-backups-import-recompute)
+15. [ADMIN ONLY — History, Backups, Backup Restore, Recompute](#15-admin-only--history-backups-backup-restore-recompute)
 16. [Common errors and what to do](#16-common-errors-and-what-to-do)
 17. [Quick interface glossary](#17-quick-interface-glossary)
 
@@ -48,9 +46,9 @@ This makes it possible to study phylogenetic relationships, divergences and conv
 
 | Role | What they can do |
 |---|---|
-| **Public** (visitor, not logged in) | sees only the home page with the interactive map and the How to cite page |
-| **User** (assigned linguist) | compiles their assigned languages, accesses glossary, instructions, language list, personal dashboard |
-| **Admin** | everything a User does, plus: parameters/questions/motivations/taxonomy management, account creation, TableA, queries Q1-Q13, history/backup, recompute |
+| **Public** | a visitor who is not logged in sees the home page with the interactive map and the How to cite page; an account with the public role sees only Dashboard and How to cite |
+| **User** (linguist) | compiles the languages and parameters assigned to them, sees glossary, instructions and a personal dashboard |
+| **Admin** | everything a User does, on all languages, plus: parameters/questions/motivations/taxonomy, account creation, Table A, Filters, History & Backups |
 
 ---
 
@@ -67,7 +65,7 @@ Go to the site URL → click **Login** from the home page (or go straight to `/l
 
 ![Login form with Email and Password fields and the Log in button](img/manuale/login.png)
 
-On your first login **we recommend changing your password**: top-right click **MyAccount** → **Change password**.
+When your account is created you also get a welcome email with a link to set your password. If you use the temporary one, **we recommend changing it** at first login: top-right click **MyAccount** → **Change Password**.
 
 ---
 
@@ -79,10 +77,11 @@ The first time you log in — and again whenever a new version of the legal docu
 
 ### Changing the password
 
-From the **My Account** page you have two blocks:
+On the **My Account** page you find:
 
-- **Profile**: name, surname, email (if you change the email it becomes the new login credential).
-- **Change password**: requires the current password + the new one twice. Minimum 8 characters.
+- **Profile**: name, surname, email (changing the email requires your current password; the new email becomes your login);
+- **Appearance**: light or dark theme;
+- **Change Password**: current password + new one twice. At least 8 characters.
 
 ---
 
@@ -102,7 +101,7 @@ The session stays valid for a long time, so in day-to-day use you won't be logge
 
 ### Failed-login limit
 
-For security: **after 5 failed login attempts from the same connection within 1 minute**, the system replies with a "Too Many Requests" error for a few seconds. Wait a moment and retry.
+For security: **after 5 failed login attempts from the same connection within 1 minute**, the system replies with a "Too Many Requests" error. Wait a minute and retry.
 
 ---
 
@@ -119,7 +118,7 @@ All the main pages. The visible items depend on your role:
 | Dashboard | ✓ | ✓ |
 | Citation Guidelines / How to cite | ✓ | ✓ |
 | Languages | ✓ | ✓ |
-| Parameters | — | ✓ |
+| Parameters | ✓ (assigned ones) | ✓ |
 | Parameters Graph | — | ✓ |
 | Questions | — | ✓ |
 | Motivations | — | ✓ |
@@ -130,11 +129,12 @@ All the main pages. The visible items depend on your role:
 | History & Backups | — | ✓ |
 | Legal Documents | — | ✓ |
 | Backup Restore | — | super-admin only |
+| What's New | — | super-admin only |
 | Instructions | ✓ | ✓ |
 | Manual | ✓ | ✓ |
 | Glossary | ✓ | ✓ |
 
-> **Super-admin**: the destructive **Backup Restore** tool is reserved for administrators flagged as *super-admin*. A normal admin doesn't see this item at all.
+> **Super-admin**: **Backup Restore**, **What's New** and forcing the completion of a language are reserved to the super-admin. A regular admin does not see them.
 
 The **button at the top of the sidebar** collapses/expands it (useful to gain horizontal space, especially in TableA). The preference is remembered.
 
@@ -142,7 +142,7 @@ The **button at the top of the sidebar** collapses/expands it (useful to gain ho
 
 ### Topbar (top)
 
-- **Breadcrumb** on the left: shows the page path (e.g. `Dashboard / Languages / Italian / Data`). Items in **blue** are clickable; items in **grey** are informational only (e.g. dynamic IDs).
+- **Breadcrumb** on the left: shows the page path (e.g. `Dashboard / Languages / Italian / Data`). Linked items are clickable; the others (e.g. IDs) are informational only.
 - **MyAccount** on the right: shortcut to the profile page.
 - **Theme switch (Light/Dark)**: switches the visual theme. The preference is remembered too.
 - **Logout**: ends the session and brings you back to the public home.
@@ -154,42 +154,31 @@ The **button at the top of the sidebar** collapses/expands it (useful to gain ho
 At the bottom of every page:
 
 - PCM-Hub citation (CC BY 4.0);
-- links to Privacy Policy, Disclaimer, lab contact email (`pcm_lab@unimore.it`);
+- links to Privacy Policy, Disclaimer, lab contact (`pcm_lab@unimore.it`) and support (`support_pcm@unimore.it`);
 - link to the institutional PCM Unimore project website;
-- **Role badge** (bottom right): tells you whether you are "Admin Access", "User Access" or "Public View".
+- the site version.
 
 ---
 
 ## 4. The Dashboard
 
-It's the first page you see after login.
+It is the first page you see after logging in.
 
 ### User dashboard
 
-Shows **the languages assigned to you**. For each language:
+Shows the **languages** and **parameters** assigned to you, each with a progress bar. For languages you also see the status (`Draft`, `Under review`, `Validated`). Click a row to open it.
 
-- ID and full name (e.g. `ITA — Italian`);
-- **status** (`Pending`, `Waiting`, `Approved`, `Rejected`);
-- **progress bar** (completed parameters / total; hover over the bar to see the percentage).
+If an admin sent a language back to you, their note (**Admin feedback**) appears under the row.
 
-Click the row to open the compilation page.
-
-If the language is `Rejected`, below you'll also see the **admin's note** explaining why it was rejected.
+A **What's New** window may appear after login to present new features: you see it only once.
 
 ---
 
 ### Admin dashboard
 
-![Administrator dashboard with the four summary cards](img/manuale/dashboard-admin.png)
+![Admin dashboard with its summary panels](img/manuale/dashboard-admin.png)
 
-3+1 card layout:
-
-- **Waiting for Approval**: count of languages awaiting review + quick links to open them.
-- **Languages by Status**: clickable counters `Pending / Waiting / Approved / Rejected`. Clicking a counter expands a panel listing the languages in that status.
-- **Incomplete Parameters**: count of "red" parameters (only partially compiled) grouped by language, with totals.
-- **Latest Changes** (right): table with the most recent parameter changes (who, when, what, note).
-
-From here an admin can quickly open languages that need attention.
+The dashboard is made of **panels**: things to fix (**To fix**), the items you worked on last, team activity, languages awaiting review, languages by status, progress of languages and parameters, latest changes. **Customize dashboard** lets you choose which panels to show and drag them into place. Almost every entry links to the item itself.
 
 ---
 
@@ -202,7 +191,7 @@ From here an admin can quickly open languages that need attention.
 Alphabetical list of technical terms used in the project, with descriptions.
 
 - All users can **search** (search field at the top).
-- Admin only: **Add term**, **Edit** and **Delete** buttons on rows.
+- Admin only: **Add Term**, **Edit** and **Delete** buttons on rows.
 
 ---
 
@@ -212,7 +201,7 @@ Alphabetical list of technical terms used in the project, with descriptions.
 
 Editable HTML document (powered by TinyMCE) with the compilation guidelines. The default version includes:
 
-- general rules (read → identify → answer YES/NO → save → submit);
+- general rules for entering data;
 - specific instructions for **linguistic glosses** with a symbol table (ACC, NOM, GEN, etc.);
 - glossing examples.
 
@@ -226,12 +215,10 @@ Admin only: **Edit** button at top right → a visual editor (you see the result
 
 Two cards:
 
-- **Parameters & Manifestations**: how to cite the PCM Hub parameters/questions (recommended for User and Admin).
-- **Database** (linguistic data): how to cite the linguistic data collected.
+- **Parameters & Manifestations**: how to cite the parameters and questions of the PCM Hub;
+- **Updated language list & map, analyses, graphs and scripts**: how to cite everything else.
 
-Below each card there is a **Copy** button that copies the full citation to the system clipboard.
-
-Admin only: **Edit** button opens the TinyMCE editor for the citation text.
+**Copy** copies the full citation. Admin only: **Edit reference** to change the text.
 
 ---
 
@@ -239,10 +226,11 @@ Admin only: **Edit** button opens the TinyMCE editor for the citation text.
 
 ![My Account page: Profile card with Save Profile and Change Password card with Update Password](img/manuale/my-account.png)
 
-- **Profile**: name, surname, email. **Save** writes directly to your profile.
+- **Profile**: name, surname, email (**Save Profile**). Changing the email requires your current password.
+- **Appearance**: light or dark theme.
 - **Change password**: old password + new one twice. Minimum 8 characters. If the two new copies don't match, the system rejects.
 
-⚠ If you change the email, the **new email becomes your login credential**. Memorize it well (or use a password manager).
+If you change the email, the **new email becomes your login credential**. Memorize it well (or use a password manager).
 
 ---
 
@@ -254,45 +242,40 @@ The page where you download the PDF manuals of PCM-Hub. The list adapts to your 
 
 ## 6. The Languages page
 
-The list of all the languages in the project. **Above** the table there is an **interactive map** (OpenStreetMap) with a pin for each georeferenced language.
+The list of languages: admins see all of them, a User only those assigned to them. Above the table there is an **interactive map** (OpenStreetMap) with a pin for every georeferenced language.
 
-### Filters (they stay at the top)
+### Filters (admin)
 
-![Languages page toolbar with filters and action buttons](img/manuale/languages-toolbar.png)
+![Filters and action buttons of the Languages page](img/manuale/languages-toolbar.png)
 
-- **Search** global text (ID, name, family, top family, group, status, rejection note).
-- **Top Family / Subfamily / Group**: hierarchical multi-select. Choosing a top-family narrows the available subfamilies, and so on.
-- **Historical**: all / only historical / only non-historical.
-- **Status**: any / Pending / Waiting / Approved / Rejected.
+- **Search**: by ID or name.
+- **Top Family / Subfamily / Group**: hierarchical multiple choice.
+- **Historical**: historical and/or non-historical languages.
+- **Completion**: Empty / Incomplete / Complete.
+- **Compilation**: Draft / Under review / Validated.
 
-To the right of the filters: counter "X of Y languages", and the buttons:
+Next to the filters are the language counter and these buttons:
 
-- **Reset filters**: clears the search box and all filters.
-- **Clear exclusions** (appears if you've manually excluded languages).
-- **Download ▾** (admin): opens a menu to export data for the **currently filtered, non-excluded** languages:
-    - **Export language metadata (.xlsx)** — ID, name, family, coordinates, etc.
-    - **Export backup (.zip)** — full bundle with all answers and examples for the selected languages (this runs in the background: a small notification box at the bottom-right shows progress).
-    - **Map (.png)** — the current map as an image.
-    - **Geographic distances (.txt)** — GCD km matrix between the selected languages.
-- **Maintenance ▾** (admin): opens a menu with two operations on **all** languages:
-    - **Recompute final values** — re-runs the implicational DAG. It runs in the background, with a progress bar. Use after important changes to implicational conditions, or after an import.
-    - **Full Languages Backup** — creates a DB-side snapshot (asks for an optional note). You'll find it later under History & Backups → Full backups.
-- **Add Language** (admin): create a new language manually.
+- **Reset filters**;
+- **Clear exclusions** (shown if you excluded languages by hand);
+- **Download ▾**: exports the data of the **filtered, non-excluded** languages (metadata in Excel, .zip backup with answers and examples, map as an image, geographic distances). Heavy exports run in the background, with a notice showing progress;
+- **Maintenance ▾**: **Recompute final values** and **Full Languages Backup**, on all languages;
+- **Add Language**: creates a new language.
 
 ---
 
 ### The table
 
-![Languages table: main columns and per-row action buttons](img/manuale/languages-table.png)
+![Language table with completion, status and row buttons](img/manuale/languages-table.png)
 
-- **Left checkbox**: includes / excludes the language from the effective set (map, distances, exports). Ticking the box in the header row excludes/includes all visible languages at once.
-- **ID, Name, Status, Top family, Subfamily, Group**.
-- **Actions**:
-    - **Data**: opens the compilation page (regular users and admins).
-    - **Duplicate** (admin): duplicates the language with all answers and examples (useful as a template). The copy is created with a derived ID that you can change afterwards from **Edit**.
-    - **Debug** (admin): opens a page showing `init`/`final` values of every parameter for the language, with the option to **Apply implicational condition(s)** (re-runs the DAG on this single language).
-    - **Edit** (admin): edits the language metadata (name, coordinates, family, etc.). The **ID itself can be renamed** here: when you change it, the old ID is kept as a *historical alias*, so future backup restores and Excel imports that reference the old ID still match this language. The old ID stays free, though: if you give it to another language, from then on it matches that one (the same applies to parameters and questions).
-    - **Delete** (admin): permanently removes the language. A safety prompt asks you to **type the exact language ID** to confirm. It deletes all of the language's operative data (answers, examples, motivation links, parameter values, its own saved backups and historical ID aliases). It does **not** touch the History audit log (a "delete" event is recorded there), the shared Motivations dictionary, or archived answers from removed questions.
+- The checkbox of each row includes or excludes the language from map, distances and exports.
+- **Completion** tells how far the language is compiled (computed from the parameter squares; the super-admin can force it). **Compilation** is the review status.
+- Actions:
+    - **Data**: opens the compilation page;
+    - **Edit** (admin): edits the metadata. The **ID can be renamed** too: the old ID is kept as a *historical alias*, so later restores and imports that quote it still match this language. The old ID stays free: if you give it to another language, from then on it matches that one (the same applies to parameters and questions);
+    - **Duplicate** (admin): copies the language with answers and examples;
+    - **Debug** (admin): initial and final value of every parameter (see §7);
+    - **Delete** (admin): permanently removes the language, after typing its ID. History and the archive of removed questions are kept.
 
 ---
 
@@ -304,148 +287,117 @@ Markers are colored by **top-family**. The legend below the map lists every top-
 
 ## 7. Compiling a language
 
-This is the **heart of the site**: where a linguist enters and answers the questions for a language. You get here from:
+You get here from:
 
 - Dashboard → click on an assigned language;
-- Languages → row → **Data** button.
+- Languages → row of the language → **Data**.
 
-The URL is `/languages/<id>/data`.
+If you were assigned **parameters** instead, see *Compiling by parameter* below.
 
 ### Language header
 
-![Compilation page header and status banner: language metadata, Export button and (below) Pending banner with Apply implicational condition(s) and Change Status](img/manuale/compilation-header.png)
+![Top of the compilation page: metadata, status and squares](img/manuale/compilation-header.png)
 
-At the top you see:
-
-- **Name and ID** of the language;
-- **Export parametric data (.xlsx)** button (admin) or **Export examples (.xlsx)** (user) to download an Excel with the data you've entered;
-- a grid with the language **metadata** (top-family, family, group, ISO/Glottocode, coordinates, supervisor, informant, source, etc.). Only admins also see the assigned user.
+At the top you find name, ID and metadata of the language, and the export button (admins get the parametric data in Excel or PDF, Users the examples in Excel).
 
 ---
 
-### Status banner (below the header)
+### Language status
 
-Shows the current status of the language, a short description and the available workflow buttons. The 4 possible statuses:
+Below the header are the review status and the completion.
 
-| Status | Meaning | What you can do (assigned User) |
-|---|---|---|
-| **Pending** | Being compiled, editable | write/edit freely; when done click **Submit for approval** |
-| **Waiting for approval** | Submitted, awaiting admin review | the form is **locked**, you have to wait. The admin will receive the language in their Dashboard widget |
-| **Approved** | Approved, frozen | the form is **locked** read-only. The language joins the official dataset. |
-| **Rejected** | Rejected, needs revision | read the admin's note, click **Reopen** to put the language back into `Pending` and resume editing |
+| Status | Meaning |
+|---|---|
+| **Draft** | being compiled |
+| **Under review** | confirmed by the assigned user, waiting for an admin |
+| **Validated** | checked by an admin |
 
-⚠ **Admins instead** can always edit regardless of status (they see a purple "Admin override" banner indicating this). Admins also have a **Change Status ▾** dropdown that lets them force the language to any status (Approve/Reject/Pending/Waiting), bypassing the normal workflow.
+**The status never locks the data**: you can change answers at any time.
+
+- The assigned user presses **Confirm** when the language is ready.
+- On a language under review the admin chooses **Validate** or **Send back** (with an optional note shown to the user).
+- If an answer changes in a validated language, it goes back to **Draft** by itself.
 
 ---
 
-### Parameter wizard (the squares)
+### The parameter squares
 
-![Parameter wizard: row of colored squares, one per active parameter](img/manuale/compilation-wizard.png)
+![Grid of squares, one per parameter](img/manuale/compilation-wizard.png)
 
-Below the status banner there is a **row of small squares**, one per active parameter. Clicking a square jumps to **that parameter's question block**.
+There is one square for each active parameter: click it to open its block of questions. The search box jumps to a parameter.
 
-Squares are colored by the state of the answers:
-
-- **Grey (empty)** — no answers yet.
-- **Red (incomplete)** — at least one question of the parameter (stop questions included) has no answer, or is answered `unsure`.
-- **Yellow (to re-check)** — every question has an answer, but something needs fixing: a `missing` answer, a `yes` with fewer than 2 examples, an example marked as test, or a question modified by an admin.
-- **Green (complete)** — every question is answered `yes` or `no` and there is nothing to re-check.
-
-Small **badges** can appear in the top-right corner of a square, independently of its color: they flag, for example, an answer conflict, a question modified by an admin or an internal variation. The page legend explains each one; hovering the square shows the details and lets you jump to the question concerned.
-
-Tip: use the square colors and badges as a visual to-do list. All green and no conflicts = ready to submit.
+The colour tells how far the parameter is compiled, and small marks may warn about things to check (conflicting answers, modified questions, internal variation). The **Legend** button explains colours and marks; hover a square to see details and jump to the question concerned.
 
 ---
 
 ### A parameter's block
 
-![Open parameter block: header with parameter name, collapsed Admin notes section and one question with Answer (YES) and Examples fields](img/manuale/compilation-block.png)
+![A parameter block with answer and examples](img/manuale/compilation-block.png)
 
-When you click a square you see:
-
-- header with **ID and name** of the parameter, plus a `short_description`;
-- (admin only) collapsible **Admin notes** area where the admin can write a free-text note for this (language, parameter) pair. The note is not visible to Users and is not exported.
-- **one card per question** in the parameter;
-- at the bottom-right a **floating toolbar** (it stays in view as you scroll) with the **Save → Next** save button (green). See below.
+The block contains ID, name and description of the parameter, one card per question and the **Save → Next** button. Admins also have **Admin notes**, a note for that language and parameter, not visible to Users and not exported.
 
 ---
 
 ### Questions
 
-Each question shows:
+Each question shows its text, the instructions (general and specific to the chosen answer), an illustrative example and possibly **More info**.
 
-- a header with the **ID and text** of the question;
-- a **More info** button (if there is help text, expandable);
-- **Instructions**: general instruction, always visible;
-- **Example YES**: an illustrative example, always visible (decorative only, you don't fill it);
-- **Instructions (YES)** or **Instructions (NO)**: specific instructions, shown only after you select the corresponding answer;
-- **Answer** (dropdown): `— select —`, `YES`, `NO`, `UNSURE`. This is your answer.
+The possible answers are **YES**, **NO**, **UNSURE** and **MISSING**. Click the selected answer again to clear it.
 
-Depending on the chosen answer, the card expands differently:
+- With **NO** you can tick one or more **Motivations**.
+- **YES** and **UNSURE** need **at least 2 examples**: with fewer, saving is blocked.
+- With **MISSING** the parameter stays flagged as to be completed.
+- With YES or NO you can tick **Subject to internal variation**, when the answer changes across speakers or contexts; describe the variation in the comments.
 
-#### You selected **NO**
+#### Examples
 
-The **Motivations** section appears: a list of checkboxes with predefined reasons why this question is "No" for this language (e.g. "no corresponding structure", "marginal phenomenon"). Tick one or more. If the question has no associated motivations, you'll see an italic message.
+For each example: text, transliteration, gloss, English translation and reference. You can:
 
-#### You selected **YES** or **UNSURE**
+- add, reorder and remove them (until you save, **Undo** brings them back);
+- copy them to the site clipboard (see below);
+- import an example already written for another question or language: you get an independent copy.
 
-The **Examples** block appears: here you must enter **at least 2 linguistic examples** illustrating the answer. For each example:
-
-- **Example text**: the sentence in the language (e.g. *Mario ha letto il libro nuovo che gli ho consigliato*);
-- **Transliteration**: transliteration if needed (e.g. for non-Latin alphabets);
-- **Gloss**: morpheme-by-morpheme gloss (e.g. *book.M.SG.NOM*);
-- **English Translation**: English translation;
-- **Reference**: source (e.g. *Hauser, M. 1992. p. 12*).
-
-Useful buttons:
-
-- **+ Add another example**: adds a fresh empty card for a new example.
-- **Remove**: deletes an example. Until you save, an **Undo** bar under the examples lets you put it back.
-- **Copy**: copies the example to the **internal clipboard** (see below).
-- **+ Import example from another answer...**: a search through the examples already written for other questions/languages. Find the example (by text / translation / gloss), click it, and it gets **copied as a new example** in this question. **The imported example is an independent copy**: you can edit it freely without affecting the original.
-
-⚠ **Important rule**: if you answer YES or UNSURE, you **must** provide **at least 2 non-empty examples**. If you try to save with fewer than 2, the system blocks the save with a warning and **highlights** the offending card in red. Same constraint applies to UNSURE.
+An admin can mark an example as **Fake example** (a placeholder): the parameter stays flagged while the example is there.
 
 #### Comments
 
-At the bottom of each card there is a **Comments** field (free text) for unstructured notes/explanations/doubts.
+Free text at the bottom of each question.
 
 ---
 
 ### Example clipboard
 
-Handy utility to avoid retyping the same example in multiple questions of the same language:
+It saves you from retyping the same example in several questions of one language:
 
-1. In any example card, click **Copy** at the top-right → the example goes into the internal clipboard (a red dashed banner appears below your current examples).
-2. Move to another question of the same language → you'll see the same banner.
-3. Click **Paste here** → the example is added as a **new** example in this question. The clipboard stays full so you can paste into more questions in a row.
-4. **Clear** on the banner empties the clipboard.
+1. **Copy** on an example (or **Copy all** for all those of the question);
+2. go to another question and press **Paste here**: the examples are added as new ones, and the clipboard stays full;
+3. **Clear** empties it.
 
-⚠ The clipboard is **language-specific**. If you switch to a different language, the clipboard is automatically cleared to avoid carrying around an "orphan" example.
+The clipboard belongs to one language: opening another one empties it.
 
 ---
 
 ### Saving a parameter block
 
-At the bottom-right of the current block you see a **floating toolbar** (it stays in view as you scroll) with the **Save → Next** button (green).
+The **Save → Next** button stays in view while you scroll.
 
-The button **saves all data of the current block** (answers + examples + motivations + comments + admin note if you're an admin) and then **automatically advance to the next parameter**.
+It saves the whole block (answers, examples, motivations, comments and, for admins, the note) and moves to the next parameter.
 
 If the save succeeds: no special feedback, you find yourself on the next parameter.
 
 If the save fails, it can be one of these reasons:
 
-- **400 missing examples**: you put YES or UNSURE on a question with fewer than 2 examples → an alert pops up and the offending card flashes red for a few seconds.
-- **409 stale block**: meanwhile another user saved the same block. If you touched different questions, or different parts of the same question (answer, comment, examples, motivations), the site merges the two versions and saves on its own: you see no warning. Only if you both changed the same part of the same question a window lists the parts in common: **Keep my changes** puts your version on top of the other person's without saving (review it and press Save), **Discard changes** drops your changes and reloads the block.
+- **fewer than 2 examples** on a YES or UNSURE answer: a notice takes you to the question concerned.
+- **block changed**: meanwhile another user saved the same block. If you touched different questions, or different parts of the same question (answer, comment, examples, motivations), the site merges the two versions and saves on its own: you see no warning. Only if you both changed the same part of the same question a window lists the parts in common: **Keep my changes** puts your version on top of the other person's without saving (review it and press Save), **Discard changes** drops your changes and reloads the block.
 - **Network error**: generic alert, retry later.
 
 ---
 
 ### Other users on the same page
 
-If another user has opened the same block (same language and same parameter) or the same Edit Parameter / Question / Language form, their name appears at the top with a yellow dot (e.g. **Mario Rossi editing**) and stays pinned there while you scroll.
+If another user has opened the same block (same language and same parameter) or the same Edit Parameter / Question / Language form, their name appears at the top with a dot (e.g. **Mario Rossi editing**) and stays pinned there while you scroll.
 
-A **yellow dot** with their name also appears next to the question or field the other user clicked last; if they are typing there, **is typing…** appears after the name.
+A **dot** with their name also appears next to the question or field the other user clicked last; if they are typing there, **is typing…** appears after the name.
 
 The check runs every 15 seconds when you are alone and about every 3 seconds when two or more of you are there: the dot can take a few seconds to show up.
 
@@ -457,26 +409,17 @@ If you've changed something and click another square without saving, the site **
 
 ---
 
-### Submit / Reopen / workflow
+### Compiling by parameter
 
-Once all the parameters you cared about are compiled, **and** the status is `Pending` or `Rejected`:
-
-- **Submit for approval**: the language goes to `Waiting for approval`. The form **locks** and the admin receives the language in their dashboard.
-
-When the status is `Rejected`:
-
-- **Reopen**: the language goes back to `Pending` (after reading the rejection note). You can resume editing.
-
-Remember: an admin can force the language status at any time and in any direction, via the *Admin override* banner and the **Change Status** dropdown (see *What an admin sees in addition*, below).
+A user can be assigned **parameters**, to be compiled in every language. You find them in **Sidebar > Parameters** and on the dashboard. **Data** opens the parameter: pick a language among the squares (filters narrow the list) and fill in its block as above. Admins reach the same view with the **Data** button of the parameter list.
 
 ---
 
 ### What an admin sees in addition
 
-Beyond the purple "Admin override" banner and the **Change Status ▾** dropdown, an admin opening a language has:
-
-- **Apply implicational condition(s)** (link at the top): opens the language's **Debug** page. For each parameter it shows questions and answers, the **initial value** (from the answers only), the implicational condition with its outcome (TRUE/FALSE) and the **final value**. The table also marks conflicts between a question and a stop question, and uncertain final values, which are passed on to the parameters that depend on them: hover a mark to see what it means. From the Debug page the admin can also re-run the implicational DAG just for this language.
-- **Admin notes** inside each parameter block: free-text note for (language, parameter). It is not exported and not visible to Users.
+- **Apply implicational condition(s)**: opens the language's **Debug** page, which shows for every parameter the answers, the **initial value** (from the answers alone), the implicational condition with its outcome and the **final value**, and lets you recompute the language.
+- **Admin notes** in every parameter block.
+- **Completion** (super-admin only): forces the completion of the language or returns it to automatic.
 
 ---
 
@@ -486,41 +429,37 @@ Page: **Sidebar > Parameters** (`/admin/parameters`).
 
 ### Parameter list
 
-![Parameters page: filters (Search, Schema, Type, Level, Active), buttons Reset filters / Download parameters info (.pdf) / + Full Parameters Backup / Add Parameter, and table with PDF/Backup/Edit buttons per row](img/manuale/parameters-list.png)
+![Parameters page: filters, action buttons and table](img/manuale/parameters-list.png)
 
-Table with: ID, name, position, schema, type, level of comparison, counters `questions_count` (regular questions) and `stop_count` (stop questions), active/inactive status.
+The table lists the parameters with their classification, number of questions and stop questions and active status. Filters: search by ID or name, Schema, Type, Level, Active, **To do**.
 
-At the top: search field, **Download ▾** menu (*Parameters Data* item: PDF of the selected parameters), **Maintenance ▾** menu (*Full parameters backup* item) and **Add Parameter** button.
-
-Drag & drop to reorder parameters (`position` is saved automatically).
+- **Download ▾** exports the selected parameters, **Maintenance ▾** creates a full backup of the parameters, **Add Parameter** creates one.
+- Drag rows to change the order.
+- On each row: **Data** (compile the parameter language by language), **Edit** and a menu with PDF/Excel export and backup of that parameter.
 
 ---
 
 ### Edit parameter
 
-![Edit Parameter page: Parameter ID, Position, Name, Schema/Type/Level, Short and Long Description, Implicational Condition, and side card "Where Used"](img/manuale/parameter-edit.png)
+![Edit Parameter page](img/manuale/parameter-edit.png)
 
-Click the **Edit** button on a row → edit page with:
+- **Parameter ID**: can be renamed (letters, digits, underscore). Conditions of other parameters quoting it are updated, and the old ID is kept as a *historical alias*.
+- Name, position, Schema, Type, Level.
+- **Short** and **Long Description**.
+- **Implicational Condition(s)** and its explanation (see below).
+- **Admin remarks**: internal notes.
+- **Needs work**: on some sections you can flag that they are still to be completed; the parameter shows up in the **To do** column and on the dashboard.
+- **Reason for the change** (required): goes into the change log. With **Minor change** the entry is left out of the latest changes.
 
-- **ID**: can be renamed (letters, digits and underscore only). The implicational conditions of other parameters that reference it are updated automatically, and the old ID is kept as a *historical alias*;
-- Name, position, schema, type, level of comparison;
-- **Short description** (shown during compilation);
-- **Long description** (shown in PDFs);
-- **Implicational condition**: string with syntax like `+SPK & -DEM` (see §8.1);
-- **Description of the implicational condition**: textual description;
-- **Active**: active/inactive switch (an inactive parameter is not offered for compilation and does not show in TableA);
-- **Change note** (mandatory): why are you making this change. Goes to History.
+On the same page you manage the parameter's **questions** (normal and stop questions), see **Where Used** (who quotes it in conditions) and open its **History**.
 
-To the left of the form you also see:
-
-- the list of the parameter's **questions** with reorder drag & drop, and the option to open the question edit panel directly from here;
-- the history of **change notes** (ParameterChangeLog) with author and date.
+**Quick-fill** fills the missing answers in all languages (YES on stop questions, NO on the others), for one question or all of them; it never overwrites existing answers.
 
 ---
 
 ### Deactivating a parameter
 
-**Deactivate** button: asks for confirmation + the **current admin's password** (safeguard). Once deactivated, the parameter is no longer offered for compilation and doesn't contribute to TableA / DAG / exports. Historical answers remain in the DB.
+**Deactivate Parameter** asks for your password (and an optional reason). A deactivated parameter is not offered for compilation and is left out of Table A, DAG and exports; answers are kept. A parameter quoted by the conditions of other active parameters cannot be deactivated.
 
 ---
 
@@ -531,11 +470,11 @@ The target parameter is "comparable" only if its `implicational_condition` is sa
 - `+P` means: parameter `P` has value `+` for the language;
 - `-P`: value `-`;
 - `0P`: value `0` (neutralized);
-- `&` = AND, `|` = OR, `~` = NOT, `( )` = grouping.
+- `&` = AND, `|` = OR, `not` = NOT, `( )` = grouping.
 
-Example: `+SPK & -DEM` means "parameter SPK is `+` AND parameter DEM is `-`". If false, the target parameter is forced to `0` (with warning).
+Example: `+SPK & -DEM` means "parameter SPK is `+` AND parameter DEM is `-`". If false, the target parameter is forced to `0`.
 
-The condition is **syntactically validated** at save time: if malformed, the system rejects with an error message. If it cites non-existent or inactive parameters, it is **silently ignored** by the DAG (but the save goes through).
+The condition is checked when you save. If it later becomes unusable (for instance it quotes a parameter that no longer exists), the parameter gets the value `?` and the problem is reported on the Debug page and on the dashboard.
 
 ---
 
@@ -553,40 +492,33 @@ Page: **Sidebar > Questions** (`/admin/questions`).
 
 ### Question list
 
-![Questions page: search field, Add Question button, table with ID/Text Snippet/Type/Actions and Edit/Delete buttons per row](img/manuale/questions-list.png)
+![Questions page: search and question table](img/manuale/questions-list.png)
 
-All questions in the system (across all parameters). Filters by parameter, template_type, active/inactive, stop question. "Stop" questions are those that close a parameter's block.
+All questions, with search and an active/inactive filter. **Stop questions** are those that close a parameter's block.
 
 ---
 
 ### Edit/Add question
 
-To create a question, you must first choose its **parent parameter** (ID).
+- **Destination Parameter** and **Stop Question**;
+- **Question ID** (convention `<param_id>_<NN>`): can be renamed, the old ID is kept as a *historical alias*;
+- **Question Text**;
+- **General Instructions**, **Instruction for YES**, **Instruction for NO**;
+- **Example for YES**: illustrative example shown to the linguist;
+- **Help info**: text behind the More info button;
+- **Allowed Motivations**: those selectable when answering NO;
+- **Reason for the change** (required).
 
-Main fields:
+When creating a question you can start from an existing one, with its data (answers, examples, motivations) or with the text only.
 
-- **ID** (e.g. `FGM_01`, convention `<param_id>_<NN>`): can be renamed after creation too, the old ID is kept as a *historical alias*;
-- **Text**: the question text shown to the linguist;
-- **Template type**: classifies the question (useful for statistical filters);
-- **Instruction** (always visible during compilation);
-- **Instruction YES** (visible only if the answer is YES or UNSURE);
-- **Instruction NO** (visible only if the answer is NO);
-- **Example YES**: an illustrative example always visible to the linguist as reference;
-- **Help info**: long text shown behind a "More info" button;
-- **Is stop question**: tick if it closes the parameter;
-- **Allowed motivations**: list of motivations selectable by the linguist when answering NO. Only the motivations ticked here appear in the compilation checkbox.
+When you edit a question, the languages that had already answered are flagged for re-check, unless you tick **Minor change**.
 
 ---
 
-### Destructive changes: the archive
+### Deactivating and deleting
 
-⚠ Modifying a question can **invalidate** answers already given. Typical examples:
-
-- changing `template_type` from `boolean` to something else;
-- deleting the question;
-- removing motivations from the "allowed" list.
-
-In these cases, the system **does not lose** the data: it automatically moves the related `Answer`/`Example`/`AnswerMotivation` to the **question archive** ([History → Old questions archive](#15-admin-only--history-backups-import-recompute)). They remain readable read-only there, with a snapshot of the question as it was before the change.
+- **Deactivate** hides the question and keeps the data; before that you can copy its examples to another question. **Restore** reactivates it.
+- A deactivated question can be **deleted permanently**: answers and examples move to the **archive** ([History → Old questions archive](#15-admin-only--history-backups-backup-restore-recompute)), where they remain readable.
 
 ---
 
@@ -609,7 +541,7 @@ Each motivation has:
 
 ### Edits
 
-Standard add / edit / delete. Motivations are never fully "deleted": if used by some answer, their snapshot stays in the archive.
+You can add, edit and delete motivations. A motivation in use cannot be deleted.
 
 Motivations are **linked to questions** from the [Questions](#9-admin-only--questions) page (field **Allowed motivations**), not from here.
 
@@ -637,7 +569,7 @@ Three columns: the **Top-Families**, the **Subfamilies** of the selected top-fam
 - **N lang**: click to see the languages of that item; click a language to open its page.
 - **To assign**: names written on some languages that match no taxonomy item (for example coming from an Excel import). To fix them, create the item with **+ New** using exactly the same name: the languages are linked automatically and the name leaves the box.
 
-ℹ Each language keeps a copy of its top-family / subfamily / group names: that copy is what filters, the map, TableA and exports use. Renaming or moving an item updates the copy on every affected language, and each one gets a row in **History**. Moving an item to *Unassigned* clears the level above on its languages (e.g. a subfamily detached from its top-family → its languages are left without a top-family).
+Each language keeps a copy of its top-family / subfamily / group names: that copy is what filters, the map, TableA and exports use. Renaming or moving an item updates the copy on every affected language, and each one gets a row in **History**. Moving an item to *Unassigned* clears the level above on its languages (e.g. a subfamily detached from its top-family → its languages are left without a top-family).
 
 ---
 
@@ -647,40 +579,36 @@ Page: **Sidebar > Accounts** (`/admin/accounts`).
 
 ### Account list
 
-![Accounts page: search, Add Account button, three sections Administrators/Users/Public Users with Assign Langs and Delete buttons per row](img/manuale/accounts-list.png)
+![Accounts page: administrators, users and public users](img/manuale/accounts-list.png)
 
-Table with: email, name, surname, role (`admin/user/public`), number of assigned languages.
-
-Buttons:
-
-- **Add account** (`/admin/accounts/add`): create a new account.
-- **Assign languages** on the row: opens a panel to select the language pool to assign to a user (multi-select).
-- **Delete** on the row.
+Accounts are grouped by role, with the assignments of each. A mark shows who is online. Buttons: **Add Account**, **Assign** and **Delete** on rows.
 
 ---
 
 ### Add account
 
-![Create New Account form: Name, Surname, Email, Temporary Password fields, Role dropdown and Cancel / Create Account buttons](img/manuale/account-create.png)
+![Create New Account form](img/manuale/account-create.png)
 
-Form with: name, surname, email, temporary password (min 8 chars), **role** (dropdown: User / Admin / Public).
+Name, surname, email, temporary password (at least 8 characters) and role (Standard User, Administrator, Public User). The user receives a welcome email with a link to set the password.
 
-After creation, share the credentials with the user; on first login they should change the password.
+---
 
-⚠ Email validation: the system rejects with "Invalid email format" if the email is malformed (e.g. missing `.it`, double `@`, spaces). This prevents creating accounts that then can't log in.
+### Assignments
+
+**Assign** opens a page with two lists:
+
+- **Languages**: each language has one user; picking an already assigned one transfers it;
+- **Parameters**: the user compiles them in every language; a parameter can have several users.
+
+Saving replaces the previous assignments.
 
 ---
 
 ### Safeguards
 
-- **You cannot delete yourself** (have another admin do it).
-- **You cannot delete the last admin** (the site would be left without an administrator).
-
----
-
-### Reassigning languages
-
-The **Assign languages** action **replaces** the current pool: if a user had 3 languages assigned and you tick only the other 2 keeping them in the new 5, the original 3 go back to "unassigned" (assignable to another user).
+- **You cannot delete yourself**.
+- **You cannot delete the last admin**.
+- **The super-admin account cannot be deleted**.
 
 ---
 
@@ -690,11 +618,11 @@ Page: **Sidebar > Table A** (`/tablea`).
 
 ![Table A page: Parameters View / Questions View toggle, Language Filters and Parameters Filters, Apply Filters / Reset filters / Download Data buttons, and start of the value matrix](img/manuale/tablea.png)
 
-**TableA** is the project's flagship matrix: **one language per column, one parameter (or question) per row**, with the consolidated value in each cell (`+`, `−`, `0`, `?`).
+**Table A** is the comparative matrix: **one language per column, one parameter (or question) per row**, with the consolidated value in each cell (`+`, `−`, `0`, `?`).
 
 ### Modes
 
-- **Params** (default): rows = parameters.
+- **Parameters** (default): rows = parameters.
 - **Questions**: rows = individual questions.
 
 Switch at the top.
@@ -707,36 +635,27 @@ Switch at the top.
 - **Parameters**: schema, type, level of comparison;
 - **Questions**: template, stop question (visible only in Questions mode).
 
-After choosing filters, click **Apply** (or equivalent) to recompute the matrix.
+After choosing the filters, click **Apply Filters** to recompute the matrix; **Reset filters** clears them.
 
 ---
 
 ### Search
 
-Above the matrix there is a **text search** box that filters the visible rows (parameters or questions) instantly as you type, on top of the filters you applied above. Handy to jump to a specific parameter/question ID or label without changing the active filters. Clearing the box — or switching between Params and Questions mode — resets the search. To show a precise set of rows, separate the IDs with commas (e.g. `FGP, POA`): each piece must then match an ID exactly.
+Above the matrix there is a **text search** box that filters the visible rows (parameters or questions) instantly as you type, on top of the filters you applied above. Handy to jump to a specific parameter/question ID or label without changing the active filters. Clearing the box — or switching between Parameters and Questions mode — resets the search. To show a precise set of rows, separate the IDs with commas (e.g. `FGP, POA`): each piece must then match an ID exactly.
 
 ---
 
 ### Manual selection
 
-Beyond filters, **each table row** has a checkbox: lets you further restrict the analysis to a subset of parameters/questions.
+The checkboxes next to the rows (or **Select All** / **Deselect All**) choose which parameters or questions to download.
 
 ---
 
 ### Exports and analyses
 
-**Download / Analysis ▾** dropdown at the top:
+The **Download Data ▾** menu offers: the table in Excel or CSV (transposed), distance matrices, geographic distances, dendrograms, cluster map, PCA and Mantel test. For cluster map and Mantel a window asks which distances to use.
 
-- **XLSX (parameters)** — Excel with citation header.
-- **CSV (transposed)** — standard analytical format.
-- **Distance matrices (.txt)** — Hamming and Jaccard matrices.
-- **Geographic distances (.zip)** — GCD km matrix.
-- **Dendrograms (.png)** — UPGMA dendrograms.
-- **Cluster map (.html)** — interactive HTML map of geographic clusters.
-- **PCA (.png)** — principal components analysis.
-- **Mantel test (.zip)** — modal with three checkboxes (GCD, Hamming, Jaccard) to choose which matrices to correlate. Output: correlation tables + plots.
-
-⚠ Distances and clusters are meaningful only on sufficiently large and homogeneous sets. Languages without coordinates are excluded from geographic distances, and the export reports which ones were skipped.
+Distances and clusters are meaningful only on sets that are large and homogeneous enough. Languages without coordinates are left out of geographic analyses.
 
 ---
 
@@ -752,7 +671,7 @@ Page: **Sidebar > Filters** (`/queries`).
 |---|---|
 | **Q1** | Show implicational condition(s) (per parameter) |
 | **Q2** | Show parameter values for all languages (per parameter) |
-| **Q3** | Show **why** a parameter is neutralized (per language) ⭐ |
+| **Q3** | Show **why** a parameter is neutralized (per language) |
 | **Q4** | Parameters with value `+` (per language) |
 | **Q5** | Parameters with value `−` (per language) |
 | **Q6** | Parameters with value `0` (per language) |
@@ -764,7 +683,7 @@ Page: **Sidebar > Filters** (`/queries`).
 | **Q12** | Question with answer UNSURE (per language) |
 | **Q13** | Question with answer MISSING (per language) |
 
-### Q3 — the richest
+### Q3 — why a parameter is neutralized
 
 It's the **DAG debug view**: pick a language and a neutralized parameter, and you get:
 
@@ -781,23 +700,21 @@ Useful to understand **why** a particular parameter is not being compared in a p
 
 ### Q10 — answers and examples
 
-Q10 has 2 optional filters (language + parameter) to **restrict the dropdown of available questions**. Leaving them empty, the dropdown shows all the ~N hundreds of system questions.
+Q10 has 2 optional filters (language + parameter) to **restrict the dropdown of available questions**. Leaving them empty, the dropdown shows all the questions.
 
 ---
 
-## 15. ADMIN ONLY — History, Backups, Backup Restore, Import Excel, Recompute
-
-Everything related to **audit, snapshots, mass import/export**.
+## 15. ADMIN ONLY — History, Backups, Backup Restore, Recompute
 
 ### History & Backups (`/admin/history`)
 
-The site's **audit hub**. The page has **3 tabs** at the top: each one answers a different question ("who changed what", "do I have a complete snapshot somewhere", "what happened to the old version of a question?").
+The page has **3 tabs** at the top.
 
 #### "Changes" tab
 
 ![Changes tab: Search box and From / To dates, More filters and Reset filters buttons, list of changes grouped by day](img/manuale/history-versions.png)
 
-List of **all changes** on the site, newest first and grouped by day: parameters, questions, motivations, languages and answers. Each row is a sentence saying who did what on which item (for edits, also which fields changed), with the note left when saving underneath. Designed to answer "who modified parameter FGM and why", "who changed the French answer for parameter SPK on day Y?", "who deleted language XYZ last month?".
+List of **all changes** on the site, newest first and grouped by day: parameters, questions, motivations, languages and answers. Each row is a sentence saying who did what on which item (for edits, also which fields changed), with the note left when saving underneath.
 
 The **Search** box searches the item ID, the note and the author's name; next to it, **From** (today by default) and **To** limit the date range: it reads backwards, from From back to To. Results update as you type. **More filters** shows the other filters: **What** (item type), **Author**, **Operation** (create / update / delete), **Source** (manual = panel edit, excel_import = arrived from an Excel import, system = generated by the app). **Reset filters** clears them all. At the bottom of the list, **Show older changes** loads earlier changes.
 
@@ -822,11 +739,9 @@ You can also **create one on the fly** from here: the top card has an optional *
 
 ![Old questions archive tab: behavior description, search, and table with Question ID / Parameter / number of Archived versions / Latest archive / Show versions button](img/manuale/history-old-questions.png)
 
-When a question is modified destructively (see §9 — `template_type` change, deletion, removal of motivations) or deleted, its Answers/Examples/AnswerMotivations are **not lost**: they are moved here to the archive together with a snapshot of the question text as it was.
+When a deactivated question is deleted permanently, its answers and examples are **not lost**: they end up here, with a snapshot of the question.
 
-Each row in the table groups **all archived versions of the same question** (e.g. if FGM_Qa was "broken" 3 times, you see 3 versions here). The **Show versions** button opens the detail: for each version you see the original text, the motivations allowed at the time, and all historical answers from every language to that version of the question.
-
-Useful when you have to demonstrate to a reviewer "the original linguistic data still exists, even if the question has since been modified".
+Each row groups the archived versions of one question; **Show versions** opens the text, the motivations allowed at the time and the answers of every language.
 
 ---
 
@@ -835,7 +750,7 @@ Useful when you have to demonstrate to a reviewer "the original linguistic data 
 ![Backup Restore page: Start backup, Single upload, Update and Delete database, restart from zero cards](img/manuale/backup-restore.png)
 
 - **Start backup**: downloads the complete site backup (.zip).
-- **Single upload**: imports the schema or the data of a single language from an Excel file, in the same format as the site's Excel export (`Database_model` sheet, 50 MB max). ⚠ **Emergency use only**: languages, parameters and questions are edited directly on the site.
+- **Single upload**: imports the schema or the data of a single language from an Excel file, in the same format as the site's Excel export (`Database_model` sheet, 50 MB max). **Emergency use only**: languages, parameters and questions are edited directly on the site.
 - **Update**: restores a backup .zip by updating the data that already exists and adding what is missing, without deleting anything. It also accepts the lighter backup from [Languages → Download → Export backup (.zip)](#6-the-languages-page).
 - **Delete database, restart from zero**: deletes all data (users are kept) and replaces it with the backup's. It asks for confirmation before starting.
 
@@ -843,7 +758,7 @@ Useful when you have to demonstrate to a reviewer "the original linguistic data 
 
 ### Recompute final values
 
-⚠ Reached **from Languages → Maintenance → Recompute final values**, no dedicated page.
+Reached **from Languages → Maintenance → Recompute final values**, no dedicated page.
 
 Re-runs the **implicational DAG** for **all** languages in the system. Use:
 
@@ -868,11 +783,13 @@ Older versions are kept (never overwritten), so the record of "who accepted whic
 
 ---
 
+### What's New (`/admin/whats-new`) — super-admin only
+
+Composes the announcement shown once to users after login: one or more slides with title, text and screenshot, visible to everybody or to admins only. **Save & Publish** shows it again to the chosen audience; leaving the slides empty shows nothing.
+
+---
+
 ## 16. Common errors and what to do
-
-### "Form locked by the current language status"
-
-The language status is `Waiting for approval` or `Approved`, and you are not an admin. Wait for the decision, or (if you are the assigned user and the language is `Rejected`) click **Reopen**.
 
 ### "Question X needs at least 2 valid examples when answering YES or UNSURE"
 
@@ -902,12 +819,9 @@ Have another admin do it.
 
 Create a second admin **before** deleting the existing one.
 
-### The "Submit for approval" button is missing
+### The "Confirm" button is missing
 
-- Language status is already `Waiting for approval` or `Approved`: nothing to do.
-- Status is `Rejected`: see **Reopen**, not Submit.
-- You're not the assigned user for this language: only the assigned user can Submit.
-- You're an admin: admins don't submit (they go directly through approve/reject).
+It is shown only to the user assigned to the language, while it is in **Draft**. Admins use **Validate** and **Send back**.
 
 ### The site logged me out unexpectedly
 
@@ -923,24 +837,23 @@ Renames and moves made on the **Taxonomy** page update the languages automatical
 
 | Term | Meaning |
 |---|---|
-| **Wizard / squares** | the row of small buttons at the top of the compilation page, one per parameter |
+| **Squares** | the buttons of the compilation page, one per parameter |
 | **Block / parameter block** | the set of all questions of a parameter for one language |
 | **Save → Next** | the save button of the block: saves everything and moves to the next parameter |
-| **Stale block (409)** | a block that another user saved while you were editing |
-| **Submit for approval** | sending the language to the admin for review |
-| **Reopen** | bringing a `Rejected` language back to `Pending` |
-| **Approved / Rejected / Pending / Waiting** | the 4 states of a language |
-| **Admin override** | the purple banner reminding the admin they're editing a locked language |
-| **Force status** | the admin dropdown to override a language's status bypassing the workflow |
-| **Super-admin** | an administrator with extra privileges — the only role that can access Backup Restore |
+| **Block changed** | a block another user saved while you were editing it |
+| **Confirm** | the assigned user marks the language as ready for review |
+| **Send back** | the admin returns the language to Draft, with a note |
+| **Draft / Under review / Validated** | the review statuses of a language |
+| **Completion** | how far a language or parameter is compiled: Empty, Incomplete, Complete |
+| **Super-admin** | the administrator with extra privileges: Backup Restore, What's New, forcing completion |
 | **Implicational DAG** | the parameter dependency graph (`+SPK & -DEM`) deciding whether a value should be neutralized |
 | **value_orig vs value_eval** | `orig` = aggregated from the linguist's answers; `eval` = `orig` post-DAG (can be `0` if neutralized) |
 | **Comparable** | a parameter is "comparable" between two languages if both have a non-null `value_eval` |
 | **Implicational condition** | the string like `+SPK & -DEM` that triggers neutralization |
 | **Neutralized** | a parameter forced to `0` because its implicational condition is not satisfied |
-| **Unsure answer** | an `unsure` answer: the parameter's square turns red |
+| **Unsure answer** | an `unsure` answer: the parameter stays incomplete |
 | **Answer conflict** | a question and a stop question of the same parameter are both answered `yes` (flagged by a badge on the square and on the Debug page) |
-| **Red parameter** | in the Admin Dashboard, "red" parameters = unsure or incomplete |
+| **Needs work** | a section of a parameter flagged by an admin as still to be completed |
 | **Hamming / Jaccard distance** | distance metrics between languages based on parameter values |
 | **GCD** | Geographic Distance, kilometric distance computed from lat/lng |
 | **Mantel test** | statistical test measuring correlation between distance matrices |

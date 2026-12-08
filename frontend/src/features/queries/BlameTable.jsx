@@ -1,6 +1,7 @@
 import { useState, useCallback, useMemo, Fragment } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../api';
+import { languageDataPath, languageDebugPath } from '../../utils/languageLinks';
 
 const MAX_DEPTH = 20;
 
@@ -107,7 +108,7 @@ export default function BlameTable({ q3Response, langId, depth = 0, cache: paren
                     </div>
                 )}
                 <div style={{ fontWeight: 'var(--fw-semibold)', fontSize: compact ? 'var(--fs-md)' : 'inherit' }}>
-                    <Link to={`/languages/${language.id}/debug#${parameter.id}`}>{parameter.id}</Link>
+                    <Link to={languageDebugPath(language.id, parameter.id)}>{parameter.id}</Link>
                     <span className="muted"> — {parameter.name}</span>
                 </div>
                 <div className="muted">
@@ -392,7 +393,7 @@ export function AnswersList({ answers, languageId, title, emptyMessage, embedded
                                     {(answer.response || '—').toUpperCase()}
                                 </td>
                                 <td>
-                                    <Link to={`/languages/${languageId}/data#q-${answer.q_id}`}>
+                                    <Link to={languageDataPath(languageId, { question: answer.q_id })}>
                                         <span className="muted" style={{ marginRight: '0.4rem' }}>[{answer.q_id}]</span>
                                         {answer.q_text}
                                     </Link>

@@ -42,19 +42,19 @@ The production instance is hosted at `hub.parametricomparison.unimore.it` on a V
 
 | Layer | Technology | Notes |
 |---|---|---|
-| Backend | **FastAPI** + Uvicorn | Python 3.x, [backend/main.py](backend/main.py) |
-| ORM | **SQLAlchemy 2.x** | [backend/models.py](backend/models.py) |
+| Backend | **FastAPI** + Uvicorn | Python 3.12, [backend/main.py](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/main.py) |
+| ORM | **SQLAlchemy 2.x** | [backend/models.py](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/models.py) |
 | DB | **PostgreSQL 16** | Postgres on Alpine, schema managed by Alembic |
-| Migrations | **Alembic** | [backend/alembic/](backend/alembic/) |
+| Migrations | **Alembic** | [backend/alembic/](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/alembic/) |
 | Auth | JWT (python-jose) + bcrypt | Bearer token in header, no cookie |
-| Rate limiting | **slowapi** | login 5 attempts/min/IP |
-| Frontend | **React 18 + Vite + Rolldown** | [frontend/src/](frontend/src/) |
-| SPA routing | **react-router-dom v6** | `createBrowserRouter` |
+| Rate limiting | **slowapi** | login and password-reset requests 5/min/IP |
+| Frontend | **React 19 + Vite** | [frontend/src/](https://github.com/gb-993/progetto_lingue_3/blob/main/frontend/src/) |
+| SPA routing | **react-router-dom v7** | `createBrowserRouter` |
 | Maps | **OpenLayers** | OSM tiles |
 | WYSIWYG editor | **TinyMCE** | lazy-loaded, admin only |
 | Charts/analytics | scipy, numpy, matplotlib, plotly | server-side rendering for exports |
-| Reverse proxy + HTTPS | **Caddy 2** | [caddy/Caddyfile](caddy/Caddyfile) |
-| Container | Docker Compose | dev: [docker-compose.yml](docker-compose.yml); prod: [docker-compose.prod.yml](docker-compose.prod.yml) |
+| Reverse proxy + HTTPS | **Caddy 2** | [caddy/Caddyfile](https://github.com/gb-993/progetto_lingue_3/blob/main/caddy/Caddyfile) |
+| Container | Docker Compose | dev: [docker-compose.yml](https://github.com/gb-993/progetto_lingue_3/blob/main/docker-compose.yml); prod: [docker-compose.prod.yml](https://github.com/gb-993/progetto_lingue_3/blob/main/docker-compose.prod.yml) |
 
 ---
 
@@ -63,31 +63,24 @@ The production instance is hosted at `hub.parametricomparison.unimore.it` on a V
 ### Runtime view (production)
 
 ```
-                          Internet
-                              │
-                       ┌──────┴──────┐
-                       │   Caddy 2   │  ← automatic HTTPS via Let's Encrypt
-                       │ (ports 80/443) │     gzip, security headers
-                       └──┬──────┬───┘
-                          │      │
-            /api/*, /auth/*│     │/{*}
-                          │      │
-                ┌─────────▼──┐ ┌─▼─────────────────┐
-                │  FastAPI   │ │  React SPA        │
-                │  backend   │ │  (frontend_dist)  │
-                │  uvicorn   │ │   served by Caddy │
-                └─────┬──────┘ └───────────────────┘
-                      │
-                ┌─────▼──────┐    ┌──────────────────┐
-                │ PostgreSQL │    │  pcm_backup      │
-                │   16       │◄───┤  pg_dump 1×24h   │
-                └────────────┘    └──────────────────┘
+                      Internet
+                           │
+                  ┌────────┴────────┐
+                  │     Caddy 2     │  HTTPS (Let's Encrypt), gzip, security headers
+                  │    80 / 443     │  frontend/dist
+                  └────────┬────────┘
+          /api/*, /auth/*, │ /healthz
+                  ┌────────▼────────┐
+                  │ FastAPI backend │
+                  └────────┬────────┘
+                  ┌────────▼────────┐      ┌─────────────┐
+                  │  PostgreSQL 16  │◄─────┤   backup    │  weekly pg_dump
+                  └─────────────────┘      └─────────────┘
 
-Sidecars: pcm_cleaner (daily docker prune)
-          pcm_frontend_build (one-shot at deploy: npm ci && npm run build)
+                  cleaner  daily cleanup of dangling images and build cache
 ```
 
-All services live in named Docker volumes: `postgres_data`, `caddy_data`, `caddy_config`, `frontend_dist`, `pcm_backups`. See [DEPLOY_NOTES.txt](DEPLOY_NOTES.txt) §1, §4.
+The SPA is not built on the VM: `frontend/dist/` is committed and copied into the Caddy image ([caddy/Dockerfile](https://github.com/gb-993/progetto_lingue_3/blob/main/caddy/Dockerfile)). Named volumes: `postgres_data`, `caddy_data`, `caddy_config`, `pcm_backups`, `legal_archive`, `app_logs`.
 
 ### Logical view (backend components)
 
@@ -96,7 +89,8 @@ backend/
 ├── main.py              ← FastAPI app, CORS, rate limiter, lifespan, router include
 ├── config.py            ← env vars, fail-fast in prod
 ├── auth.py              ← bcrypt + JWT helpers
-├── dependencies.py      ← get_db, get_current_user, require_admin
+├── dependencies.py      ← get_db, get_current_user, require_admin, require_super_admin
+├── consent_enforcement.py ← 403 until the current legal documents are accepted
 ├── database.py          ← create_engine, SessionLocal
 ├── models.py            ← ALL SQLAlchemy models
 ├── time_utils.py        ← utc_now() naive UTC
@@ -105,7 +99,7 @@ backend/
 └── services/            ← complex logic outside routers (DAG, export, etc.)
 ```
 
-The **routers** delegate business logic to [backend/services/](backend/services/) to keep endpoints thin. Examples:
+The **routers** delegate business logic to [backend/services/](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/services/) to keep endpoints thin. Examples:
 
 - `services/dag_eval.py` — runs the implicational DAG of parameters for a language
 - `services/recompute.py` — recomputes `value_orig`/`value_eval` of a parameter across all languages
@@ -135,7 +129,7 @@ docker compose up -d
 docker compose exec backend alembic upgrade head
 ```
 
-On first boot, [services/admin_bootstrap.py](backend/services/admin_bootstrap.py) automatically creates an admin account with `ADMIN_EMAIL`/`ADMIN_PASSWORD` (dev defaults: `admin@local`/`admin`).
+On first boot, [services/admin_bootstrap.py](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/services/admin_bootstrap.py) automatically creates an admin account with `ADMIN_EMAIL`/`ADMIN_PASSWORD` (dev defaults: `admin@local`/`admin`).
 
 URLs:
 
@@ -157,9 +151,9 @@ The `pcm_frontend` container has an anonymous volume that masks `/app/node_modul
 docker compose exec frontend npm ci
 ```
 
-This does **not** happen in **prod**: `frontend_build` always starts from scratch with `npm ci`.
+In **prod** this does not happen: the SPA is served already built.
 
-### Environment variables (see [backend/config.py](backend/config.py))
+### Environment variables (see [backend/config.py](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/config.py))
 
 | Var | Dev default | Prod | Notes |
 |---|---|---|---|
@@ -170,8 +164,13 @@ This does **not** happen in **prod**: `frontend_build` always starts from scratc
 | `POSTGRES_*` | `pcm_user`/`pcm_password`/`pcm_hub` | required | DB credentials |
 | `DATABASE_URL` | derived | explicit | full URL override |
 | `CORS_ORIGINS` | `http://localhost:5173,...` | prod domain | CORS whitelist, no wildcard |
+| `SITE_URL` | `http://localhost:5173` | required | links in emails |
+| `SMTP_*` | optional | required | welcome and password reset emails |
+| `LEGAL_DOCUMENTS_DIR` | `./legal_documents_local` | `/srv/legal_documents` | uploaded legal PDFs |
+| `LOG_DIR` | `./logs_local` | `/srv/logs` | application logs |
+| `BACKUP_AGE_RECIPIENT` | unused | optional | encrypts the weekly dump |
 
-In prod: SECRET_KEY, ADMIN_EMAIL, ADMIN_PASSWORD are mandatory. Without them, the app **does not start** (see [config.py](backend/config.py) §Auth/JWT, §Bootstrap admin).
+In prod `SECRET_KEY`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `SITE_URL`, the `SMTP_*` settings and the database credentials are mandatory: without them the app **does not start** (see [config.py](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/config.py)).
 
 ---
 
@@ -194,7 +193,7 @@ pcm-hub/
 │   ├── time_utils.py
 │   ├── requirements.txt
 │   └── Dockerfile
-├── frontend/                ← React 18 + Vite
+├── frontend/                ← React 19 + Vite
 │   ├── src/
 │   │   ├── api.js           ← centralized axios client
 │   │   ├── App.jsx          ← createBrowserRouter
@@ -219,7 +218,8 @@ pcm-hub/
 │   │   │   ├── taxonomy/
 │   │   │   ├── history/
 │   │   │   ├── backups/
-│   │   │   └── admin/       ← BackupRestore
+│   │   │   ├── manual/
+│   │   │   └── admin/       ← BackupRestore, WhatsNew, LegalDocuments
 │   │   └── utils/           ← shared helpers (search, dateFormat, etc.)
 │   ├── public/              ← favicon, info PDFs, static assets
 │   ├── package.json
@@ -228,35 +228,35 @@ pcm-hub/
 │   └── Caddyfile            ← reverse proxy + Let's Encrypt HTTPS
 ├── docker-compose.yml       ← dev stack
 ├── docker-compose.prod.yml  ← prod stack (Portainer)
-├── DEPLOY_NOTES.txt         ← architectural deploy notes
-├── DEPLOY_PROCEDURA.txt     ← click-by-click deploy checklist
+├── tools/manual/            ← manual PDFs (build.mjs) and screenshots (screenshots.mjs)
 ├── .env.example             ← env template
 └── docs/                    ← (this folder)
     ├── documentation_it.md
     ├── documentation_en.md  ← (this file)
     ├── manuale_utente_it.md
-    └── user_manual_en.md
+    ├── user_manual_en.md
+    └── index.md             ← home of the documentation site (mkdocs.yml)
 ```
 
 ---
 
 ## 6. Data model
 
-> ⚠ The **source of truth** for the models is always [backend/models.py](backend/models.py). This chapter is a map to navigate the schema, not a field-by-field reference that would inevitably go out-of-sync. The Alembic migrations in [backend/alembic/versions/](backend/alembic/versions/) freeze the DDL actually applied.
+> The **source of truth** for the models is always [backend/models.py](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/models.py). This chapter is a map to navigate the schema, not a field-by-field reference that would inevitably go out-of-sync. The Alembic migrations in [backend/alembic/versions/](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/alembic/versions/) freeze the DDL actually applied.
 
 ### 6.1 Family map
 
-The 27 models are grouped into 7 logical families:
+The models fall into 7 logical families:
 
 | Family | Scope | Models |
 |---|---|---|
-| **Auth & Users** | Identity, roles, assignments | `User` |
+| **Auth & Users** | Identity, roles, assignments | `User`, `PasswordResetToken`, `UserParameterAssignment`, `LegalDocument`, `Consent`, `EditingSession` |
 | **Languages & Taxonomy** | Languages + hierarchy (top-family > family > group) | `Language`, `TopFamily`, `Family`, `Group` |
-| **Parameters & Questions** | Parameter definition, implicational conditions, per-language evaluation | `ParameterDef`, `Question`, `ParamSchema`, `ParamType`, `ParamLevelOfComparison`, `LanguageParameter`, `LanguageParameterEval`, `LanguageParameterStatus`, `ParameterChangeLog` |
+| **Parameters & Questions** | Parameter definition, implicational conditions, per-language evaluation | `ParameterDef`, `Question`, `ParamSchema`, `ParamType`, `ParamLevelOfComparison`, `LanguageParameter`, `LanguageParameterEval`, `LanguageParameterStatus`, `ModifiedQuestionMark`, `ParameterChangeLog`, `ParameterAlias`, `QuestionAlias`, `LanguageAlias` |
 | **Answers & Examples** | A linguist's compilation for a language | `Answer`, `Example`, `Motivation`, `QuestionAllowedMotivation`, `AnswerMotivation` |
 | **Backup & Submission** | Snapshots of languages (data) and parameters (definitions) | `Submission`, `SubmissionAnswer`, `SubmissionExample`, `SubmissionAnswerMotivation`, `SubmissionParam`, `ParameterSubmission`, `ParameterSubmissionQuestion`, `ParameterSubmissionAllowedMotivation` |
 | **Question Archive** | "Retired" questions + frozen related data | `ArchivedQuestion`, `ArchivedQuestionMotivation`, `ArchivedAnswer`, `ArchivedExample`, `ArchivedAnswerMotivation` |
-| **History & Site Content** | Audit/diff + dynamic content + glossary | `EntityVersion`, `SiteContent`, `Glossary` |
+| **History & Site Content** | Audit/diff + dynamic content + glossary | `EntityVersion`, `SiteContent`, `Glossary`, `WhatsNewView`, `WhatsNewImage` |
 
 ### 6.2 ER diagrams by family
 
@@ -306,8 +306,10 @@ erDiagram
         string informant
         string supervisor
         text source
+        string location
         int assigned_user_id FK
-        enum status "pending|waiting|approved|rejected"
+        enum status "draft|submitted|validated"
+        enum completion_override "empty|incomplete|complete"
         text rejection_note
         datetime submitted_at
         datetime reviewed_at
@@ -334,7 +336,9 @@ erDiagram
         text short_description
         text long_description
         string implicational_condition "e.g. +SPK & -DEM"
-        text description_of_condition
+        text description_of_the_implicational_condition
+        text admin_remarks
+        json needs_work
         bool is_active
         int position
         string schema
@@ -395,7 +399,8 @@ erDiagram
         string language_id FK
         string question_id FK
         enum status
-        enum response_text "yes|no|unsure"
+        enum response_text "yes|no|unsure|missing"
+        bool internal_variation
         text comments
         datetime updated_at
     }
@@ -408,6 +413,7 @@ erDiagram
         text gloss
         text translation
         text reference
+        bool is_test
     }
     Motivation {
         int id PK
@@ -520,46 +526,47 @@ erDiagram
     }
 ```
 
-`EntityVersion` is the generic table used for audit/diff: every Parameter/Question/Motivation/Language/Answer change generates a row containing the full snapshot; the History UI shows the "before/after" by comparing with the previous version. See [services/versioning.py](backend/services/versioning.py).
+`EntityVersion` is the generic table used for audit/diff: every Parameter/Question/Motivation/Language/Answer change generates a row containing the full snapshot; the History UI shows the "before/after" by comparing with the previous version. See [services/versioning.py](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/services/versioning.py).
 
 ### 6.3 Key models (detail)
 
 The 5 most central entities have **invariants** that the diagrams above don't show:
 
-#### `User` ([models.py:12-26](backend/models.py#L12-L26))
+#### `User`
 
-- `email` is `UNIQUE`. The code always lowercases it before save/lookup (see [routers/users.py](backend/routers/users.py)).
+- `email` is `UNIQUE`. The code always lowercases it before save/lookup (see [routers/users.py](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/routers/users.py)).
 - `role` is a Postgres Enum with values `admin|user|public`. Modifying it requires a dedicated Alembic migration (Alembic doesn't natively handle enum evolution; it has to be done manually with `ALTER TYPE`).
-- `terms_accepted` / `terms_accepted_at` were planned for GDPR consent but are not exposed in the UI today (accounts are created directly by admins in [AccountCreate.jsx](frontend/src/features/accounts/AccountCreate.jsx)).
-- Deleting a User who has assigned languages does **not** cascade-delete the language: `assigned_user_id` is set to NULL ([routers/users.py](backend/routers/users.py) `delete_account`).
+- Legal consents live in `Consent` + `LegalDocument`; `terms_accepted*` are legacy fields.
+- `is_active=False` blocks login and invalidates tokens.
+- Deleting a User who has assigned languages does **not** cascade-delete the language: `assigned_user_id` is set to NULL ([routers/users.py](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/routers/users.py) `delete_account`).
 
-#### `Language` ([models.py:31-76](backend/models.py#L31-L76))
+#### `Language`
 
-- `id` is a **string** of max 10 chars (e.g. `ITA`, `LATC`), case-insensitive in queries (see the `func.lower(Language.id) == lang_id.lower()` pattern in [compilation.py](backend/routers/compilation.py)).
-- The three fields `top_level_family`, `family`, `grp` are **denormalized strings**, parallel to the FKs `top_family_id`/`family_id`/`group_id`. Kept in sync when a language is saved ([LanguageForm.jsx](frontend/src/features/languages/LanguageForm.jsx) → `resolve_taxonomy` in [languages.py](backend/routers/languages.py)) and by the Taxonomy page: creating, renaming or moving an item realigns the strings and FKs of the affected languages through [services/taxonomy_sync.py](backend/services/taxonomy_sync.py), with one `EntityVersion` row per language whose names change. Strings remain the source of truth for filters and exports, FKs feed the dropdowns of the language form.
-- `status` follows the workflow `pending → waiting_for_approval → approved/rejected → (reopen) pending`. See §9.
+- `id` is a **string** of max 10 chars (e.g. `ITA`, `LATC`), case-insensitive in queries (see the `func.lower(Language.id) == lang_id.lower()` pattern in [compilation.py](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/routers/compilation.py)).
+- The three fields `top_level_family`, `family`, `grp` are **denormalized strings**, parallel to the FKs `top_family_id`/`family_id`/`group_id`. Kept in sync when a language is saved ([LanguageForm.jsx](https://github.com/gb-993/progetto_lingue_3/blob/main/frontend/src/features/languages/LanguageForm.jsx) → `resolve_taxonomy` in [languages.py](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/routers/languages.py)) and by the Taxonomy page: creating, renaming or moving an item realigns the strings and FKs of the affected languages through [services/taxonomy_sync.py](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/services/taxonomy_sync.py), with one `EntityVersion` row per language whose names change. Strings remain the source of truth for filters and exports, FKs feed the dropdowns of the language form.
+- `status` is a review label (`draft` / `submitted` / `validated`) and never locks writing. See §9. Completion is computed from the parameter colours ([services/param_state.py](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/services/param_state.py)); `completion_override` (super-admin) forces it.
 - `updated_at` is automatically bumped by SQLAlchemy on every UPDATE of the `Language` row. **Changes to answers do NOT update this field.**
 
-#### `ParameterDef` ([models.py:118-133](backend/models.py#L118-L133))
+#### `ParameterDef`
 
 - `id` is a string, max 10 chars (e.g. `FGM`, `SPK`).
-- `implicational_condition`: a string with syntax like `+SPK & -DEM`, parsed by [services/logic_parser.py](backend/services/logic_parser.py) (pyparsing). Validated at save time in [routers/parameters.py](backend/routers/parameters.py).
+- `implicational_condition`: a string with syntax like `+SPK & -DEM` (grammar in §9), parsed by [services/logic_parser.py](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/services/logic_parser.py) (pyparsing). Validated at save time in [routers/parameters.py](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/routers/parameters.py).
 - `is_active=False` removes the parameter from compilation, the DAG, TableA and exports. Preserving historical answers is handled by the archive (see below and §10).
-- `position` is the display order (drag & drop in ParameterList). Reordering hits `POST /api/admin/parameters/reorder` which reassigns the `position` of all parameters.
+- `position` is the display order (drag & drop in ParameterList). Reordering hits `PATCH /api/admin/parameters/reorder` which reassigns the `position` of all parameters.
 - Deleting a `ParameterDef` cascade-deletes its `Question`s (SQLAlchemy cascade `all, delete-orphan`).
 
-#### `Question` ([models.py:169-185](backend/models.py#L169-L185))
+#### `Question`
 
 - `id` is a string, max 40 chars (convention: `<param_id>_<NN>`, e.g. `FGM_01`).
 - `is_stop_question=True` marks "closing questions" of the parameter block.
-- `instruction`, `instruction_yes`, `instruction_no`, `example_yes`, `help_info` are free text shown contextually by the compilation UI based on the linguist's chosen answer (see [QuestionRow.jsx](frontend/src/features/compilation/QuestionRow.jsx)).
-- `is_active=False`: the question is no longer offered for compilation. Historical answers can still be inspected in TableA in "questions" mode if the admin ticks "show inactive".
-- Destructive changes (e.g. `template_type` change) move the related Answers and Examples to the archive (see [services/archive_service.py](backend/services/archive_service.py)).
+- `instruction`, `instruction_yes`, `instruction_no`, `example_yes`, `help_info` are free text shown contextually by the compilation UI based on the linguist's chosen answer (see [QuestionRow.jsx](https://github.com/gb-993/progetto_lingue_3/blob/main/frontend/src/features/compilation/QuestionRow.jsx)).
+- `is_active=False`: the question is not offered for compilation; answers are kept.
+- Only permanent deletion (possible on deactivated questions) moves answers and examples to the archive ([services/question_delete.py](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/services/question_delete.py), [services/archive_service.py](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/services/archive_service.py)). An edit flags already-compiled languages for re-check (`ModifiedQuestionMark`), except with "Minor change".
 
-#### `Answer` ([models.py:190-209](backend/models.py#L190-L209))
+#### `Answer`
 
 - `UniqueConstraint(language_id, question_id)`: **exactly one Answer per (language, question)**.
-- `response_text` is a nullable Enum `yes|no|unsure`. The empty string in the payload is normalized to `None` in [compilation.py](backend/routers/compilation.py).
+- `response_text` is a nullable Enum `yes|no|unsure|missing`. An empty string in the payload becomes `None`. `internal_variation` is allowed only with `yes`/`no`.
 - Application-level constraint (not enforced by DB): if `response_text in ('yes','unsure')`, **at least 2 non-empty examples** must be present. Validated in `save_parameter_block` with `HTTPException(400, code="missing_examples")`. The frontend uses the structured payload to scroll to the offending card and apply a red highlight.
 - `updated_at` is bumped on every UPDATE: used as a **fingerprint** for the optimistic concurrency check at save time (see §9).
 
@@ -569,32 +576,35 @@ The 5 most central entities have **invariants** that the diagrams above don't sh
 
 ### Login
 
-Endpoint: `POST /auth/login` ([routers/auth.py](backend/routers/auth.py)).
+Endpoint: `POST /auth/login` ([routers/auth.py](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/routers/auth.py)).
 
 - Rate-limit: 5 attempts/minute per IP (slowapi). Once exceeded → HTTP 429.
-- Password verification with `bcrypt.checkpw` ([auth.py](backend/auth.py)).
+- Password verification with `bcrypt.checkpw` ([auth.py](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/auth.py)).
 - Response: `{ access_token, token_type: "bearer", role, name }`.
 
 ### JWT
 
 - Algorithm: HS256 (configurable via `JWT_ALGORITHM`).
-- Payload: `{ sub: <email>, role: <role>, exp: <utc_timestamp> }`.
-- Expiration: `ACCESS_TOKEN_EXPIRE_MINUTES` (default 30).
-- No refresh token, no blacklist (see §15 Debt).
+- Payload: `{ sub: <user id>, role, pv, exp }`. `pv` is a fingerprint of the password: changing it invalidates earlier tokens.
+- Expiry: `ACCESS_TOKEN_EXPIRE_MINUTES` (default 30).
+- No refresh token.
 
 ### Client-side storage
 
 The frontend stores the token in **localStorage**. Consequences:
 
-- The request interceptor in [api.js](frontend/src/api.js) attaches `Authorization: Bearer <token>` to every call.
+- The request interceptor in [api.js](https://github.com/gb-993/progetto_lingue_3/blob/main/frontend/src/api.js) attaches `Authorization: Bearer <token>` to every call.
 - The response interceptor handles 401: removes the token and (if not on `/`, `/login`, `/how-to-cite`) redirects to `/login`.
-- Vulnerable to XSS: see `DEPLOY_NOTES.txt` §8 — migration to HttpOnly cookies is a known debt.
+- Vulnerable to XSS: migrating to HttpOnly cookies is a known debt (§15).
 
-### Server-side dependencies ([dependencies.py](backend/dependencies.py))
+### Server-side dependencies ([dependencies.py](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/dependencies.py))
 
 - `get_db()`: yields a `Session`, closed on return.
 - `get_current_user()`: decodes the JWT, fetches the `User` from the DB. 401 if token missing/expired/invalid signature.
-- `require_admin()`: calls `get_current_user` and then checks `role == "admin"`. 403 otherwise.
+- `require_admin()`: checks `role == "admin"`, otherwise 403.
+- `require_super_admin()`: the admin whose email matches `ADMIN_EMAIL`.
+- [services/permissions.py](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/services/permissions.py): non-admin access to assigned languages and parameters.
+- `ConsentEnforcementMiddleware`: 403 with `required_acceptance` until the current documents are accepted.
 
 ### Endpoint authorization map
 
@@ -602,17 +612,18 @@ The frontend stores the token in **localStorage**. Consequences:
 |---|---|---|
 | `/auth/login` | none | rate-limited |
 | `/healthz` | none | Docker health check |
-| `/api/public/*` | none | map, site-content, read-only glossary |
+| `/api/public/*` | none | map, site content, language list |
+| `/api/glossary`, `/api/legal-documents/current` | none | read-only |
 | `/api/me`, `/api/me/password` | `get_current_user` | personal profile |
-| `/api/languages/*/compilation`, `/save_block`, `/workflow/*` | `get_current_user` | additional `assigned_user_id` check for non-admin (see §9) |
+| `/api/languages/*` (compilation) | `get_current_user` | non-admins: assigned language or assigned parameter only (see §9) |
 | `/api/admin/*` | `require_admin` | parameters, motivations, taxonomy, accounts, backups, history, etc. |
 | `/api/tablea/options` | `get_current_user` | also used by LanguageList filters |
 | `/api/tablea/matrix`, `/api/tablea/export/*` | `require_admin` | TableA matrix + exports |
-| `/api/queries/*` | `require_admin` | analytical dashboard Q1-Q10 |
+| `/api/queries/*` | `require_admin` | analytics dashboard Q1-Q13 |
 
 ### Frontend: `<AdminRoute>`
 
-[components/AdminRoute.jsx](frontend/src/components/AdminRoute.jsx) protects admin-only SPA routes by reading `useAuth().user.role` (NOT `localStorage`, to prevent DevTools bypass). It is UX-only: the real defense is server-side.
+[components/AdminRoute.jsx](https://github.com/gb-993/progetto_lingue_3/blob/main/frontend/src/components/AdminRoute.jsx) protects admin-only SPA routes by reading `useAuth().user.role` (NOT `localStorage`, to prevent DevTools bypass). It is UX-only: the real defense is server-side.
 
 ---
 
@@ -620,82 +631,85 @@ The frontend stores the token in **localStorage**. Consequences:
 
 For each router: prefix, scope and main endpoints. For Pydantic payload details see the linked file.
 
-### `/auth` ([routers/auth.py](backend/routers/auth.py))
+### `/auth` ([routers/auth.py](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/routers/auth.py))
 
 | Endpoint | Auth | Notes |
 |---|---|---|
 | `POST /auth/login` | none | rate-limited 5/min/IP |
+| `POST /auth/forgot-password` | none | sends the reset link (valid 30 minutes), rate-limited 5/min/IP |
+| `POST /auth/reset-password` | none | sets the password from the link, rate-limited 10/min/IP |
 
-### `/api/me` ([routers/users.py](backend/routers/users.py))
+### `/api/me` ([routers/users.py](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/routers/users.py))
 
 | Endpoint | Auth | Notes |
 |---|---|---|
 | `GET /api/me` | user | profile |
-| `PUT /api/me` | user | update name/surname/email (with email format validation) |
+| `PUT /api/me` | user | update name/surname/email (changing the email requires the current password) |
 | `PUT /api/me/password` | user | change password (requires `old_password` + min 8 chars) |
 
-### `/api/admin/accounts` ([routers/users.py](backend/routers/users.py))
+### `/api/admin/accounts` ([routers/users.py](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/routers/users.py))
 
 | Endpoint | Auth | Notes |
 |---|---|---|
 | `GET /api/admin/accounts` | admin | user list + assigned languages |
 | `GET /api/admin/accounts/{user_id}` | admin | user detail |
 | `POST /api/admin/accounts` | admin | create user (email + password validation) |
-| `PUT /api/admin/accounts/{user_id}/languages` | admin | (re)assign language pool (replaces previous) |
-| `DELETE /api/admin/accounts/{user_id}` | admin | safeguards: cannot delete yourself, cannot delete last admin |
+| `PUT /api/admin/accounts/{user_id}/languages` | admin | replaces the assigned languages |
+| `PUT /api/admin/accounts/{user_id}/parameters` | admin | replaces the assigned parameters |
+| `DELETE /api/admin/accounts/{user_id}` | admin | safeguards: cannot delete yourself, the last admin or the super-admin |
 
-### `/api/languages` (compilation) ([routers/compilation.py](backend/routers/compilation.py))
+### `/api/languages` (compilation) ([routers/compilation.py](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/routers/compilation.py))
 
 | Endpoint | Auth | Notes |
 |---|---|---|
 | `GET /api/languages/{lang_id}/compilation` | user | data bundle for compilation page (all active parameters + answers + admin_note for admins only) |
 | `POST /api/languages/{lang_id}/parameters/{param_id}/save_block` | user | saves a parameter block: optimistic concurrency check, `≥2 examples on yes/unsure` validation, recompute of `LanguageParameter`, DAG run as `BackgroundTask` |
 | `GET /api/languages/{lang_id}/debug` | admin | debug page (init/eval values for all parameters + conditions) |
-| `POST /api/languages/{lang_id}/workflow/submit` | assigned user | `pending\|rejected → waiting_for_approval` |
-| `POST /api/languages/{lang_id}/workflow/approve` | admin | `waiting_for_approval → approved` |
-| `POST /api/languages/{lang_id}/workflow/reject` | admin | `waiting_for_approval → rejected`, with note |
-| `POST /api/languages/{lang_id}/workflow/reopen` | assigned user or admin | `rejected → pending` |
-| `POST /api/languages/{lang_id}/workflow/admin_force_*` | admin | force-transitions: approve/reject/pending/waiting from ANY state |
-| `POST /api/languages/{lang_id}/workflow/run_dag` | admin | manually run the DAG |
+| `GET /api/languages/{lang_id}/parameters/{param_id}/block` | user | single block (used to merge conflicts) |
+| `POST /api/languages/{lang_id}/workflow/submit` | assigned user | `draft → submitted` |
+| `POST /api/languages/{lang_id}/workflow/validate` | admin | `submitted → validated` |
+| `POST /api/languages/{lang_id}/workflow/send_back` | admin | `submitted → draft`, with a note |
+| `PUT /api/languages/{lang_id}/completion-override` | super-admin | forces or resets completion |
+| `POST /api/languages/{lang_id}/workflow/run_dag` | admin | runs the DAG on the language |
 | `GET /api/languages/examples/search` | user | example search for the import selector in compilation (same-language priority) |
 
-### `/api/admin/languages` ([routers/languages.py](backend/routers/languages.py))
+### `/api/admin/languages` ([routers/languages.py](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/routers/languages.py))
 
 Language CRUD (list, get, create, update, delete, duplicate). See file for details.
 
-### `/api/admin/parameters` ([routers/parameters.py](backend/routers/parameters.py))
+### `/api/admin/parameters` ([routers/parameters.py](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/routers/parameters.py))
 
 Parameter CRUD + reorder + deactivate (with password confirmation). PDF export endpoints for a single parameter or all of them.
 
-### `/api/admin/parameters_graph` ([routers/parameters_graph.py](backend/routers/parameters_graph.py))
+### `/api/admin/parameters/graph` ([routers/parameters_graph.py](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/routers/parameters_graph.py))
 
-Implicational DAG graph viewable in [ParameterGraph.jsx](frontend/src/features/parameters/ParameterGraph.jsx).
+Implicational DAG graph viewable in [ParameterGraph.jsx](https://github.com/gb-993/progetto_lingue_3/blob/main/frontend/src/features/parameters/ParameterGraph.jsx).
 
-### `/api/admin/questions` ([routers/questions.py](backend/routers/questions.py))
+### `/api/admin/questions` ([routers/questions.py](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/routers/questions.py))
 
-Question CRUD. Destructive changes (`template_type` change or deletion) move the related Answers to `ArchivedQuestion`.
+Question CRUD, activate/deactivate, copy of examples. Deletion requires a deactivated question and archives the linked data.
 
-### `/api/admin/motivations` ([routers/motivations.py](backend/routers/motivations.py))
+### `/api/admin/motivations` ([routers/motivations.py](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/routers/motivations.py))
 
 Motivation CRUD + linkage to `QuestionAllowedMotivation`.
 
-### `/api/admin/taxonomy` ([routers/taxonomy.py](backend/routers/taxonomy.py))
+### `/api/admin/taxonomy` ([routers/taxonomy.py](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/routers/taxonomy.py))
 
-CRUD of the top-family > family > group hierarchy. Drag & drop in [Taxonomy.jsx](frontend/src/features/taxonomy/Taxonomy.jsx). Creating, renaming and moving realign the languages ([services/taxonomy_sync.py](backend/services/taxonomy_sync.py)); `GET /tree` also returns the languages of every item and the "To assign" names.
+CRUD of the top-family > family > group hierarchy. Drag & drop in [Taxonomy.jsx](https://github.com/gb-993/progetto_lingue_3/blob/main/frontend/src/features/taxonomy/Taxonomy.jsx). Creating, renaming and moving realign the languages ([services/taxonomy_sync.py](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/services/taxonomy_sync.py)); `GET /tree` also returns the languages of every item and the "To assign" names.
 
-### `/api/glossary` + `/api/admin/glossary` ([routers/glossary.py](backend/routers/glossary.py))
+### `/api/glossary` + `/api/admin/glossary` ([routers/glossary.py](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/routers/glossary.py))
 
 `/api/glossary` (no auth) read-only, `/api/admin/glossary` admin CRUD.
 
-### `/api/content/{key}`, `/api/admin/site-content/{key}`, `/api/public/site-content`, `/api/public/map-data` ([routers/site_content.py](backend/routers/site_content.py))
+### `/api/content/{key}` ([routers/instructions.py](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/routers/instructions.py))
 
-Minimal CMS for editable HTML blocks (Instructions, How to cite). Public endpoints for home and how-to-cite.
+Editable HTML blocks for signed-in users: `GET` (any user), `PUT` (admin).
 
-### `/api/instructions` ([routers/instructions.py](backend/routers/instructions.py))
+### `/api/public/site-content`, `/api/public/map-data`, `/api/admin/site-content/{key}` ([routers/site_content.py](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/routers/site_content.py))
 
-Helpers specific to the Instructions page.
+Public content for the home and How to cite pages, plus its admin editing.
 
-### `/api/tablea` ([routers/tablea.py](backend/routers/tablea.py))
+### `/api/tablea` ([routers/tablea.py](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/routers/tablea.py))
 
 | Endpoint | Auth | Output |
 |---|---|---|
@@ -710,37 +724,46 @@ Helpers specific to the Instructions page.
 | `POST /api/tablea/export/pca` | admin | PCA analysis in PNG |
 | `POST /api/tablea/export/mantel` | admin | Mantel test on subset of {GCD, Hamming, Jaccard+} |
 
-### `/api/queries` ([routers/queries.py](backend/routers/queries.py))
+### `/api/queries` ([routers/queries.py](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/routers/queries.py))
 
-10 analytical queries (Q1-Q10). See [QueriesDashboard.jsx](frontend/src/features/queries/QueriesDashboard.jsx) for user-facing labels. All endpoints admin-only.
+Analytic queries Q1-Q13 (Q4-Q6, Q8-Q9 and Q12-Q13 share endpoints). See [QueriesDashboard.jsx](https://github.com/gb-993/progetto_lingue_3/blob/main/frontend/src/features/queries/QueriesDashboard.jsx). All admin-only.
 
-### `/api/admin/dashboard`, `/api/user/dashboard` ([routers/dashboard.py](backend/routers/dashboard.py))
+### `/api/admin/dashboard`, `/api/user/dashboard` ([routers/dashboard.py](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/routers/dashboard.py))
 
-Aggregates for the Dashboard widget (admin: languages awaiting review, red parameters, latest changes; user: assigned languages with progress).
+Aggregates for the Dashboard widget (admin: things to fix, languages awaiting review, progress, latest changes; user: assigned languages and parameters).
 
-### `/api/admin/backups`, `/api/admin/backups/parameters` ([routers/backup.py](backend/routers/backup.py), [routers/parameters_backup.py](backend/routers/parameters_backup.py))
+### `/api/admin/backups`, `/api/admin/backups/parameters` ([routers/backup.py](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/routers/backup.py), [routers/parameters_backup.py](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/routers/parameters_backup.py))
 
 Snapshots via Submission/ParameterSubmission, listing per timestamp.
 
-### `/api/admin/backup_restore` ([routers/backup_restore.py](backend/routers/backup_restore.py))
+### `/api/admin/backup-restore` ([routers/backup_restore.py](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/routers/backup_restore.py))
 
-Restore of a previous backup from a ZIP bundle.
+Restore of a previous backup from a ZIP bundle (super-admin only, background job).
 
-### `/api/admin/import-excel` ([routers/import_excel.py](backend/routers/import_excel.py))
+### `/api/admin/import` ([routers/import_excel.py](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/routers/import_excel.py))
 
-Super-admin-only Excel import, kept as an emergency tool (data entry from Excel is closed): structured import with a 50 MB cap, [services/excel_import.py](backend/services/excel_import.py).
+Super-admin-only Excel import, kept as an emergency tool (data entry from Excel is closed): structured import with a 50 MB cap, [services/excel_import.py](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/services/excel_import.py).
 
-### `/api/export` ([routers/export.py](backend/routers/export.py))
+### `/api/export`, `/api/admin/export` ([routers/export.py](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/routers/export.py))
 
-Languages ZIP bundle export (async job with status polling), GCD txt export, metadata XLSX export.
+Single-language XLSX and PDF under `/api/export/language/{lang_id}`. Under `/api/admin/export`: languages ZIP and full-backup ZIP (background jobs), GCD txt, language list and schema XLSX.
 
-### `/api/admin/recompute` ([routers/recompute.py](backend/routers/recompute.py))
+### `/api/admin/recompute` ([routers/recompute.py](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/routers/recompute.py))
 
 Async "recompute final values for all languages" job: reruns DAG + consolidate on every language. Status polling like the ZIP export.
 
-### `/api/admin/versions`, `/api/admin/archived-questions` ([routers/history.py](backend/routers/history.py), [routers/archived_questions.py](backend/routers/archived_questions.py))
+### `/api/admin/versions`, `/api/admin/archived-questions` ([routers/history.py](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/routers/history.py), [routers/archived_questions.py](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/routers/archived_questions.py))
 
 `EntityVersion` filterable history + access to the archive of questions/answers.
+
+### Other routers
+
+| Prefix | Scope |
+|---|---|
+| `/api/consents`, `/api/legal-documents`, `/api/admin/legal-documents` | consents and legal document versions |
+| `/api/presence` | who is editing what (ephemeral) |
+| `/api/whats-new`, `/api/admin/whats-new` | slide announcement; publishing is super-admin only |
+| `/api/admin/email` | SMTP status and test message |
 
 ---
 
@@ -749,40 +772,30 @@ Async "recompute final values for all languages" job: reruns DAG + consolidate o
 ### States
 
 ```
-            submit
-   pending ─────────► waiting_for_approval
-      ▲                    │
-      │                    │ approve  │ reject
-      │ admin_force_pending│          │
-      │                    ▼          ▼
-      │                approved   rejected
-      │                              │
-      └──────────  reopen  ◄─────────┘
+             submit                validate
+   draft ─────────────► submitted ─────────► validated
+     ▲                      │                    │
+     └──── send_back ───────┘                    │
+     └──── an answer changes ────────────────────┘
 ```
 
 ### Permissions
 
-- `submit`: assigned user only. Admins do not submit.
-- `approve`/`reject`: admin only.
-- `reopen`: assigned user or admin.
-- `admin_force_*`: admin only, from any state (for manual fixes and rollbacks).
+- `submit` (Confirm button): the assigned user only.
+- `validate` / `send_back`: admins only, from `submitted`.
 
-### Write lock
+### Who can write
 
-`_ensure_can_modify` ([compilation.py](backend/routers/compilation.py)):
-
-- **admin**: can always write, regardless of status.
-- **assigned user**: can write only if `status in {pending, rejected}`.
-- others: `403 Forbidden`.
+The status **never locks** writing. `ensure_can_edit_block` ([services/permissions.py](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/services/permissions.py)): admin, the user assigned to the language or to that parameter; otherwise 403.
 
 ### `save_parameter_block` (the heart of the application)
 
-Endpoint: `POST /api/languages/{lang_id}/parameters/{param_id}/save_block` ([compilation.py](backend/routers/compilation.py)).
+Endpoint: `POST /api/languages/{lang_id}/parameters/{param_id}/save_block` ([compilation.py](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/routers/compilation.py)).
 
 Sequence:
 
 1. **Pessimistic lock** on `Language` (`SELECT ... FOR UPDATE`) to serialize two concurrent saves on the same language.
-2. **`_ensure_can_modify`** (see above).
+2. **`ensure_can_edit_block`** (see above).
 3. **Optimistic concurrency check**: the client sends `expected_last_modified` (the MAX(updated_at) of the parameter's Answers at fetch time; `null` if the block was empty, and the check applies in that case too). If the current value in the DB differs → 409 with `error: stale_block`; the frontend downloads the current block (GET `/block`) and runs a three-way comparison per question and per part (start / mine / current, examples compared by content): if the changed parts do not overlap and the result respects the save rules, it saves again on its own once; otherwise it shows the Keep my changes / Discard changes window with only the parts in common. The answer's `updated_at` also moves when only examples or motivations change.
 4. **Upsert `LanguageParameterStatus`**: clear the ✎ marks set before `opened_at` (when the client opened the block; marks set later stay) and recompute `needs_review` and save `admin_note` if admin.
 5. **For each Answer in the payload**:
@@ -790,7 +803,7 @@ Sequence:
    - if `response_text in ('yes', 'unsure')` validate ≥2 non-empty examples, otherwise `400 missing_examples` with the offending `question_id` (frontend uses this to scroll and flash the card);
    - upsert the `Answer`, recreate `AnswerMotivation` (if `no`) and `Example` (for any given answer: `yes`/`no`/`unsure`/`missing`);
    - append to the `touched` list.
-6. **Versioning**: for each touched Answer, if it actually changed (snapshot diff), record an `EntityVersion`.
+6. **Versioning**: every Answer that really changed (snapshot diff) gets an `EntityVersion`; a `validated` language goes back to `draft`.
 7. `db.commit()`.
 8. **Recompute consolidate** for the parameter on the language (`recompute_and_persist_language_parameter`): recomputes `LanguageParameter.value_orig` and `warning_orig` aggregating the Answers. `warning_orig=True` = conflict: a normal question and a stop question are both answered `yes` (red **!** badge on the parameter's square).
 9. `db.commit()`.
@@ -800,7 +813,7 @@ Return: `{ detail, last_modified }` — the client uses `last_modified` as the n
 
 ### The implicational DAG
 
-See [services/dag_eval.py](backend/services/dag_eval.py).
+See [services/dag_eval.py](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/services/dag_eval.py).
 
 - For every `ParameterDef.implicational_condition` (e.g. `+SPK & -DEM`), the cited "ref" parameters are extracted.
 - A `ref → target` graph is built (a target parameter depends on its refs).
@@ -817,33 +830,34 @@ See [services/dag_eval.py](backend/services/dag_eval.py).
 
 The idea: a parameter is "comparable" only when its linguistic preconditions are met; otherwise the original value is masked as `0`.
 
-`logic_parser.py` uses **pyparsing** (locked at version `3.1.2`) to support the grammar `+P`, `-P`, `0P`, `&`, `|`, parentheses, `~` (not).
+`logic_parser.py` uses **pyparsing** (locked at version `3.1.2`) to support the grammar `+P`, `-P`, `0P`, `&` (or `and`), `|` (or `or`), `not`, parentheses.
 
 ---
 
 ## 10. Key features
 
-### TableA ([routers/tablea.py](backend/routers/tablea.py), [features/tablea/TableA.jsx](frontend/src/features/tablea/TableA.jsx))
+### TableA ([routers/tablea.py](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/routers/tablea.py), [features/tablea/TableA.jsx](https://github.com/gb-993/progetto_lingue_3/blob/main/frontend/src/features/tablea/TableA.jsx))
 
 **Languages × parameters** (or languages × questions) matrix. Filters: top-family/family/group, specific languages (checkboxes), parameter schema/type/level, question template/stop. Manual row selection.
 
 Exports: XLSX, transposed CSV, Hamming/Jaccard distance matrices (.txt zip), geographic GCD distances (km), dendrograms PNG, interactive HTML cluster map, PCA, Mantel test.
 
-### Queries Dashboard (Q1-Q10) ([routers/queries.py](backend/routers/queries.py), [features/queries/QueriesDashboard.jsx](frontend/src/features/queries/QueriesDashboard.jsx))
+### Queries Dashboard (Q1-Q13) ([routers/queries.py](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/routers/queries.py), [features/queries/QueriesDashboard.jsx](https://github.com/gb-993/progetto_lingue_3/blob/main/frontend/src/features/queries/QueriesDashboard.jsx))
 
-DB query dashboard with 10 predefined views:
+DB query dashboard with 13 predefined views:
 
 - Q1: implicational conditions per parameter
 - Q2: parameter values across all languages
-- Q3: "why a parameter was neutralized for a language" (DAG debug with blame)
+- Q3: why a parameter is neutralized for a language
 - Q4-Q6: parameters with value +/-/0 per language
-- Q7: comparable parameters between language pairs
-- Q8-Q9: questions with yes/no per language
+- Q7: comparable parameters between two languages
+- Q8, Q9, Q12, Q13: questions answered yes/no/unsure/missing per language
+- Q11: unanswered questions per language
 - Q10: answers and examples per question
 
 Q3 (`BlameTable`) is worth a note: it reconstructs **why** a parameter was forced to 0 by showing which condition failed and what the value of each cited ref was.
 
-### History & Backups ([features/history/](frontend/src/features/history/))
+### History & Backups ([features/history/](https://github.com/gb-993/progetto_lingue_3/blob/main/frontend/src/features/history/))
 
 3 tabs:
 
@@ -853,9 +867,9 @@ Q3 (`BlameTable`) is worth a note: it reconstructs **why** a parameter was force
 
 ### Backup
 
-- **ZIP bundle** downloadable/uploadable from [BackupRestore.jsx](frontend/src/features/admin/BackupRestore.jsx). 200 MB cap, validation against path-traversal and zip-bomb.
-- **Nightly pg_dump** by the `pcm_backup` sidecar (see [docker-compose.prod.yml](docker-compose.prod.yml)). Volume `pcm_backups`, KEEP=3.
-- **Excel import/export**: structured round-trip in [services/excel_import.py](backend/services/excel_import.py) and [services/excel_export.py](backend/services/excel_export.py). 50 MB file cap.
+- **ZIP bundle** downloadable/uploadable from [BackupRestore.jsx](https://github.com/gb-993/progetto_lingue_3/blob/main/frontend/src/features/admin/BackupRestore.jsx). 200 MB cap, validation against path-traversal and zip-bomb.
+- **Weekly pg_dump** from the `backup` sidecar ([docker-compose.prod.yml](https://github.com/gb-993/progetto_lingue_3/blob/main/docker-compose.prod.yml)). Volume `pcm_backups`, KEEP=3, encrypted with age if `BACKUP_AGE_RECIPIENT` is set.
+- **Excel import/export**: structured round-trip in [services/excel_import.py](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/services/excel_import.py) and [services/excel_export.py](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/services/excel_export.py). 50 MB file cap.
 
 ---
 
@@ -863,13 +877,13 @@ Q3 (`BlameTable`) is worth a note: it reconstructs **why** a parameter was force
 
 ### FastAPI `BackgroundTasks`
 
-- `_run_dag_in_background` ([compilation.py](backend/routers/compilation.py)): post-`save_block`, runs the DAG on a dedicated DB session. Errors logged, never propagated.
+- `_run_dag_in_background` ([compilation.py](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/routers/compilation.py)): post-`save_block`, runs the DAG on a dedicated DB session. Errors logged, never propagated.
 
 ### Async jobs with polling
 
-Pattern used for ZIP export (`/api/export/languages/zip/*`) and mass recompute (`/api/admin/recompute/all`):
+Pattern used for the ZIP exports (`/api/admin/export/*/zip`), mass recompute (`/api/admin/recompute/all`) and backup restore (`/api/admin/backup-restore`):
 
-1. `POST /start` → returns `{ job_id }`, work queued in `services/migration_progress.py`.
+1. `POST` on the endpoint → returns `{ job_id }`; progress is kept in memory by `services/migration_progress.py`.
 2. Frontend polls `GET /status/{job_id}` every 1.5s reading `{ phase, phase_label, current, total, finished, error }`.
 3. When `finished:true` and no `error`: `GET /download/{job_id}` to fetch the file (or success notification for recompute).
 
@@ -877,51 +891,45 @@ Cleanup: 1h TTL on completed jobs, no server-side cancel (cancel = closes the to
 
 ### Production sidecars
 
-- `pcm_backup`: while-true loop with `pg_dump` + KEEP=3 retention.
-- `pcm_cleaner`: daily `docker prune` (containers/images/builder/network), named volumes untouched.
+- `backup`: `pg_dump` every 7 days, keeps the last 3.
+- `cleaner`: daily removal of dangling images and orphan build cache; never containers or volumes.
 
 ---
 
 ## 12. Frontend SPA
 
-### Routing ([App.jsx](frontend/src/App.jsx))
+### Routing ([App.jsx](https://github.com/gb-993/progetto_lingue_3/blob/main/frontend/src/App.jsx))
 
-`createBrowserRouter` v6 with three layers of routes:
+`createBrowserRouter` with three route layers:
 
-- **public routes** wrapped by `<ConditionalLayout>` (full Layout if logged in, public footer if not): `/`, `/how-to-cite`, `/login`.
-- **generic authenticated routes** wrapped by `<Layout>`: `/dashboard`, `/me`, `/languages`, `/languages/:id/data`, `/glossary`, `/instructions`.
-- **admin routes** wrapped by `<AdminRoute><Layout>`: everything under `/admin/*`, plus `/languages/add`, `/languages/:id/edit|debug`, `/tablea`, `/queries`.
+- **public**: `/`, `/how-to-cite`, `/login`, `/forgot-password`, `/reset-password`;
+- **authenticated**: `/dashboard`, `/me`, `/languages`, `/languages/:id/data`, `/parameters`, `/parameters/:id/data`, `/glossary`, `/instructions`, `/manual`;
+- **admin** (`<AdminRoute>`): `/admin/*`, `/languages/add`, `/languages/:id/edit|debug`, `/tablea`, `/queries`; `requireSuperAdmin` for Backup Restore and What's New.
 
-The `Layout` provides:
-
-- collapsible sidebar (state persisted in `localStorage` under `pcm-sidebar-collapsed`);
-- topbar with breadcrumb auto-generated from the pathname (see `PATH_LABELS` in [Layout.jsx](frontend/src/components/Layout.jsx));
-- dark/light theme toggle (key `pcm-theme`);
-- `BackToTop` when `scrollY > 400`;
-- `SiteFooter` with links to Privacy Policy, Terms of Use, contacts.
+`Layout` has a collapsible sidebar, topbar with breadcrumb, theme switch, `BackToTop` and footer.
 
 ### Context
 
-[AuthContext.jsx](frontend/src/context/AuthContext.jsx): single provider for `user`, `loading`, `login(token)`, `logout(redirectTo='/login')`, `isAdmin`. Loaded inside `RouterProvider` so consumers can use router hooks.
+[AuthContext.jsx](https://github.com/gb-993/progetto_lingue_3/blob/main/frontend/src/context/AuthContext.jsx): single provider for `user`, `loading`, `login(token)`, `logout(redirectTo='/login')`, `isAdmin`. Loaded inside `RouterProvider` so consumers can use router hooks.
 
-### Centralized `axios` client ([api.js](frontend/src/api.js))
+### Centralized `axios` client ([api.js](https://github.com/gb-993/progetto_lingue_3/blob/main/frontend/src/api.js))
 
 - `baseURL`: `http://localhost:8000` in dev, `''` in prod (relative paths served by Caddy).
 - Request interceptor: adds `Authorization: Bearer <token>` if present.
-- Response interceptor: on 401 removes the token and redirects to `/login` (except when already on public routes `/`, `/login`, `/how-to-cite`).
+- Response interceptor: on 401 removes the token and redirects to `/login` (except when already on public routes `/`, `/login`, `/how-to-cite`). On 403 with `required_acceptance` it reopens the consent window.
 
 ### Form dirty-tracking pattern
 
 The most complex forms (e.g. language compilation) use:
 
-- `useFormDraft` ([utils/useFormDraft.js](frontend/src/utils/useFormDraft.js)): autosave of the draft to localStorage with namespacing to avoid clashes between different entities; it stores only the fields changed from the loaded values (`baseline`), so reopening the form does not put outdated values back into the other fields; the draft also remembers the form `fingerprint` it started from and, if it changed by the time the form is reopened, shows the same Keep my changes / Discard changes window as the save;
-- Edit Parameter / Question / Language forms: the GET returns a `fingerprint` of the form fields, the PUT sends it back as `expected_fingerprint`; if someone saved in the meantime → 409 `error: stale_entity` ; the form merges the fields not in common on its own (`saveWithMerge` in staleEditDialog.jsx, `mergeFields` in utils/changedFields.js) and shows the Keep my changes / Discard changes window only for fields changed by both ([components/staleEditDialog.jsx](frontend/src/components/staleEditDialog.jsx), [services/edit_conflicts.py](backend/services/edit_conflicts.py));
-- presence ([utils/usePresence.js](frontend/src/utils/usePresence.js), [routers/presence.py](backend/routers/presence.py), [components/Presence.jsx](frontend/src/components/Presence.jsx)): heartbeat every 15 s when alone, 3 s when others are there; the browser also sends the `section` (nearest `data-presence-section` attribute or, failing that, the field's `name`, inside the page's `data-presence-root` container) and `typing` while typing in a text field; the server stores `section`/`typing_at` in `editing_sessions` and replies with `people` and `sections` (first and last name of who is there, per section with `typing`); "is typing" lasts 6 s;
-- `useUnsavedChangesGuard` ([utils/useUnsavedChangesGuard.js](frontend/src/utils/useUnsavedChangesGuard.js)): combines `beforeunload` (tab close/refresh) + react-router's `useBlocker` (in-app navigation, breadcrumb, back).
+- `useFormDraft` ([utils/useFormDraft.js](https://github.com/gb-993/progetto_lingue_3/blob/main/frontend/src/utils/useFormDraft.js)): autosave of the draft to localStorage with namespacing to avoid clashes between different entities; it stores only the fields changed from the loaded values (`baseline`), so reopening the form does not put outdated values back into the other fields; the draft also remembers the form `fingerprint` it started from and, if it changed by the time the form is reopened, shows the same Keep my changes / Discard changes window as the save;
+- Edit Parameter / Question / Language forms: the GET returns a `fingerprint` of the form fields, the PUT sends it back as `expected_fingerprint`; if someone saved in the meantime → 409 `error: stale_entity` ; the form merges the fields not in common on its own (`saveWithMerge` in staleEditDialog.jsx, `mergeFields` in utils/changedFields.js) and shows the Keep my changes / Discard changes window only for fields changed by both ([components/staleEditDialog.jsx](https://github.com/gb-993/progetto_lingue_3/blob/main/frontend/src/components/staleEditDialog.jsx), [services/edit_conflicts.py](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/services/edit_conflicts.py));
+- presence ([utils/usePresence.js](https://github.com/gb-993/progetto_lingue_3/blob/main/frontend/src/utils/usePresence.js), [routers/presence.py](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/routers/presence.py), [components/Presence.jsx](https://github.com/gb-993/progetto_lingue_3/blob/main/frontend/src/components/Presence.jsx)): heartbeat every 15 s when alone, 3 s when others are there; the browser also sends the `section` (nearest `data-presence-section` attribute or, failing that, the field's `name`, inside the page's `data-presence-root` container) and `typing` while typing in a text field; the server stores `section`/`typing_at` in `editing_sessions` and replies with `people` and `sections` (first and last name of who is there, per section with `typing`); "is typing" lasts 6 s;
+- `useUnsavedChangesGuard` ([utils/useUnsavedChangesGuard.js](https://github.com/gb-993/progetto_lingue_3/blob/main/frontend/src/utils/useUnsavedChangesGuard.js)): combines `beforeunload` (tab close/refresh) + react-router's `useBlocker` (in-app navigation, breadcrumb, back).
 
-See [LanguageData.jsx](frontend/src/features/compilation/LanguageData.jsx) for the full pattern.
+See [LanguageData.jsx](https://github.com/gb-993/progetto_lingue_3/blob/main/frontend/src/features/compilation/LanguageData.jsx) for the full pattern.
 
-### Example clipboard ([utils/exampleClipboard.js](frontend/src/utils/exampleClipboard.js))
+### Example clipboard ([utils/exampleClipboard.js](https://github.com/gb-993/progetto_lingue_3/blob/main/frontend/src/utils/exampleClipboard.js))
 
 In-app clipboard (localStorage) for copying an example from one question to another **within the same language**. Persists cross-tab. Auto-cleared when entering a language different from the source, to avoid dragging an "orphan" example around.
 
@@ -929,12 +937,7 @@ In-app clipboard (localStorage) for copying an example from one question to anot
 
 ## 13. Deploy
 
-Documented separately. See:
-
-- [DEPLOY_NOTES.txt](DEPLOY_NOTES.txt) — architectural notes, sections 0-10
-- [DEPLOY_PROCEDURA.txt](DEPLOY_PROCEDURA.txt) — click-by-click checklist for go-live
-
-In summary: prod stack = `db + backend + frontend_build (one-shot) + caddy + backup + cleaner` orchestrated by Portainer on a VM. Automatic HTTPS via Let's Encrypt. Rebuilds via "Pull and redeploy".
+Manual: commit (a local pre-commit hook rebuilds `frontend/dist/`), push, redeploy the stack from Portainer. Services: `db`, `backend`, `caddy`, `backup`, `cleaner`, each with a `mem_limit`. The backend runs `alembic upgrade head` at startup.
 
 ---
 
@@ -942,77 +945,29 @@ In summary: prod stack = `db + backend + frontend_build (one-shot) + caddy + bac
 
 ### Backend
 
-pytest suite in [backend/tests/](backend/tests/) with shared fixture in [conftest.py](backend/tests/conftest.py): in-memory SQLite + `metadata.create_all` from SQLAlchemy models.
+pytest suite in [backend/tests/](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/tests/), SQLite in-memory ([conftest.py](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/tests/conftest.py)); permissions are tested over HTTP in `test_http_permissions.py`.
+
+PowerShell in `backend/`:
 
 ```powershell
-docker compose exec backend pip install pytest httpx
-docker compose exec backend bash -lc "cd /app && python -m pytest -q"
+pip install -r requirements.txt -r requirements-dev.txt
+python -m pytest tests -q
 ```
-
-Note: pytest is **not in `requirements.txt`** (it is not a runtime dependency); install it inside the container only when needed.
-
-Current tests cover:
-
-- `test_versioning.py` — `EntityVersion` recording and diff
-- `test_excel_import.py` — Excel round-trip, error handling
-- `test_excel_export.py` — XLSX generation
-- `test_backup_restore.py` — submission backup + restore
-- `test_taxonomy.py` — taxonomy: moves, renames, History, names, language form dropdowns
-
-⚠ **Known debt** ([Bug 7](#15-known-technical-debt)): 5 tests in `test_excel_import.py` look for Italian strings (`"non esiste"`, `"errore upstream"`, `"Sintassi"`) while the code now produces English strings. To be realigned.
 
 ### Frontend
 
-No test suite yet. Lint via `eslint`. Production build = implicit compilation test.
-
-```powershell
-docker compose exec frontend npx eslint src/
-docker compose exec frontend npm run build
-```
-
-Lint reports 2 pre-existing errors that we deliberately decided not to fix (see §15).
+No test suite. `npm run lint` reports pre-existing errors.
 
 ---
 
 ## 15. Known technical debt
 
-Things **not blocking** but worth cleaning up some day.
-
-### Security / robustness
-
-- **Token in HttpOnly cookie** instead of localStorage. Today an XSS reads the token. Requires FE+BE changes (set-cookie with SameSite=Strict). Already documented in `DEPLOY_NOTES.txt` §8.
-- **Refresh token + blacklist**: today a stolen token lives 30 minutes with no possible revocation.
-- **Email-based password reset**: blocked until the SMTP API key from Unimore IT services arrives.
-
-### Code quality
-
-- **Bug 7** — 5 tests in `test_excel_import.py` look for Italian strings while the code produces English ones:
-    - `test_unknown_param_id_not_created`
-    - `test_unknown_question_id_not_created`
-    - `test_unknown_motivation_code_not_created`
-    - `test_cascade_qam_when_motivation_failed`
-    - `test_param_invalid_condition_skipped`
-    Decide whether to update the tests (accepting English i18n) or retranslate to Italian.
-- **ESLint #2** ([AuthContext.jsx:18](frontend/src/context/AuthContext.jsx#L18)): `setLoading(false)` called synchronously inside `useEffect`. Minor anti-pattern ("cascading renders"). Possible fix via `useState(() => Boolean(localStorage.getItem('token')))`.
-- **ESLint #4** ([AuthContext.jsx](frontend/src/context/AuthContext.jsx)): the file exports both `AuthProvider` and `useAuth` → Vite Fast Refresh forces full reload instead of hot reload. DX-only impact in dev. Splitting into 2 files requires updating ~10 imports across the SPA.
-- **`schema` field shadows BaseModel attribute** in [parameters.py:41](backend/routers/parameters.py#L41) — Pydantic warning on startup. Renaming `schema` to `param_schema` would require a DB migration (column `schema` exists in DB) and frontend changes.
-
-### Performance / scaling
-
-- **Lazy-loading admin routes**: [App.jsx](frontend/src/App.jsx) statically imports all 30+ admin components. A regular linguist downloads ~1.5MB of JS (gzip ~450KB) even though they will never see those routes. `React.lazy` + `Suspense` would shrink the initial bundle.
-- **`Bundle larger than 500 kB`** Vite/Rolldown warning: tied to the point above.
-- **`Language.updated_at`** is not bumped when its Answer/Example children change: not an issue today because nothing reads it that way, but if it ever became "last activity" it would need to be propagated from the compilation services.
-
-### DB / data model
-
-- **TIMESTAMPTZ vs naive UTC**: all code uses naive `datetime` in UTC ([time_utils.py](backend/time_utils.py)) to avoid ambiguity between the container `TZ` and the DB `PGTZ`. Works fine, but if a timezone-aware UI ever appears, the columns should migrate to `TIMESTAMPTZ`.
-- **Duplication `family`/`top_level_family`/`grp` (strings) ↔ `family_id`/`top_family_id`/`group_id` (FKs)**: kept in sync at save time. Intentional choice not to break existing exports/filters that rely on the strings as the "source of truth", but it is a fragility point (one might end up out-of-sync).
-
-### Minor housekeeping
-
-- `docker-compose.yml` (dev) has an anonymous volume on `/app/node_modules` masking the host one. The first time you add a `package.json` dep you must remember to run `docker compose exec frontend npm ci`. Documented in §4.
-- Legacy `frontend/README.md` is the default Vite template: should be replaced with a pointer to `docs/`.
+- **Token in localStorage**: an XSS could read it; the alternative is an HttpOnly cookie.
+- **Lazy loading**: almost all admin routes are imported statically in [App.jsx](https://github.com/gb-993/progetto_lingue_3/blob/main/frontend/src/App.jsx).
+- **`Language.updated_at`** does not change when answers change.
+- **Naive UTC datetimes** ([time_utils.py](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/time_utils.py)) instead of `TIMESTAMPTZ`.
+- **Duplicated taxonomy**: the `family`/`top_level_family`/`grp` strings and the matching FKs must be kept aligned.
 
 ---
 
-*If in doubt about the code, always start from [backend/main.py](backend/main.py) (backend entrypoint) and [frontend/src/App.jsx](frontend/src/App.jsx) (SPA entrypoint): from there everything else is reachable via imports.*
+*If in doubt about the code, always start from [backend/main.py](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/main.py) (backend entrypoint) and [frontend/src/App.jsx](https://github.com/gb-993/progetto_lingue_3/blob/main/frontend/src/App.jsx) (SPA entrypoint): from there everything else is reachable via imports.*

@@ -349,25 +349,27 @@ export default function QuestionRow({ question, value, onChange, currentLangId, 
                 {value.response_text === 'no' && (
                     <div className="motivations">
                         <SectionTitle>Motivations</SectionTitle>
-                        {question.allowed_motivations.length > 0 ? (
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', background: 'var(--surface-2)', padding: 'var(--form-box-pad, 1rem)', borderRadius: '6px' }}>
-                                {question.allowed_motivations.map(motivation => (
-                                    <label key={motivation.id} style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', cursor: 'pointer' }}>
-                                        <input
-                                            type="checkbox"
-                                            checked={value.motivation_ids.includes(motivation.id)}
-                                            onChange={() => handleMotivationToggle(motivation.id)}
-                                           
-                                        />
-                                        {motivation.label}
-                                    </label>
-                                ))}
-                            </div>
-                        ) : (
-                            <span className="muted" style={{ fontStyle: 'italic' }}>
-                                No motivations available for this question.
-                            </span>
-                        )}
+                        <div className="motivations__list">
+                            <span className="qsec-title motivations__indent" aria-hidden="true">Answer</span>
+                            {question.allowed_motivations.length > 0 ? (
+                                <div className="motivations__items">
+                                    {question.allowed_motivations.map(motivation => (
+                                        <label key={motivation.id}>
+                                            <input
+                                                type="checkbox"
+                                                checked={value.motivation_ids.includes(motivation.id)}
+                                                onChange={() => handleMotivationToggle(motivation.id)}
+                                            />
+                                            {motivation.label}
+                                        </label>
+                                    ))}
+                                </div>
+                            ) : (
+                                <span className="muted" style={{ fontStyle: 'italic' }}>
+                                    No motivations available for this question.
+                                </span>
+                            )}
+                        </div>
                     </div>
                 )}
             </section>

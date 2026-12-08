@@ -2328,7 +2328,11 @@ label.notice-toggle { cursor: pointer; }
 .answer-choice__btn.is-selected:disabled { opacity: .8; }
 
 .motivations { margin-top: 1rem; }
-.motivations label { font-weight: var(--fw-regular); }
+.motivations__list { display: flex; gap: .75rem; }
+.motivations__indent { visibility: hidden; height: 0; margin: 0; }
+.motivations__items { display: flex; flex-direction: column; gap: .5rem; }
+.motivations__items label { display: flex; align-items: center; gap: .4rem; font-weight: var(--fw-regular); cursor: pointer; }
+.motivations__items input[type="checkbox"] { margin: 0; width: var(--notice-size); height: var(--notice-size); cursor: pointer; }
 
 
 .ex-toolbar {

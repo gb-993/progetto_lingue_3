@@ -3,12 +3,7 @@ import { Link, Navigate } from 'react-router-dom';
 import api from '../../api';
 import { useAuth } from '../../context/AuthContext';
 import { ActionsHeader, ActionsCell } from '../../components/ActionsMenu';
-
-const COMPLETION_BADGE = {
-    empty: { label: 'Empty', cls: '' },
-    incomplete: { label: 'Incomplete', cls: 'warn' },
-    complete: { label: 'Complete', cls: 'ok' },
-};
+import { COMPLETION_META } from '../../utils/completion';
 
 export default function MyParameters() {
     const { isAdmin } = useAuth();
@@ -53,7 +48,7 @@ function AssignedParameterList() {
                             </tr>
                         )}
                         {parameters.map(parameter => {
-                            const badge = COMPLETION_BADGE[parameter.completion] || COMPLETION_BADGE.empty;
+                            const badge = COMPLETION_META[parameter.completion] || COMPLETION_META.empty;
                             return (
                                 <tr key={parameter.id}>
                                     <td style={{ fontWeight: 'var(--fw-bold)' }}>{parameter.id}</td>

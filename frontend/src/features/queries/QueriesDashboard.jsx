@@ -10,6 +10,7 @@ import api from '../../api';
 import reactSelectStyles from '../../utils/reactSelectStyles';
 import usePersistentState from '../../utils/usePersistentState';
 import BlameTable, { AnswersList } from './BlameTable';
+import { languageDataPath, languageDebugPath } from '../../utils/languageLinks';
 
 const QUERIES_MENU_COLLAPSED_KEY = 'pcm-queries-menu-collapsed';
 
@@ -424,8 +425,8 @@ export default function QueriesDashboard() {
                                                 <tbody>
                                                 {results.plus.map(lang => (
                                                     <tr key={lang.id}>
-                                                        <td><Link to={`/languages/${lang.id}/data#p-${results.parameter.id}`}><strong>{lang.id}</strong></Link></td>
-                                                        <td><Link to={`/languages/${lang.id}/data#p-${results.parameter.id}`}>{lang.name}</Link></td>
+                                                        <td><Link to={languageDataPath(lang.id, { param: results.parameter.id })}><strong>{lang.id}</strong></Link></td>
+                                                        <td><Link to={languageDataPath(lang.id, { param: results.parameter.id })}>{lang.name}</Link></td>
                                                     </tr>
                                                 ))}
                                                 {results.plus.length === 0 && <tr><td colSpan="2" className="muted text-center">None</td></tr>}
@@ -442,8 +443,8 @@ export default function QueriesDashboard() {
                                                 <tbody>
                                                 {results.minus.map(lang => (
                                                     <tr key={lang.id}>
-                                                        <td><Link to={`/languages/${lang.id}/data#p-${results.parameter.id}`}><strong>{lang.id}</strong></Link></td>
-                                                        <td><Link to={`/languages/${lang.id}/data#p-${results.parameter.id}`}>{lang.name}</Link></td>
+                                                        <td><Link to={languageDataPath(lang.id, { param: results.parameter.id })}><strong>{lang.id}</strong></Link></td>
+                                                        <td><Link to={languageDataPath(lang.id, { param: results.parameter.id })}>{lang.name}</Link></td>
                                                     </tr>
                                                 ))}
                                                 {results.minus.length === 0 && <tr><td colSpan="2" className="muted text-center">None</td></tr>}
@@ -460,8 +461,8 @@ export default function QueriesDashboard() {
                                                 <tbody>
                                                 {results.zero.map(lang => (
                                                     <tr key={lang.id}>
-                                                        <td><Link to={`/languages/${lang.id}/data#p-${results.parameter.id}`}><strong>{lang.id}</strong></Link></td>
-                                                        <td><Link to={`/languages/${lang.id}/data#p-${results.parameter.id}`}>{lang.name}</Link></td>
+                                                        <td><Link to={languageDataPath(lang.id, { param: results.parameter.id })}><strong>{lang.id}</strong></Link></td>
+                                                        <td><Link to={languageDataPath(lang.id, { param: results.parameter.id })}>{lang.name}</Link></td>
                                                     </tr>
                                                 ))}
                                                 {results.zero.length === 0 && <tr><td colSpan="2" className="muted text-center">None</td></tr>}
@@ -509,7 +510,7 @@ export default function QueriesDashboard() {
                                             <tbody>
                                             {results.rows.map(row => (
                                                 <tr key={row.id}>
-                                                    <td><Link to={`/languages/${langId}/data#p-${row.id}`}>{row.id} — {row.name}</Link></td>
+                                                    <td><Link to={languageDataPath(langId, { param: row.id })}>{row.id} — {row.name}</Link></td>
                                                     <td style={{ textAlign: 'center', fontWeight: 'var(--fw-bold)' }}>{row.val_a}</td>
                                                     <td style={{ textAlign: 'center', fontWeight: 'var(--fw-bold)' }}>{row.val_b}</td>
                                                 </tr>
@@ -548,7 +549,7 @@ export default function QueriesDashboard() {
                                                         {ANSWER_TABS[activeTab]?.label || '—'}
                                                     </td>
                                                     <td>
-                                                        <Link to={`/languages/${results.language.id}/data#p-${answer.p_id}`}>
+                                                        <Link to={languageDataPath(results.language.id, { question: answer.q_id })}>
                                                             <span className="muted" style={{ marginRight: '0.5rem' }}>[{answer.q_id}]</span>
                                                             {answer.text}
                                                         </Link>
@@ -659,7 +660,7 @@ function ParamValueRowsTable({ params, language, activeTab, onJumpToQ3 }) {
                                             {isLoading ? '…' : (isOpen ? '▾' : '▸')}
                                         </button>
                                     </td>
-                                    <td><Link to={`/languages/${language.id}/debug#param-${param.id}`}><strong>{param.id}</strong> — {param.name}</Link></td>
+                                    <td><Link to={languageDebugPath(language.id, param.id)}><strong>{param.id}</strong> — {param.name}</Link></td>
                                     {activeTab === 'q6' && <td><code>{param.condition}</code></td>}
                                     <td style={{ textAlign: 'center', fontWeight: 'var(--fw-bold)', color: valueColor }}>{valueLabel}</td>
                                     {activeTab === 'q6' && (
@@ -836,7 +837,7 @@ function ByQuestionTable({ result }) {
                         {visibleRows.map(row => (
                             <tr key={row.language.id}>
                                 <td style={{ verticalAlign: 'top' }}>
-                                    <Link to={`/languages/${row.language.id}/data#p-${result.question.parameter_id}`}>
+                                    <Link to={languageDataPath(row.language.id, { question: result.question.id })}>
                                         <strong>{row.language.id}</strong> — {row.language.name}
                                     </Link>
                                 </td>

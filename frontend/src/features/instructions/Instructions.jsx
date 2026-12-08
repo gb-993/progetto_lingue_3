@@ -168,15 +168,10 @@ const DEFAULT_CONTENT = `
     In the <strong>Comments</strong> field, you can add any note, clarification, or issue related to your answer and data.
   </li>
   <li>
-    <strong>After completing each parameter</strong>, <strong>save</strong> your answer and data by selecting one of the two confidence buttons:
-    <ul>
-      <li><strong>green</strong>: the data are complete and require no further revision;</li>
-      <li><strong>red</strong>: you are not sure the data match your answer.</li>
-    </ul>
-    Once you click one of these buttons, your answers (and data) are saved and will <strong>remain available</strong> after you log out. You can modify them anytime you log in again, until final submission.
+    <strong>After completing each parameter</strong>, click <strong>Save</strong>. Your answers and examples are stored and you can change them at any time.
   </li>
   <li>
-    Click <strong>Submit</strong> only after <strong>all data</strong> have been entered. After submission, you can still view your entries, but <strong>you will no longer be able to modify</strong> them.
+    Click <strong>Confirm</strong> when <strong>all data</strong> have been entered: the language is sent to an administrator for review. You can still edit it.
   </li>
 </ol>
 

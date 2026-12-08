@@ -8,6 +8,7 @@ import { compactSelectStyles } from '../../utils/reactSelectStyles';
 import usePersistentState from '../../utils/usePersistentState';
 import SegmentedToggle from '../../components/SegmentedToggle';
 import { saveBlob, saveResponse } from '../../utils/download';
+import { languageDataPath } from '../../utils/languageLinks';
 
 const labelStyle = { display: 'block', fontSize: 'var(--fs-sm)', fontWeight: 'var(--fw-bold)', marginBottom: '0.3rem', color: 'var(--text-muted)', textTransform: 'uppercase' };
 
@@ -849,7 +850,7 @@ const MatrixTable = memo(function MatrixTable({ view, languages, rows, selectedR
                             style={{
                                 textAlign: 'center',
                                 fontWeight: cell.val ? 'var(--fw-bold)' : 'var(--fw-regular)',
-                                background: cell.is_incomplete ? 'color-mix(in oklab, var(--brand) 15%, transparent)' : undefined,
+                                background: cell.is_incomplete ? 'color-mix(in oklab, var(--brand) 22%, transparent)' : undefined,
                             }}
                             title={
                                 cell.is_incomplete ? 'Parameter partially compiled for this language'
@@ -858,7 +859,7 @@ const MatrixTable = memo(function MatrixTable({ view, languages, rows, selectedR
                             }
                         >
                             {cell.val ? (
-                                <Link to={`/languages/${cell.lang_id}/data#${view === 'questions' ? 'q_' : ''}${row.item.id}`} style={{ textDecoration: 'none', color: cellColor(cell.val) }}>
+                                <Link to={languageDataPath(cell.lang_id, view === 'questions' ? { question: row.item.id } : { param: row.item.id })} style={{ textDecoration: 'none', color: cellColor(cell.val) }}>
                                     {(cell.val === '0' && cell.init === '+') ? '0+' : cell.val}
                                 </Link>
                             ) : (

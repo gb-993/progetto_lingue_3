@@ -48,8 +48,8 @@ L'istanza di produzione è ospitata sul dominio `hub.parametricomparison.unimore
 | Migrations | **Alembic** | [backend/alembic/](backend/alembic/) |
 | Auth | JWT (python-jose) + bcrypt | Token Bearer in header, no cookie |
 | Rate limiting | **slowapi** | login 5 tentativi/min/IP |
-| Frontend | **React 18 + Vite + Rolldown** | [frontend/src/](frontend/src/) |
-| Routing SPA | **react-router-dom v6** | `createBrowserRouter` |
+| Frontend | **React 19 + Vite** | [frontend/src/](frontend/src/) |
+| Routing SPA | **react-router-dom v7** | `createBrowserRouter` |
 | Mappe | **OpenLayers** | OSM tiles |
 | Editor WYSIWYG | **TinyMCE** | lazy-loaded, solo admin |
 | Charts/analitica | scipy, numpy, matplotlib, plotly | server-side rendering per export |
@@ -63,31 +63,24 @@ L'istanza di produzione è ospitata sul dominio `hub.parametricomparison.unimore
 ### Vista a runtime (produzione)
 
 ```
-                          Internet
-                              │
-                       ┌──────┴──────┐
-                       │   Caddy 2   │  ← HTTPS Let's Encrypt automatico
-                       │ (porte 80/443) │     gzip, security headers
-                       └──┬──────┬───┘
-                          │      │
-            /api/*, /auth/*│     │/{*}
-                          │      │
-                ┌─────────▼──┐ ┌─▼─────────────────┐
-                │  FastAPI   │ │  SPA React        │
-                │  backend   │ │  (frontend_dist)  │
-                │  uvicorn   │ │   served by Caddy │
-                └─────┬──────┘ └───────────────────┘
-                      │
-                ┌─────▼──────┐    ┌──────────────────┐
-                │ PostgreSQL │    │  pcm_backup      │
-                │   16       │◄───┤  pg_dump 1×24h   │
-                └────────────┘    └──────────────────┘
+                      Internet
+                           │
+                  ┌────────┴────────┐
+                  │     Caddy 2     │  HTTPS (Let's Encrypt), gzip, security headers
+                  │    80 / 443     │  frontend/dist
+                  └────────┬────────┘
+          /api/*, /auth/*, │ /healthz
+                  ┌────────▼────────┐
+                  │ FastAPI backend │
+                  └────────┬────────┘
+                  ┌────────▼────────┐      ┌─────────────┐
+                  │  PostgreSQL 16  │◄─────┤   backup    │  pg_dump settimanale
+                  └─────────────────┘      └─────────────┘
 
-Sidecar: pcm_cleaner (docker prune giornaliero)
-         pcm_frontend_build (one-shot al deploy: npm ci && npm run build)
+                  cleaner  pulizia giornaliera di immagini orfane e build cache
 ```
 
-Tutti i servizi vivono in volumi Docker nominati: `postgres_data`, `caddy_data`, `caddy_config`, `frontend_dist`, `pcm_backups`. Vedi [DEPLOY_NOTES.txt](DEPLOY_NOTES.txt) §1, §4.
+La SPA non viene compilata sulla VM: `frontend/dist/` è committata e copiata nell'immagine di Caddy ([caddy/Dockerfile](caddy/Dockerfile)). Volumi nominati: `postgres_data`, `caddy_data`, `caddy_config`, `pcm_backups`, `legal_archive`, `app_logs`.
 
 ### Vista logica (componenti backend)
 
@@ -96,7 +89,8 @@ backend/
 ├── main.py              ← FastAPI app, CORS, rate limiter, lifespan, router include
 ├── config.py            ← env vars, fail-fast in prod
 ├── auth.py              ← bcrypt + JWT helpers
-├── dependencies.py      ← get_db, get_current_user, require_admin
+├── dependencies.py      ← get_db, get_current_user, require_admin, require_super_admin
+├── consent_enforcement.py ← 403 finché non si accettano i documenti legali correnti
 ├── database.py          ← create_engine, SessionLocal
 ├── models.py            ← TUTTI i modelli SQLAlchemy
 ├── time_utils.py        ← utc_now() naive UTC
@@ -157,7 +151,7 @@ Il container `pcm_frontend` ha un volume anonimo che maschera `/app/node_modules
 docker compose exec frontend npm ci
 ```
 
-In **prod** non succede: `frontend_build` parte sempre da zero su `npm ci`.
+In **prod** non succede: la SPA è servita già compilata.
 
 ### Variabili d'ambiente (vedi [backend/config.py](backend/config.py))
 
@@ -170,6 +164,8 @@ In **prod** non succede: `frontend_build` parte sempre da zero su `npm ci`.
 | `POSTGRES_*` | `pcm_user`/`pcm_password`/`pcm_hub` | obbligatorie | credenziali DB |
 | `DATABASE_URL` | costruito | esplicito | override URL completo |
 | `CORS_ORIGINS` | `http://localhost:5173,...` | dominio prod | whitelist CORS, no wildcard |
+| `SITE_URL` | `http://localhost:5173` | obbligatoria | link nelle mail |
+| `SMTP_*` | facoltative | obbligatorie | mail di benvenuto e reset password |
 
 In prod: SECRET_KEY, ADMIN_EMAIL, ADMIN_PASSWORD obbligatorie. Senza, l'app **non parte** (vedi [config.py](backend/config.py) §Auth/JWT, §Bootstrap admin).
 
@@ -194,7 +190,7 @@ pcm-hub/
 │   ├── time_utils.py
 │   ├── requirements.txt
 │   └── Dockerfile
-├── frontend/                ← React 18 + Vite
+├── frontend/                ← React 19 + Vite
 │   ├── src/
 │   │   ├── api.js           ← axios client centralizzato
 │   │   ├── App.jsx          ← createBrowserRouter
@@ -219,7 +215,8 @@ pcm-hub/
 │   │   │   ├── taxonomy/
 │   │   │   ├── history/
 │   │   │   ├── backups/
-│   │   │   └── admin/       ← BackupRestore
+│   │   │   ├── manual/
+│   │   │   └── admin/       ← BackupRestore, WhatsNew, LegalDocuments
 │   │   └── utils/           ← helper condivisi (search, dateFormat, ecc.)
 │   ├── public/              ← favicon, PDF informative, asset statici
 │   ├── package.json
@@ -228,8 +225,7 @@ pcm-hub/
 │   └── Caddyfile            ← reverse proxy + HTTPS Let's Encrypt
 ├── docker-compose.yml       ← stack dev
 ├── docker-compose.prod.yml  ← stack prod (Portainer)
-├── DEPLOY_NOTES.txt         ← notes architetturali deploy
-├── DEPLOY_PROCEDURA.txt     ← checklist clic-per-clic deploy
+├── tools/manual/            ← PDF dei manuali (build.mjs) e screenshot (screenshots.mjs)
 ├── .env.example             ← template env
 └── docs/                    ← (questa cartella)
     ├── documentation_it.md  ← (questo file)
@@ -246,17 +242,17 @@ pcm-hub/
 
 ### 6.1 Mappa delle famiglie
 
-I 27 modelli si raggruppano in 7 famiglie logiche:
+I modelli si raggruppano in 7 famiglie logiche:
 
 | Famiglia | Scope | Modelli |
 |---|---|---|
-| **Auth & Users** | Identità, ruoli, assegnazioni | `User` |
+| **Auth & Users** | Identità, ruoli, assegnazioni | `User`, `PasswordResetToken`, `UserParameterAssignment`, `LegalDocument`, `Consent`, `EditingSession` |
 | **Lingue & Tassonomia** | Lingue + gerarchia (top-family > family > group) | `Language`, `TopFamily`, `Family`, `Group` |
-| **Parametri & Domande** | Definizione parametri, condizioni implicazionali, valutazione per lingua | `ParameterDef`, `Question`, `ParamSchema`, `ParamType`, `ParamLevelOfComparison`, `LanguageParameter`, `LanguageParameterEval`, `LanguageParameterStatus`, `ParameterChangeLog` |
+| **Parametri & Domande** | Definizione parametri, condizioni implicazionali, valutazione per lingua | `ParameterDef`, `Question`, `ParamSchema`, `ParamType`, `ParamLevelOfComparison`, `LanguageParameter`, `LanguageParameterEval`, `LanguageParameterStatus`, `ModifiedQuestionMark`, `ParameterChangeLog`, `ParameterAlias`, `QuestionAlias`, `LanguageAlias` |
 | **Risposte & Esempi** | Compilazione di un linguista per una lingua | `Answer`, `Example`, `Motivation`, `QuestionAllowedMotivation`, `AnswerMotivation` |
 | **Backup & Submission** | Snapshot di lingue (dati) e parametri (definizioni) | `Submission`, `SubmissionAnswer`, `SubmissionExample`, `SubmissionAnswerMotivation`, `SubmissionParam`, `ParameterSubmission`, `ParameterSubmissionQuestion`, `ParameterSubmissionAllowedMotivation` |
 | **Archivio Domande** | Domande "ritirate" + dati ad esse collegati, freezati | `ArchivedQuestion`, `ArchivedQuestionMotivation`, `ArchivedAnswer`, `ArchivedExample`, `ArchivedAnswerMotivation` |
-| **Cronologia & Site Content** | Audit/diff + contenuti dinamici + glossario | `EntityVersion`, `SiteContent`, `Glossary` |
+| **Cronologia & Site Content** | Audit/diff + contenuti dinamici + glossario | `EntityVersion`, `SiteContent`, `Glossary`, `WhatsNewView`, `WhatsNewImage` |
 
 ### 6.2 Diagrammi ER per famiglia
 
@@ -307,7 +303,8 @@ erDiagram
         string supervisor
         text source
         int assigned_user_id FK
-        enum status "pending|waiting|approved|rejected"
+        enum status "draft|submitted|validated"
+        enum completion_override "empty|incomplete|complete"
         text rejection_note
         datetime submitted_at
         datetime reviewed_at
@@ -395,7 +392,8 @@ erDiagram
         string language_id FK
         string question_id FK
         enum status
-        enum response_text "yes|no|unsure"
+        enum response_text "yes|no|unsure|missing"
+        bool internal_variation
         text comments
         datetime updated_at
     }
@@ -408,6 +406,7 @@ erDiagram
         text gloss
         text translation
         text reference
+        bool is_test
     }
     Motivation {
         int id PK
@@ -526,21 +525,22 @@ erDiagram
 
 Per le 5 entità più centrali ecco le **invarianti** importanti, che le tabelle di sopra non mostrano:
 
-#### `User` ([models.py:12-26](backend/models.py#L12-L26))
+#### `User`
 
 - `email` `UNIQUE`. Nel codice viene sempre `email.lower()` prima di salvare/cercare (vedi [routers/users.py](backend/routers/users.py)).
 - `role` è un Enum Postgres con valori `admin|user|public`. Modificarlo richiede una migrazione Alembic dedicata (Alembic non gestisce nativamente l'evoluzione degli enum, va fatto a mano con `ALTER TYPE`).
-- `terms_accepted` / `terms_accepted_at` previsti per consenso GDPR ma oggi non esposti nella UI (gli account sono creati direttamente dall'admin in [AccountCreate.jsx](frontend/src/features/accounts/AccountCreate.jsx)).
+- I consensi legali stanno in `Consent` + `LegalDocument`; `terms_accepted*` sono campi storici.
+- `is_active=False` blocca il login e invalida i token.
 - L'eliminazione di un User che ha lingue assegnate non cascade-elimina la lingua: `assigned_user_id` viene messo a NULL ([routers/users.py](backend/routers/users.py) `delete_account`).
 
-#### `Language` ([models.py:31-76](backend/models.py#L31-L76))
+#### `Language`
 
 - `id` è una **stringa** di max 10 caratteri (es. `ITA`, `LATC`), case-insensitive nelle query (vedi pattern `func.lower(Language.id) == lang_id.lower()` in [compilation.py](backend/routers/compilation.py)).
 - I tre campi `top_level_family`, `family`, `grp` sono **stringhe denormalizzate**, parallele alle FK `top_family_id`/`family_id`/`group_id`. Tenute sincronizzate al save della lingua ([LanguageForm.jsx](frontend/src/features/languages/LanguageForm.jsx) → `resolve_taxonomy` in [languages.py](backend/routers/languages.py)) e dalla pagina Taxonomy: creazione, rinomina e spostamento di una voce riallineano stringhe e FK delle lingue interessate tramite [services/taxonomy_sync.py](backend/services/taxonomy_sync.py), con una riga `EntityVersion` per ogni lingua il cui nome cambia. Le stringhe restano la fonte di verità per filtri e export, le FK servono alle tendine della scheda lingua.
-- `status` segue il workflow `pending → waiting_for_approval → approved/rejected → (reopen) pending`. Vedi §9.
+- `status` è un'etichetta di revisione (`draft` / `submitted` / `validated`) e non blocca la scrittura. Vedi §9. Il completamento è calcolato dai colori dei parametri ([services/param_state.py](backend/services/param_state.py)); `completion_override` (super-admin) lo forza.
 - `updated_at` è bumpato automaticamente da SQLAlchemy a ogni UPDATE della riga `Language`. **Cambi alle answers non aggiornano questo campo.**
 
-#### `ParameterDef` ([models.py:118-133](backend/models.py#L118-L133))
+#### `ParameterDef`
 
 - `id` stringa, max 10 caratteri (es. `FGM`, `SPK`).
 - `implicational_condition`: stringa con sintassi tipo `+SPK & -DEM`, parsata da [services/logic_parser.py](backend/services/logic_parser.py) (pyparsing). Validata al save in [routers/parameters.py](backend/routers/parameters.py).
@@ -548,18 +548,18 @@ Per le 5 entità più centrali ecco le **invarianti** importanti, che le tabelle
 - `position` è l'ordine di visualizzazione (drag & drop in ParameterList). Riordinare invoca `POST /api/admin/parameters/reorder` che riassegna le `position` di tutti i parametri.
 - Cancellare un `ParameterDef` cascade-cancella le `Question` (cascade SQLAlchemy `all, delete-orphan`).
 
-#### `Question` ([models.py:169-185](backend/models.py#L169-L185))
+#### `Question`
 
 - `id` stringa, max 40 caratteri (convenzione: `<param_id>_<NN>`, es. `FGM_01`).
 - `is_stop_question=True` segna le "domande di chiusura" del blocco parametro.
 - `instruction`, `instruction_yes`, `instruction_no`, `example_yes`, `help_info` sono testo libero che la UI di compilazione mostra contestualmente alla risposta scelta dal linguista (vedi [QuestionRow.jsx](frontend/src/features/compilation/QuestionRow.jsx)).
-- `is_active=False`: la domanda non viene proposta in compilazione. Le risposte storiche si vedono ancora in TableA in modalità "questions" se l'admin spunta "show inactive".
-- Modifiche distruttive (es. cambio `template_type`) spostano le Answer e gli Example collegati nell'archivio (vedi [services/archive_service.py](backend/services/archive_service.py)).
+- `is_active=False`: la domanda non viene proposta in compilazione; le risposte restano.
+- Solo l'eliminazione definitiva (possibile su domande disattivate) sposta risposte ed esempi nell'archivio ([services/question_delete.py](backend/services/question_delete.py), [services/archive_service.py](backend/services/archive_service.py)). Una modifica segna le lingue già compilate come da ricontrollare (`ModifiedQuestionMark`), tranne con "Minor change".
 
-#### `Answer` ([models.py:190-209](backend/models.py#L190-L209))
+#### `Answer`
 
 - `UniqueConstraint(language_id, question_id)`: **una sola Answer per (lingua, domanda)**.
-- `response_text` è un Enum nullable `yes|no|unsure`. La stringa vuota nel payload viene normalizzata a `None` in [compilation.py](backend/routers/compilation.py).
+- `response_text` è un Enum nullable `yes|no|unsure|missing`. La stringa vuota nel payload diventa `None`. `internal_variation` è ammessa solo con `yes`/`no`.
 - Vincolo applicativo (non DB): se `response_text in ('yes','unsure')`, **almeno 2 esempi non vuoti** devono essere presenti. Validato in `save_parameter_block` con `HTTPException(400, code="missing_examples")`. Il frontend usa il payload strutturato per scrollare alla card incriminata e applicarle un highlight rosso.
 - `updated_at` bumpato a ogni UPDATE: usato come **fingerprint** per l'optimistic concurrency check del save (vedi §9).
 
@@ -578,9 +578,9 @@ Endpoint: `POST /auth/login` ([routers/auth.py](backend/routers/auth.py)).
 ### JWT
 
 - Algoritmo: HS256 (configurabile via `JWT_ALGORITHM`).
-- Payload: `{ sub: <email>, role: <role>, exp: <utc_timestamp> }`.
+- Payload: `{ sub: <user id>, role, pv, exp }`. `pv` è un'impronta della password: cambiandola i token precedenti smettono di valere.
 - Scadenza: `ACCESS_TOKEN_EXPIRE_MINUTES` (default 30).
-- Niente refresh token, niente blacklist (vedi §15 Debt).
+- Niente refresh token.
 
 ### Storage lato client
 
@@ -588,13 +588,16 @@ Il frontend salva il token in **localStorage**. Conseguenze:
 
 - L'interceptor di request in [api.js](frontend/src/api.js) aggiunge `Authorization: Bearer <token>` a ogni chiamata.
 - L'interceptor di response gestisce 401: rimuove il token e (se non si è su `/`, `/login`, `/how-to-cite`) ridireziona a `/login`.
-- Suscettibile a XSS: vedi `DEPLOY_NOTES.txt` §8 — migrazione a cookie HttpOnly è un debt noto.
+- Suscettibile a XSS: la migrazione a cookie HttpOnly è un debt noto (§15).
 
 ### Dipendenze server-side ([dependencies.py](backend/dependencies.py))
 
 - `get_db()`: yields a `Session`, chiusa al return.
 - `get_current_user()`: decodifica il JWT, recupera lo `User` dal DB. 401 se token mancante/scaduto/firma non valida.
-- `require_admin()`: chiama `get_current_user` e poi controlla `role == "admin"`. 403 altrimenti.
+- `require_admin()`: controlla `role == "admin"`, altrimenti 403.
+- `require_super_admin()`: l'admin la cui email coincide con `ADMIN_EMAIL`.
+- [services/permissions.py](backend/services/permissions.py): accesso del non-admin a lingue e parametri assegnati.
+- `ConsentEnforcementMiddleware`: 403 con `required_acceptance` finché non si accettano i documenti correnti.
 
 ### Mappa autorizzazioni endpoint
 
@@ -604,11 +607,11 @@ Il frontend salva il token in **localStorage**. Conseguenze:
 | `/healthz` | nessuna | health check Docker |
 | `/api/public/*` | nessuna | mappa, site-content, glossario read-only |
 | `/api/me`, `/api/me/password` | `get_current_user` | profilo personale |
-| `/api/languages/*/compilation`, `/save_block`, `/workflow/*` | `get_current_user` | con check addizionale `assigned_user_id` per non-admin (vedi §9) |
+| `/api/languages/*` (compilazione) | `get_current_user` | non-admin: solo lingua assegnata o parametro assegnato (vedi §9) |
 | `/api/admin/*` | `require_admin` | parametri, motivations, taxonomy, accounts, backups, history, ecc. |
 | `/api/tablea/options` | `get_current_user` | usato anche dai filtri di LanguageList |
 | `/api/tablea/matrix`, `/api/tablea/export/*` | `require_admin` | TableA matrice + export |
-| `/api/queries/*` | `require_admin` | dashboard analitica Q1-Q10 |
+| `/api/queries/*` | `require_admin` | dashboard analitica Q1-Q13 |
 
 ### Frontend: `<AdminRoute>`
 
@@ -625,6 +628,8 @@ Per ogni router elenco prefisso, scope e endpoint principali. Per il dettaglio d
 | Endpoint | Auth | Note |
 |---|---|---|
 | `POST /auth/login` | nessuna | rate-limited 5/min/IP |
+| `POST /auth/forgot-password` | nessuna | invia il link di reset |
+| `POST /auth/reset-password` | nessuna | imposta la password dal link |
 
 ### `/api/me` ([routers/users.py](backend/routers/users.py))
 
@@ -641,7 +646,8 @@ Per ogni router elenco prefisso, scope e endpoint principali. Per il dettaglio d
 | `GET /api/admin/accounts` | admin | lista utenti + lingue assegnate |
 | `GET /api/admin/accounts/{user_id}` | admin | dettaglio utente |
 | `POST /api/admin/accounts` | admin | crea utente (validazione email + password) |
-| `PUT /api/admin/accounts/{user_id}/languages` | admin | (ri)assegna pool di lingue (sostituisce il precedente) |
+| `PUT /api/admin/accounts/{user_id}/languages` | admin | sostituisce le lingue assegnate |
+| `PUT /api/admin/accounts/{user_id}/parameters` | admin | sostituisce i parametri assegnati |
 | `DELETE /api/admin/accounts/{user_id}` | admin | safeguard: non elimina te stesso, non l'ultimo admin |
 
 ### `/api/languages` (compilation) ([routers/compilation.py](backend/routers/compilation.py))
@@ -651,12 +657,12 @@ Per ogni router elenco prefisso, scope e endpoint principali. Per il dettaglio d
 | `GET /api/languages/{lang_id}/compilation` | utente | bundle dati per la pagina di compilazione (tutti i parametri attivi + answers + admin_note solo per admin) |
 | `POST /api/languages/{lang_id}/parameters/{param_id}/save_block` | utente | salva un blocco parametro: optimistic concurrency check, validazione `≥2 esempi su yes/unsure`, ricalcolo `LanguageParameter`, DAG eseguito in `BackgroundTask` |
 | `GET /api/languages/{lang_id}/debug` | admin | debug page (valori init/eval per tutti i parametri + condizioni) |
-| `POST /api/languages/{lang_id}/workflow/submit` | utente assegnato | `pending\|rejected → waiting_for_approval` |
-| `POST /api/languages/{lang_id}/workflow/approve` | admin | `waiting_for_approval → approved` |
-| `POST /api/languages/{lang_id}/workflow/reject` | admin | `waiting_for_approval → rejected`, con nota |
-| `POST /api/languages/{lang_id}/workflow/reopen` | utente assegnato o admin | `rejected → pending` |
-| `POST /api/languages/{lang_id}/workflow/admin_force_*` | admin | force-transitions: approve/reject/pending/waiting da QUALSIASI stato |
-| `POST /api/languages/{lang_id}/workflow/run_dag` | admin | esegue DAG manualmente |
+| `GET /api/languages/{lang_id}/parameters/{param_id}/block` | utente | blocco singolo (usato per l'unione dei conflitti) |
+| `POST /api/languages/{lang_id}/workflow/submit` | utente assegnato | `draft → submitted` |
+| `POST /api/languages/{lang_id}/workflow/validate` | admin | `submitted → validated` |
+| `POST /api/languages/{lang_id}/workflow/send_back` | admin | `submitted → draft`, con nota |
+| `PUT /api/languages/{lang_id}/completion-override` | super-admin | forza o azzera il completamento |
+| `POST /api/languages/{lang_id}/workflow/run_dag` | admin | esegue il DAG sulla lingua |
 | `GET /api/languages/examples/search` | utente | ricerca esempi per il selettore di import in compilazione (priorità stessa-lingua) |
 
 ### `/api/admin/languages` ([routers/languages.py](backend/routers/languages.py))
@@ -673,7 +679,7 @@ Grafo del DAG implicazionale visualizzabile in [ParameterGraph.jsx](frontend/src
 
 ### `/api/admin/questions` ([routers/questions.py](backend/routers/questions.py))
 
-CRUD domande. Modifiche distruttive (cambio `template_type` o cancellazione) spostano le Answer collegate nell'`ArchivedQuestion`.
+CRUD domande, attiva/disattiva, copia degli esempi. L'eliminazione richiede la domanda disattivata e archivia i dati collegati.
 
 ### `/api/admin/motivations` ([routers/motivations.py](backend/routers/motivations.py))
 
@@ -712,11 +718,11 @@ Helper specifici per la pagina Instructions.
 
 ### `/api/queries` ([routers/queries.py](backend/routers/queries.py))
 
-10 query analitiche (Q1-Q10). Vedi [QueriesDashboard.jsx](frontend/src/features/queries/QueriesDashboard.jsx) per le label utente. Tutti gli endpoint admin-only.
+Query analitiche Q1-Q13 (Q4-Q6, Q8-Q9 e Q12-Q13 condividono endpoint). Vedi [QueriesDashboard.jsx](frontend/src/features/queries/QueriesDashboard.jsx). Tutti admin-only.
 
 ### `/api/admin/dashboard`, `/api/user/dashboard` ([routers/dashboard.py](backend/routers/dashboard.py))
 
-Aggregati per il widget Dashboard (admin: lingue da revisionare, parametri rossi, ultime modifiche; user: lingue assegnate con progress).
+Aggregati per il widget Dashboard (admin: cose da sistemare, lingue da revisionare, avanzamento, ultime modifiche; user: lingue e parametri assegnati).
 
 ### `/api/admin/backups`, `/api/admin/backups/parameters` ([routers/backup.py](backend/routers/backup.py), [routers/parameters_backup.py](backend/routers/parameters_backup.py))
 
@@ -742,6 +748,15 @@ Job asincrono di "recompute final values for all languages": rilancia DAG + cons
 
 Filtraggio cronologia `EntityVersion` + accesso all'archivio domande/risposte.
 
+### Altri router
+
+| Prefisso | Scope |
+|---|---|
+| `/api/consents`, `/api/admin/legal-documents` | consensi e versioni dei documenti legali |
+| `/api/presence` | chi sta modificando cosa (effimero) |
+| `/api/whats-new`, `/api/admin/whats-new` | annuncio con slide; pubblicazione solo super-admin |
+
+
 ---
 
 ## 9. Workflow di compilazione di una lingua
@@ -749,31 +764,21 @@ Filtraggio cronologia `EntityVersion` + accesso all'archivio domande/risposte.
 ### Stati
 
 ```
-            submit
-   pending ─────────► waiting_for_approval
-      ▲                    │
-      │                    │ approve  │ reject
-      │ admin_force_pending│          │
-      │                    ▼          ▼
-      │                approved   rejected
-      │                              │
-      └──────────  reopen  ◄─────────┘
+             submit                validate
+   draft ─────────────► submitted ─────────► validated
+     ▲                      │                    │
+     └──── send_back ───────┘                    │
+     └──── una risposta cambia ──────────────────┘
 ```
 
 ### Permessi
 
-- `submit`: solo l'utente assegnato. Admin no.
-- `approve`/`reject`: solo admin.
-- `reopen`: utente assegnato o admin.
-- `admin_force_*`: solo admin, da qualsiasi stato (per fix manuali e rollback).
+- `submit` (pulsante Confirm): solo l'utente assegnato.
+- `validate` / `send_back`: solo admin, da `submitted`.
 
-### Lock di scrittura
+### Chi può scrivere
 
-`_ensure_can_modify` ([compilation.py](backend/routers/compilation.py)):
-
-- **admin**: può sempre scrivere, a prescindere dallo stato.
-- **utente assegnato**: può scrivere solo se `status in {pending, rejected}`.
-- altri: `403 Forbidden`.
+Lo stato **non blocca mai** la scrittura. `ensure_can_edit_block` ([services/permissions.py](backend/services/permissions.py)): admin, utente assegnato alla lingua oppure assegnato a quel parametro; altrimenti 403.
 
 ### `save_parameter_block` (cuore dell'applicazione)
 
@@ -782,7 +787,7 @@ Endpoint: `POST /api/languages/{lang_id}/parameters/{param_id}/save_block` ([com
 Sequenza:
 
 1. **Lock pessimistico** sulla `Language` (`SELECT ... FOR UPDATE`) per serializzare due save concorrenti sulla stessa lingua.
-2. **`_ensure_can_modify`** (vedi sopra).
+2. **`ensure_can_edit_block`** (vedi sopra).
 3. **Optimistic concurrency check**: il client manda `expected_last_modified` (il MAX(updated_at) delle Answer del parametro al momento del fetch; `null` se il blocco era vuoto, e anche in quel caso il controllo vale). Se il valore corrente nel DB è diverso → 409 con `error: stale_block`; il frontend scarica il blocco attuale (GET `/block`) e fa un confronto a tre per domanda e per parte (partenza / mia / attuale, esempi confrontati per contenuto): se le parti cambiate non si sovrappongono e il risultato rispetta le regole del salvataggio, risalva da solo una volta; altrimenti mostra la finestra Keep my changes / Discard changes con le sole parti in comune. `updated_at` della risposta si aggiorna anche quando cambiano solo esempi o motivazioni.
 4. **Upsert `LanguageParameterStatus`**: spegne i ✎ accesi prima di `opened_at` (l'ora in cui il client ha aperto il blocco; quelli accesi dopo restano) e ricalcola `needs_review` e salva `admin_note` se admin.
 5. **Per ogni Answer in payload**:
@@ -790,7 +795,7 @@ Sequenza:
    - se `response_text in ('yes', 'unsure')` valida ≥2 esempi non vuoti, altrimenti `400 missing_examples` con `question_id` dell'incriminata (frontend usa il campo per scrollare e flashare la card);
    - upsert dell'`Answer`, ricrea `AnswerMotivation` (se `no`) e `Example` (per ogni risposta data: `yes`/`no`/`unsure`/`missing`);
    - aggiungi alla lista `touched`.
-6. **Versioning**: per ogni Answer touched, se è cambiata davvero (snapshot diff), registra una `EntityVersion`.
+6. **Versioning**: per ogni Answer cambiata davvero (snapshot diff) registra una `EntityVersion`; se la lingua era `validated` torna `draft`.
 7. `db.commit()`.
 8. **Recompute consolidate** del parametro per la lingua (`recompute_and_persist_language_parameter`): ricalcola `LanguageParameter.value_orig` e `warning_orig` aggregando le Answer. `warning_orig=True` = conflitto: una domanda normale e una stop question hanno entrambe `yes` (badge **!** rosso sul quadratino del parametro).
 9. `db.commit()`.
@@ -829,16 +834,17 @@ Matrice **lingue × parametri** (o lingue × domande). Filtri: top-family/family
 
 Export: XLSX, CSV trasposto, matrici di distanza Hamming/Jaccard (.txt zip), distanze geografiche GCD (km), dendrogrammi PNG, cluster map HTML interattiva, PCA, Mantel test.
 
-### Queries Dashboard (Q1-Q10) ([routers/queries.py](backend/routers/queries.py), [features/queries/QueriesDashboard.jsx](frontend/src/features/queries/QueriesDashboard.jsx))
+### Queries Dashboard (Q1-Q13) ([routers/queries.py](backend/routers/queries.py), [features/queries/QueriesDashboard.jsx](frontend/src/features/queries/QueriesDashboard.jsx))
 
-Dashboard di interrogazione del DB con 10 viste pre-definite:
+Dashboard di interrogazione del DB con 13 viste pre-definite:
 
 - Q1: condizioni implicazionali per parametro
 - Q2: valori del parametro su tutte le lingue
-- Q3: "perché un parametro è neutralizzato per una lingua" (debug del DAG con blame)
+- Q3: perché un parametro è neutralizzato per una lingua
 - Q4-Q6: parametri con valore +/-/0 per lingua
-- Q7: parametri comparabili tra coppie di lingue
-- Q8-Q9: domande con yes/no per lingua
+- Q7: parametri comparabili tra due lingue
+- Q8, Q9, Q12, Q13: domande con yes/no/unsure/missing per lingua
+- Q11: domande senza risposta per lingua
 - Q10: risposte ed esempi per domanda
 
 Q3 (`BlameTable`) merita una nota: ricostruisce il "perché" un parametro è stato forzato a 0 mostrando quale condizione è fallita e qual è il valore di ogni ref citato.
@@ -854,7 +860,7 @@ Q3 (`BlameTable`) merita una nota: ricostruisce il "perché" un parametro è sta
 ### Backup
 
 - **Bundle ZIP** scaricabile/uploadabile da [BackupRestore.jsx](frontend/src/features/admin/BackupRestore.jsx). Cap 200 MB, validation contro path-traversal e zip-bomb.
-- **pg_dump nightly** dal sidecar `pcm_backup` (vedi [docker-compose.prod.yml](docker-compose.prod.yml)). Volume `pcm_backups`, KEEP=3.
+- **pg_dump settimanale** dal sidecar `backup` ([docker-compose.prod.yml](docker-compose.prod.yml)). Volume `pcm_backups`, KEEP=3, cifrato con age se è impostata `BACKUP_AGE_RECIPIENT`.
 - **Excel import/export**: round-trip strutturato in [services/excel_import.py](backend/services/excel_import.py) e [services/excel_export.py](backend/services/excel_export.py). Cap 50 MB sul file.
 
 ---
@@ -877,8 +883,8 @@ Cleanup: TTL 1h sui job completati, no cancel server-side (cancel = chiudo solo 
 
 ### Sidecar di prod
 
-- `pcm_backup`: while-true loop con `pg_dump` + ritenzione KEEP=3.
-- `pcm_cleaner`: `docker prune` giornaliero (containers/images/builder/network), volumi nominati intoccati.
+- `backup`: `pg_dump` ogni 7 giorni, conserva gli ultimi 3.
+- `cleaner`: ogni giorno rimuove immagini dangling e build cache orfana; mai container o volumi.
 
 ---
 
@@ -886,19 +892,13 @@ Cleanup: TTL 1h sui job completati, no cancel server-side (cancel = chiudo solo 
 
 ### Routing ([App.jsx](frontend/src/App.jsx))
 
-`createBrowserRouter` v6 con tre layer di rotta:
+`createBrowserRouter` con tre livelli di rotta:
 
-- **rotte pubbliche** wrappate da `<ConditionalLayout>` (Layout normale se loggato, footer pubblico se no): `/`, `/how-to-cite`, `/login`.
-- **rotte autenticate generiche** wrappate da `<Layout>`: `/dashboard`, `/me`, `/languages`, `/languages/:id/data`, `/glossary`, `/instructions`.
-- **rotte admin** wrappate da `<AdminRoute><Layout>`: tutto sotto `/admin/*`, plus `/languages/add`, `/languages/:id/edit|debug`, `/tablea`, `/queries`.
+- **pubbliche**: `/`, `/how-to-cite`, `/login`, `/forgot-password`, `/reset-password`;
+- **autenticate**: `/dashboard`, `/me`, `/languages`, `/languages/:id/data`, `/parameters`, `/parameters/:id/data`, `/glossary`, `/instructions`, `/manual`;
+- **admin** (`<AdminRoute>`): `/admin/*`, `/languages/add`, `/languages/:id/edit|debug`, `/tablea`, `/queries`; `requireSuperAdmin` per Backup Restore e What's New.
 
-Il `Layout` ha:
-
-- sidebar collassabile (stato persistito in `localStorage` chiave `pcm-sidebar-collapsed`);
-- topbar con breadcrumb auto-generato dal pathname (vedi `PATH_LABELS` in [Layout.jsx](frontend/src/components/Layout.jsx));
-- toggle dark/light theme (chiave `pcm-theme`);
-- `BackToTop` quando `scrollY > 400`;
-- `SiteFooter` con link a Privacy Policy, Terms of Use, contatti.
+Il `Layout` ha sidebar collassabile, topbar con breadcrumb, interruttore tema, `BackToTop` e footer.
 
 ### Context
 
@@ -929,12 +929,7 @@ Clipboard interna (localStorage) per copiare un esempio da una question all'altr
 
 ## 13. Deploy
 
-Documentato a parte. Vedi:
-
-- [DEPLOY_NOTES.txt](DEPLOY_NOTES.txt) — note architetturali, sezioni 0-10
-- [DEPLOY_PROCEDURA.txt](DEPLOY_PROCEDURA.txt) — checklist clic-per-clic per il go-live
-
-In sintesi: stack di prod = `db + backend + frontend_build (one-shot) + caddy + backup + cleaner` orchestrato da Portainer su una VM. HTTPS automatico via Let's Encrypt. Ribuilds via "Pull and redeploy".
+Manuale: commit (un hook pre-commit locale ricompila `frontend/dist/`), push, redeploy dello stack da Portainer. Servizi: `db`, `backend`, `caddy`, `backup`, `cleaner`, con `mem_limit` su ciascuno. Il backend esegue `alembic upgrade head` all'avvio.
 
 ---
 
@@ -942,76 +937,28 @@ In sintesi: stack di prod = `db + backend + frontend_build (one-shot) + caddy + 
 
 ### Backend
 
-Suite pytest in [backend/tests/](backend/tests/) con fixture comune in [conftest.py](backend/tests/conftest.py): SQLite in-memory + `metadata.create_all` dai modelli SQLAlchemy.
+Suite pytest in [backend/tests/](backend/tests/), SQLite in-memory ([conftest.py](backend/tests/conftest.py)); i permessi sono provati via HTTP in `test_http_permissions.py`.
+
+PowerShell in `backend/`:
 
 ```powershell
-docker compose exec backend pip install pytest httpx
-docker compose exec backend bash -lc "cd /app && python -m pytest -q"
+pip install -r requirements.txt -r requirements-dev.txt
+python -m pytest tests -q
 ```
-
-Nota: pytest **non è in `requirements.txt`** (non è una dipendenza runtime); installalo solo nel container quando serve.
-
-Test attuali coprono:
-
-- `test_versioning.py` — registrazione e diff `EntityVersion`
-- `test_excel_import.py` — round-trip Excel, gestione errori
-- `test_excel_export.py` — generazione XLSX
-- `test_backup_restore.py` — backup + restore di submission
-- `test_taxonomy.py` — tassonomia: spostamenti, rinomine, History, nomi, tendine della scheda lingua
-
-⚠ **Debt noto** ([Bug 7](#15-debt-tecnico-noto)): 5 test in `test_excel_import.py` cercano stringhe italiane (`"non esiste"`, `"errore upstream"`, `"Sintassi"`) ma il codice produce stringhe inglesi. Da riallineare.
 
 ### Frontend
 
-Nessuna suite di test al momento. Lint via `eslint`. Build di produzione = test implicito di compilazione.
-
-```powershell
-docker compose exec frontend npx eslint src/
-docker compose exec frontend npm run build
-```
-
-Lint segnala 2 errori pre-esistenti che abbiamo deciso di non risolvere (vedi §15).
+Nessuna suite di test. `npm run lint` segnala errori pre-esistenti.
 
 ---
 
 ## 15. Debt tecnico noto
 
-Cose **non bloccanti** ma da pulire un domani.
-
-### Sicurezza / robustezza
-
-- **Token in cookie HttpOnly** invece di localStorage. Oggi un XSS legge il token. Richiede modifiche FE+BE (set-cookie SameSite=Strict). Già documentato in `DEPLOY_NOTES.txt` §8.
-- **Refresh token + blacklist**: oggi un token rubato vive 30 minuti senza revoca possibile.
-- **Reset password via email**: bloccato finché non arriva la API key SMTP dei servizi informatici Unimore.
-
-### Code quality
-
-- **Bug 7** — i 5 test di `test_excel_import.py` cercano stringhe italiane mentre il codice produce stringhe inglesi:
-    - `test_unknown_param_id_not_created`
-    - `test_unknown_question_id_not_created`
-    - `test_unknown_motivation_code_not_created`
-    - `test_cascade_qam_when_motivation_failed`
-    - `test_param_invalid_condition_skipped`
-    Va deciso se aggiornare i test (accettando i18n inglese) o ritradurre in italiano.
-- **ESLint #2** ([AuthContext.jsx:18](frontend/src/context/AuthContext.jsx#L18)): `setLoading(false)` chiamato sincronamente nell'`useEffect`. Anti-pattern minore ("cascading renders"). Fix possibile con `useState(() => Boolean(localStorage.getItem('token')))`.
-- **ESLint #4** ([AuthContext.jsx](frontend/src/context/AuthContext.jsx)): il file esporta sia `AuthProvider` che `useAuth` → Vite Fast Refresh fa full reload invece di hot reload. Solo DX dev. Splittare in 2 file richiede aggiornare ~10 import in tutta la SPA.
-- **`schema` field shadows BaseModel attribute** in [parameters.py:41](backend/routers/parameters.py#L41) — Pydantic warning all'avvio. Rinominare `schema` in `param_schema` richiederebbe migration DB (colonna `schema` nel DB) e cambi a frontend.
-
-### Performance / scaling
-
-- **Lazy-loading rotte admin**: [App.jsx](frontend/src/App.jsx) importa staticamente tutti i 30+ componenti admin. Un linguista standard scarica ~1.5MB di JS (gzip ~450KB) anche se non vedrà mai quelle rotte. `React.lazy` + `Suspense` ridurrebbe il bundle iniziale.
-- **`Bundle larger than 500 kB`** warning da Vite/Rolldown: legato al punto sopra.
-- **`updated_at` di `Language`** non viene aggiornato quando cambiano le sue Answer/Example: oggi non è un problema perché niente lo legge, ma se in futuro si volesse usarlo come "ultima attività" andrebbe esteso il bump dai service di compilazione.
-
-### DB / data model
-
-- **TIMESTAMPTZ vs naive UTC**: tutto il codice usa `datetime` naive in UTC ([time_utils.py](backend/time_utils.py)) per evitare ambiguità tra il `TZ` del container e il `PGTZ` del DB. Funziona, ma se si introducesse una UI timezone-aware sarebbe meglio migrare le colonne a `TIMESTAMPTZ`.
-- **Duplicazione `family`/`top_level_family`/`grp` (stringhe) ↔ `family_id`/`top_family_id`/`group_id` (FK)**: tenuti sincronizzati al save. Decisione voluta per non rompere export/filtri esistenti che usano le stringhe come "fonte di verità", ma è un punto di fragilità (uno potrebbe finire fuori sync).
-
-### Housekeeping minore
-
-- `docker-compose.yml` (dev) ha un volume anonimo `/app/node_modules` che maschera l'host. Prima volta che si aggiunge una dipendenza a `package.json` bisogna ricordarsi di lanciare `docker compose exec frontend npm ci`. Documentato in §4.
-- File legacy `frontend/README.md` è il template Vite di default: andrebbe rimpiazzato con un puntamento a `docs/`.
+- **Token in localStorage**: un XSS potrebbe leggerlo; l'alternativa è un cookie HttpOnly.
+- **Lazy-loading**: quasi tutte le rotte admin sono importate staticamente in [App.jsx](frontend/src/App.jsx).
+- **`updated_at` di `Language`** non cambia quando cambiano le risposte.
+- **Date naive in UTC** ([time_utils.py](backend/time_utils.py)) invece di `TIMESTAMPTZ`.
+- **Tassonomia duplicata**: stringhe `family`/`top_level_family`/`grp` e FK corrispondenti vanno tenute allineate.
 
 ---
 
