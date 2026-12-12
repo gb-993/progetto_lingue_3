@@ -256,7 +256,13 @@ export default function LanguageData() {
 
     return (
         <main ref={mainRef} className="container" style={{ marginTop: 'var(--form-page-top, 2rem)', paddingBottom: '10rem' }}>
-            <FavoriteFlash kind={LANGUAGE_FAVORITES} current={language} slide={slide} onDone={() => setSlide(null)} />
+            <FavoriteFlash
+                kind={LANGUAGE_FAVORITES}
+                current={language}
+                slide={slide}
+                onDone={() => setSlide(null)}
+                where={currentParam && { color: currentParam.color, label: currentParam.id }}
+            />
             <div className={`fav-switch${switching ? ' is-switching' : ''}`}>
                 <div
                     key={language.id}

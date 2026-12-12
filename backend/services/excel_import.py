@@ -50,6 +50,7 @@ class ImportReport:
     errors: List[ImportError] = field(default_factory=list)
     target_language_id: Optional[str] = None
     target_language_name: Optional[str] = None
+    answers_changed: bool = False
 
     def to_dict(self) -> dict:
         return {
@@ -885,6 +886,28 @@ def _examples_from_sheet(ws: Worksheet, resolve_question_id) -> Dict[str, List[D
     return examples_by_question
 
 
+EXAMPLE_TEXT_FIELDS = ("textarea", "transliteration", "gloss", "translation", "reference")
+
+
+def _example_fields(example: models.Example) -> Dict[str, Any]:
+    fields = {name: getattr(example, name) for name in EXAMPLE_TEXT_FIELDS}
+    return {"number": example.number, "is_test": example.is_test, **fields}
+
+
+def _answer_content(response, comments, internal_variation, examples, motivation_ids) -> tuple:
+    example_rows = sorted(
+        (
+            (e.get("number") or "", bool(e.get("is_test")),
+             *(e.get(name) or "" for name in EXAMPLE_TEXT_FIELDS))
+            for e in examples
+        ),
+    )
+    return (
+        response, comments or "", bool(internal_variation),
+        tuple(example_rows), tuple(sorted(set(motivation_ids))),
+    )
+
+
 def _find_target_language(
     db: Session, language_column: str, lang_key: str,
 ) -> Tuple[Optional[models.Language], Optional[str]]:
@@ -996,13 +1019,24 @@ def _import_compilation(db: Session, ws: Worksheet, report: ImportReport,
         _examples_from_sheet(examples_ws, resolve_question_id) if examples_ws is not None else None
     )
 
+    old_answers = db.query(models.Answer).filter(
+        models.Answer.language_id == lang.id,
+        models.Answer.question_id.in_(question_ids_in_file),
+    ).all() if question_ids_in_file else []
+    old_content_by_question = {
+        a.question_id: _answer_content(
+            a.response_text, a.comments, a.internal_variation,
+            [_example_fields(ex) for ex in a.examples],
+            [am.motivation_id for am in a.answer_motivations],
+        )
+        for a in old_answers
+    }
+    new_content_by_question: Dict[str, tuple] = {}
+
     # cancellazione una per una: il bulk delete salta il cascade (vedi DEV-NOTES.md)
-    old_answer_ids = [
-        a_id for (a_id,) in db.query(models.Answer.id).filter(
-            models.Answer.language_id == lang.id,
-            models.Answer.question_id.in_(question_ids_in_file),
-        ).all()
-    ] if question_ids_in_file else []
+    old_answer_ids = [a.id for a in old_answers]
+    for a in old_answers:
+        db.expunge(a)
     if old_answer_ids:
         db.query(models.Example).filter(
             models.Example.answer_id.in_(old_answer_ids)
@@ -1130,11 +1164,19 @@ def _import_compilation(db: Session, ws: Worksheet, report: ImportReport,
         ok, err = _safe_apply(db, apply)
         if ok:
             summary.inserted += 1
+            new_content_by_question[qid] = _answer_content(
+                response, comments, internal_variation, examples, mot_codes_to_apply,
+            )
         else:
             summary.errors += 1
             report.errors.append(ImportError(
                 sheet=COMPILATION_SHEET, row=ridx, value=qid, reason=err
             ))
+
+    empty = _answer_content(None, None, False, [], [])
+    old_filled = {q: c for q, c in old_content_by_question.items() if c != empty}
+    if new_content_by_question != old_filled:
+        report.answers_changed = True
 
     for pid, note in admin_notes_by_pid.items():
         status = db.query(models.LanguageParameterStatus).filter(

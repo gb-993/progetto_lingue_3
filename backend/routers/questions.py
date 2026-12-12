@@ -206,8 +206,6 @@ def update_admin_question(id: str, item: QuestionUpdate, background_tasks: Backg
     if not is_test_edit:
         db.flush()
         flag_parameter_needs_review(db, item.parameter_id, modified_question_id=new_id)
-        if old_parameter_id != item.parameter_id:
-            flag_parameter_needs_review(db, old_parameter_id)
 
     try:
         db.commit()

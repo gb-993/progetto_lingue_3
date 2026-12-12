@@ -682,3 +682,103 @@ def test_roundtrip_targets_exported_language_even_with_shared_name(db_session):
     assert report.errors == []
     assert report.target_language_id == "ITB"
     assert db_session.query(models.Answer).filter_by(language_id="ITA", question_id="FGM_01").one().comments == "old comment"
+
+
+def _seed_with_motivation_and_test_example(db_session):
+    lang, user = _seed_full(db_session)
+    ans2 = models.Answer(language_id="ITA", question_id="FGM_02", response_text="no", comments="")
+    db_session.add(ans2)
+    db_session.flush()
+    db_session.add(models.AnswerMotivation(answer_id=ans2.id, motivation_id=1))
+    db_session.query(models.Example).order_by(models.Example.id).first().is_test = True
+    db_session.commit()
+    return lang, user
+
+
+def test_roundtrip_without_changes_reports_answers_unchanged(db_session):
+    lang, user = _seed_with_motivation_and_test_example(db_session)
+
+    report = import_excel(db_session, _wb_to_bytes(build_language_workbook(db_session, lang, is_admin=True)), user.id)
+
+    assert report.errors == []
+    assert report.answers_changed is False
+
+
+@pytest.mark.parametrize("edit", ["response", "comment", "example", "motivation", "removed"])
+def test_roundtrip_with_one_edit_reports_answers_changed(db_session, edit):
+    lang, user = _seed_with_motivation_and_test_example(db_session)
+    wb = build_language_workbook(db_session, lang, is_admin=True)
+    ws = wb["Database_model"]
+    headers = [cell.value for cell in ws[1]]
+    row = next(r for r in ws.iter_rows(min_row=2) if r[headers.index("Question_ID")].value == "FGM_01")
+    cell = {
+        "response": "Language_Answer", "comment": "Language_Comments",
+        "example": "Language_Example_Gloss", "removed": "Language_Answer",
+    }.get(edit)
+    if edit == "motivation":
+        row = next(r for r in ws.iter_rows(min_row=2) if r[headers.index("Question_ID")].value == "FGM_02")
+        row[headers.index("Motivations")].value = ""
+    elif edit == "removed":
+        for name in ("Language_Answer", "Language_Comments", "Language_Examples", "Language_Example_Gloss",
+                     "Language_Example_Translation", "Language_References", "Language_Example_Transliteration",
+                     "Language_Example_Is_Test"):
+            if name in headers:
+                row[headers.index(name)].value = ""
+    else:
+        row[headers.index(cell)].value = {"response": "NO", "comment": "new comment", "example": "g1\nchanged"}[edit]
+
+    report = import_excel(db_session, _wb_to_bytes(wb), user.id)
+
+    assert report.errors == []
+    assert report.answers_changed is True
+
+
+def _upload(db_session, user, data):
+    from fastapi import BackgroundTasks, UploadFile
+    from routers.import_excel import post_import_excel
+    return post_import_excel(
+        BackgroundTasks(), file=UploadFile(io.BytesIO(data), filename="lang.xlsx"),
+        db=db_session, current_user=user,
+    )
+
+
+def _set_ita_status(db_session, status):
+    db_session.get(models.Language, "ITA").status = status
+    db_session.commit()
+
+
+def _ita_export_with_fgm_01_answer(db_session, lang, answer):
+    wb = build_language_workbook(db_session, lang, is_admin=True)
+    ws = wb["Database_model"]
+    headers = [cell.value for cell in ws[1]]
+    row = next(r for r in ws.iter_rows(min_row=2) if r[headers.index("Question_ID")].value == "FGM_01")
+    row[headers.index("Language_Answer")].value = answer
+    return _wb_to_bytes(wb)
+
+
+@pytest.mark.parametrize("status, answer, expected", [
+    ("validated", "NO", "draft"),
+    ("validated", "YES", "validated"),
+    ("submitted", "NO", "submitted"),
+    ("draft", "NO", "draft"),
+])
+def test_single_upload_sends_validated_language_back_to_draft_only_on_change(db_session, status, answer, expected):
+    lang, user = _seed_full(db_session)
+    _set_ita_status(db_session, status)
+
+    result = _upload(db_session, user, _ita_export_with_fgm_01_answer(db_session, lang, answer))
+
+    assert result["errors"] == []
+    db_session.expire_all()
+    assert db_session.get(models.Language, "ITA").status == expected
+
+
+def test_import_excel_alone_keeps_status_for_backup_restore(db_session):
+    lang, user = _seed_full(db_session)
+    _set_ita_status(db_session, "validated")
+
+    report = import_excel(db_session, _ita_export_with_fgm_01_answer(db_session, lang, "NO"), user.id)
+    db_session.commit()
+
+    assert report.answers_changed is True
+    assert db_session.get(models.Language, "ITA").status == "validated"

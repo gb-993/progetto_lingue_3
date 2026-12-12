@@ -76,7 +76,7 @@ CASES = {
         color="yellow", notices={("fake", "P1_A")},
     ),
     "question modified": dict(
-        answers=GREEN_BASE, needs_review=True, color="yellow", notices={("review", None)},
+        answers=GREEN_BASE, needs_review=True, color="yellow", notices={("review", "P1_A")},
     ),
     "answer conflict": dict(
         answers=[("P1_A", "yes", TWO_EXAMPLES), ("P1_B", "no", ()), ("P1_S", "yes", TWO_EXAMPLES)],
@@ -86,9 +86,10 @@ CASES = {
         answers=[("P1_A", "yes", TWO_EXAMPLES), ("P1_B", "no", (), True), ("P1_S", "no", ())],
         color="green", notices={("variation", "P1_B")},
     ),
-    "red hides the yellow reasons": dict(
-        answers=[("P1_A", "missing", ()), ("P1_B", "unsure", (), True), ("P1_S", "no", ())],
-        needs_review=True, color="red", notices={("review", None), ("variation", "P1_B")},
+    "red also shows the yellow reasons": dict(
+        answers=[("P1_A", "missing", ()), ("P1_B", "unsure", (), True), ("P1_S", "yes", (("one", False),))],
+        needs_review=True, color="red",
+        notices={("review", "P1_A"), ("missing", "P1_A"), ("few-examples", "P1_S"), ("variation", "P1_B")},
     ),
     "everything at once": dict(
         answers=[
@@ -99,7 +100,7 @@ CASES = {
         needs_review=True, color="yellow",
         notices={
             ("missing", "P1_B"), ("few-examples", "P1_A"), ("fake", "P1_S"),
-            ("conflict", "P1_S"), ("review", None), ("variation", "P1_S"),
+            ("conflict", "P1_S"), ("review", "P1_A"), ("variation", "P1_S"),
         },
     ),
     "deactivated question is ignored": dict(

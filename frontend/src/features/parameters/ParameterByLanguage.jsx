@@ -301,7 +301,16 @@ export default function ParameterByLanguage() {
 
     return (
         <main ref={mainRef} className="container" style={{ marginTop: 'var(--form-page-top, 2rem)', paddingBottom: '8rem' }}>
-            <FavoriteFlash kind={PARAMETER_FAVORITES} current={meta} slide={slide} onDone={() => setSlide(null)} />
+            <FavoriteFlash
+                kind={PARAMETER_FAVORITES}
+                current={meta}
+                slide={slide}
+                onDone={() => setSlide(null)}
+                where={selectedLang && {
+                    color: languages.find((lang) => lang.id === selectedLang.id)?.color,
+                    label: selectedLang.name_full,
+                }}
+            />
             <div className={`fav-switch${switching ? ' is-switching' : ''}`}>
             <div
                 key={meta.id}
@@ -320,7 +329,8 @@ export default function ParameterByLanguage() {
                     {selectedLang ? (
                         <WhereBox
                             color={languages.find((lang) => lang.id === selectedLang.id)?.color}
-                            label={selectedLang.id}
+                            label={selectedLang.name_full}
+                            wide
                             title={`${selectedLang.id} — ${selectedLang.name_full}`}
                             questionId={whereQuestionId}
                         />

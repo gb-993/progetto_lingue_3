@@ -55,7 +55,7 @@ Le regole **C** già coperte da test vanno confermate per prime: se sono sbaglia
 - **STATO-4** — Solo l'admin valida (solo da submitted) e rimanda indietro (solo da submitted, con nota). Send back riporta la lingua in draft, Validate la porta in validated. Reopen non esiste più. — *D (giu 2026, nov 2026)* — ✅ http_permissions
 - **STATO-5** — La nota di rinvio si cancella al Submit successivo. — *C* — ✅ http_permissions
 - **STATO-6** — Nessun blocco: il linguista assegnato e l'admin possono modificare in ogni stato. — *D (nov 2026)* — ✅ http_permissions
-- **STATO-7** — Se una risposta cambia davvero (risposta, commento, esempi, motivazioni), una lingua validated torna in draft, chiunque salvi. Un salvataggio senza modifiche la lascia validated. Una lingua submitted resta submitted. — *D (nov 2026)* — ✅ http_permissions
+- **STATO-7** — Se una risposta cambia davvero (risposta, commento, esempi, motivazioni), una lingua validated torna in draft, chiunque salvi. Un salvataggio senza modifiche la lascia validated. Una lingua submitted resta submitted. Vale anche per il quick fill e per l'import Excel di una lingua (Single upload); il restore da backup invece tiene lo stato scritto nel backup. — *D (nov 2026, dic 2026)* — ✅ http_permissions, parameter_quick_fill, excel_import
 - **STATO-9** — Validate ricalcola i valori finali della lingua. — *D (giu 2026)* — ❌
 - **STATO-10** — Il completamento (empty / incomplete / complete) si calcola dai colori dei quadratini e non si salva. "Complete" = tutti verdi. — *D (giu 2026)* — ✅ dashboard
 - **STATO-11** — L'override del completamento del super-admin vince sul calcolo. Un valore non valido è rifiutato; il campo vuoto toglie l'override. — *D* (rifiuto e svuotamento: *C*) — ✅ dashboard, http_permissions
@@ -101,6 +101,7 @@ Le regole **C** già coperte da test vanno confermate per prime: se sono sbaglia
 - **COL-8** — Un parametro con UNSURE non è completo. — *M* — ✅ dashboard
 - **COL-9** — La dashboard admin segnala in rosso i parametri lasciati a metà, non quelli mai iniziati né quelli risolti. — *C* — ✅ dashboard
 - **COL-10** — Le risposte con stato "rejected" non contano come risposte date. — *C* (stato delle risposte forse non più usato) — ✅ dashboard — **da confermare**
+- **COL-11** — Le notifiche del quadratino (MISSING, meno di 2 esempi, esempio fake, domanda modificata, conflitto, variazione interna) compaiono tutte, qualunque sia il colore; sulla domanda compaiono tutte quelle che la riguardano. Ogni voce del menu porta alla prima domanda interessata; se non c'è una domanda precisa (es. domanda modificata senza ✎), alla prima domanda del blocco. — *D (dic 2026)* — ✅ cell_notices, cell_badges_snapshot
 
 ## 7. Valore del parametro dalle risposte (valore iniziale)
 
@@ -140,7 +141,7 @@ Le regole **C** già coperte da test vanno confermate per prime: se sono sbaglia
 - **QF-2** — Non tocca le risposte esistenti. — *D* — ✅ parameter_quick_fill
 - **QF-3** — Ignora le domande disattivate; è bloccato su un parametro disattivato o senza domande attive. — *D* — ✅ parameter_quick_fill
 - **QF-4** — Scrive una voce in History. — *D* — ✅ parameter_quick_fill (una voce sola sul parametro: *C*; il punto unico delle risposte la cambierebbe in una voce per risposta)
-- **QF-5** — Rispetta il blocco delle lingue (submitted/validated)? — *C: oggi no* — ❌ — **da decidere**
+- **QF-5** — Riempie tutte le lingue, in ogni stato; una lingua validated a cui aggiunge risposte torna in draft (STATO-7). — *D (dic 2026)* — ✅ parameter_quick_fill
 
 ## 11. History (storico)
 
@@ -243,11 +244,10 @@ Le regole **C** già coperte da test vanno confermate per prime: se sono sbaglia
 3. **COMP-4** — Solo motivazioni ammesse per quella domanda?
 4. **COMP-6** — Le risposte NO e MISSING possono avere esempi?
 5. **COMP-8** — Il backend deve rifiutare domande disattivate o di un altro parametro?
-6. **QF-5** — Il quick fill deve saltare le lingue submitted/validated?
-7. **LEG-2** — Anche gli admin bloccati finché non accettano i documenti?
-8. **COL-10** — Lo stato "rejected" delle singole risposte serve ancora?
-9. **CONS-8** — Come contano UNSURE e MISSING nel valore iniziale (gruppo di ricerca).
-10. **AUTH-2** — Le 10 pagine pubbliche sono tutte giuste?
+6. **LEG-2** — Anche gli admin bloccati finché non accettano i documenti?
+7. **COL-10** — Lo stato "rejected" delle singole risposte serve ancora?
+8. **CONS-8** — Come contano UNSURE e MISSING nel valore iniziale (gruppo di ricerca).
+9. **AUTH-2** — Le 10 pagine pubbliche sono tutte giuste?
 
 ## Altre cose trovate
 

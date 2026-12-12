@@ -33,7 +33,7 @@ def _notice(kind: str, questions: list[dict], count: int | None = None) -> dict:
 
 
 def cell_notices(
-    questions: list[dict], color: str, answer_conflict: bool, needs_review: bool,
+    questions: list[dict], answer_conflict: bool, needs_review: bool,
     modified_question_ids: set[str] = frozenset(),
 ) -> list[dict]:
     """Notifiche ordinate per priorità; question_id = la domanda a cui portare."""
@@ -42,19 +42,21 @@ def cell_notices(
         found.append(_notice(CONFLICT, [q for q in questions if q["is_stop_question"] and q["response"] == "yes"]))
     if needs_review:
         found.append(_notice(REVIEW, [q for q in questions if q["id"] in modified_question_ids]))
-    if color == "yellow":
-        missing = [q for q in questions if q["response"] == "missing"]
-        few_examples = [q for q in questions if q["response"] == "yes" and q["valid_examples"] < 2]
-        with_fakes = [q for q in questions if q["fake_examples"] > 0]
-        if missing:
-            found.append(_notice(MISSING, missing))
-        if few_examples:
-            found.append(_notice(FEW_EXAMPLES, few_examples))
-        if with_fakes:
-            found.append(_notice(FAKE, with_fakes, sum(q["fake_examples"] for q in with_fakes)))
+    missing = [q for q in questions if q["response"] == "missing"]
+    few_examples = [q for q in questions if q["response"] == "yes" and q["valid_examples"] < 2]
+    with_fakes = [q for q in questions if q["fake_examples"] > 0]
+    if missing:
+        found.append(_notice(MISSING, missing))
+    if few_examples:
+        found.append(_notice(FEW_EXAMPLES, few_examples))
+    if with_fakes:
+        found.append(_notice(FAKE, with_fakes, sum(q["fake_examples"] for q in with_fakes)))
     with_variation = [q for q in questions if q["internal_variation"]]
     if with_variation:
         found.append(_notice(VARIATION, with_variation))
+    if questions:
+        for notice in found:
+            notice["question_id"] = notice["question_id"] or questions[0]["id"]
     return sorted(found, key=lambda notice: PRIORITY.index(notice["kind"]))
 
 

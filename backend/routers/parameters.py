@@ -573,6 +573,8 @@ def quick_fill_parameter_answers(
             ))
             created += 1
             languages_touched.add(lang.id)
+        if lang.id in languages_touched:
+            models.back_to_draft_if_validated(lang)
 
     scope = (
         f"{len(active_questions)} selected question(s): {', '.join(q.id for q in active_questions)}. "
@@ -749,7 +751,7 @@ def get_parameter_by_language(
             "with_response": with_response_map.get(l.id, 0),
             "color": color,
             "notices": cell_notices(
-                questions, color, l.id in conflict_lang_ids, l.id in needs_review_lang_ids,
+                questions, l.id in conflict_lang_ids, l.id in needs_review_lang_ids,
                 {qid for lid, qid in marks if lid == l.id},
             ),
             "targets": jump_targets(questions),

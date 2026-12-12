@@ -52,6 +52,9 @@ def post_import_excel(
 
     logger.info("excel import started file=%r by=%s", file.filename, current_user.id)
     report = import_excel(db, contents, current_user.id)
+    if report.answers_changed:
+        models.back_to_draft_if_validated(db.get(models.Language, report.target_language_id))
+        db.commit()
     recompute = recompute_after_excel_import(db, report, background_tasks)
     return {**report.to_dict(), "recompute": recompute}
 

@@ -206,6 +206,22 @@ def test_quick_fill_records_aggregate_history_entry(db_fk):
     assert "6" in v.note  # 2 lingue x 3 question
 
 
+def test_quick_fill_sends_touched_validated_language_back_to_draft(db_fk):
+    user = _admin(db_fk)
+    _seed(db_fk, with_stop=False, n_langs=3)
+    for lang_id, status in (("L0", "validated"), ("L1", "validated"), ("L2", "submitted")):
+        db_fk.get(models.Language, lang_id).status = status
+    for qid in ("Q_NORM_1", "Q_NORM_2"):
+        db_fk.add(models.Answer(language_id="L1", question_id=qid, response_text="yes"))
+    db_fk.commit()
+
+    quick_fill_parameter_answers("P1", BackgroundTasks(), db=db_fk, current_user=user)
+    db_fk.commit()
+
+    statuses = {lang.id: lang.status for lang in db_fk.query(models.Language).all()}
+    assert statuses == {"L0": "draft", "L1": "validated", "L2": "submitted"}
+
+
 def test_quick_fill_empty_when_no_languages(db_fk):
     user = _admin(db_fk)
     param = models.ParameterDef(id="P1", position=1, name="P", is_active=True)

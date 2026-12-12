@@ -118,6 +118,11 @@ def normalize_language_status(raw) -> str:
     return LEGACY_LANGUAGE_STATUS_MAP.get((raw or "").strip().lower(), "draft")
 
 
+def back_to_draft_if_validated(language) -> None:
+    if language.status == "validated":
+        language.status = "draft"
+
+
 class Language(Base):
     __tablename__ = "languages"
     id = Column(String(10), primary_key=True)

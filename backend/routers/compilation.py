@@ -253,7 +253,7 @@ def get_language_compilation_data(lang_id: str, db: Session = Depends(get_db), c
             "stats": {"answered": answered_q, "total": total_q},
             "color": color,
             "notices": cell_notices(
-                question_summaries, color, answer_conflict_by_pid.get(p.id, False), needs_review_dict.get(p.id, False),
+                question_summaries, answer_conflict_by_pid.get(p.id, False), needs_review_dict.get(p.id, False),
                 marked_qids,
             ),
             "targets": jump_targets(question_summaries),
@@ -527,8 +527,8 @@ def save_parameter_block(lang_id: str, param_id: str, payload: ParameterBlockSav
                 user_id=current_user.id,
             )
 
-    if any_answer_changed and language.status == "validated":
-        language.status = "draft"
+    if any_answer_changed:
+        models.back_to_draft_if_validated(language)
 
     db.commit()
     # passo 1: dalle risposte appena salvate al valore grezzo di questo parametro

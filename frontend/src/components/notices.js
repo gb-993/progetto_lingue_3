@@ -84,8 +84,7 @@ export const blockNotices = (cell) => {
 export const questionNotices = (notices = [], questionId) =>
     notices
         .filter((notice) => kindOf(notice)?.onQuestion && (notice.question_ids || []).includes(questionId))
-        .sort((a, b) => PRIORITY.indexOf(a.kind) - PRIORITY.indexOf(b.kind))
-        .slice(0, 1);
+        .sort((a, b) => PRIORITY.indexOf(a.kind) - PRIORITY.indexOf(b.kind));
 
 export const BADGE_KINDS = Object.keys(NOTICE_KINDS).filter((kind) => NOTICE_KINDS[kind].onSquare);
 

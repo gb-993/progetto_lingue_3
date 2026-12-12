@@ -4,12 +4,19 @@ import api, { getApiErrorMessage } from '../api';
 import { compareText, searchMatches } from '../utils/search';
 import { saveFavorites } from '../utils/favorites';
 import useDismiss from '../utils/useDismiss';
+import { COLOR_CLASS } from './notices';
 
-export function FavoriteFlash({ kind, current, slide, onDone }) {
+export function FavoriteFlash({ kind, current, slide, onDone, where }) {
     if (slide?.to !== current.id) return null;
     return (
         <div key={current.id} className="fav-flash" role="status" aria-live="polite" onAnimationEnd={onDone}>
             {kind.label(current)}
+            {where && (
+                <span className="fav-flash__where">
+                    <span className={`sq ${COLOR_CLASS[where.color] || 'is-empty'}`} />
+                    {where.label}
+                </span>
+            )}
         </div>
     );
 }

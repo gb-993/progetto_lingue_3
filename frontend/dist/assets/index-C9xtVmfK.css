@@ -2170,7 +2170,17 @@ details.help-info > div { padding: .35rem .5rem; border-left: 3px solid var(--bo
   pointer-events: none;
   transform: translate(-50%, -50%);
   animation: fav-flash 0.9s ease-out forwards;
+  gap: 0.5rem;
 }
+.fav-flash__where {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  font-size: var(--fs-3);
+  font-weight: var(--fw-semibold);
+  color: var(--text-muted);
+}
+.fav-flash__where .sq { width: 0.8em; height: 0.8em; border-radius: 0.2em; }
 @keyframes fav-flash {
   0%, 50% { opacity: 1; }
   100% { opacity: 0; visibility: hidden; }
@@ -2211,6 +2221,7 @@ details.help-info > div { padding: .35rem .5rem; border-left: 3px solid var(--bo
   white-space: nowrap;
   overflow: hidden;
 }
+.where-box--wide { width: 21rem; grid-template-columns: 4fr 3fr; }
 .where-box__param { display: flex; align-items: center; justify-content: flex-end; gap: 0.35em; min-width: 0; }
 .where-box__text { overflow: hidden; text-overflow: ellipsis; }
 .where-box .sq { width: 0.8em; height: 0.8em; border-radius: 0.2em; }

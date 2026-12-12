@@ -134,11 +134,12 @@ def test_deleting_a_question_removes_its_marks(db):
     assert marks(db) == set()
 
 
-def test_moving_a_question_marks_it_in_the_new_parameter(db):
+def test_moving_a_question_marks_it_only_in_the_new_parameter(db):
     edit_question(db, "P1_Q2", parameter_id="P2")
 
     assert review_notice(db, "FRA", "P2")["question_id"] == "P1_Q2"
-    assert review_notice(db, "ITA", "P1") == {"kind": "review", "question_id": None, "question_ids": [], "count": 0}
+    assert review_notice(db, "ITA", "P1") is None
+    assert not db.query(models.LanguageParameterStatus).filter_by(parameter_id="P1", needs_review=True).count()
 
 
 def save_block_opened_at(db, language_id, parameter_id, question_id, opened_at):
