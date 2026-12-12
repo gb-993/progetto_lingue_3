@@ -9,6 +9,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useSiteOnline } from '../utils/usePresence';
 import api from '../api';
+import { quickScrollToTop } from '../utils/quickScroll';
 
 const THEME_STORAGE_KEY = 'pcm-theme';
 const SIDEBAR_COLLAPSED_KEY = 'pcm-sidebar-collapsed';
@@ -106,7 +107,7 @@ function BackToTop() {
             className="back-to-top"
             aria-label="Back to top"
             title="Back to top"
-            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            onClick={quickScrollToTop}
         >
             ↑
         </button>

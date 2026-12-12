@@ -4,6 +4,8 @@ import api from '../../api';
 import { useAuth } from '../../context/AuthContext';
 import { ActionsHeader, ActionsCell } from '../../components/ActionsMenu';
 import { COMPLETION_META } from '../../utils/completion';
+import { FavoriteStar } from '../../components/FavoriteNav';
+import { PARAMETER_FAVORITES, useFavoriteToggle } from '../../utils/favorites';
 
 export default function MyParameters() {
     const { isAdmin } = useAuth();
@@ -15,6 +17,7 @@ function AssignedParameterList() {
     const [parameters, setParameters] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
+    const favorites = useFavoriteToggle(PARAMETER_FAVORITES, setError);
 
     useEffect(() => {
         api.get('/api/user/dashboard')
@@ -38,13 +41,16 @@ function AssignedParameterList() {
                             <th>Name</th>
                             <th className="hide-mobile" title="Completion of the language squares (automatic)">Completion</th>
                             <th className="hide-mobile">Progress</th>
+                            <th className="col-fit">
+                                <FavoriteStar all isFavorite={favorites.allFavorite(parameters)} onToggle={() => favorites.toggleAll(parameters)} />
+                            </th>
                             <ActionsHeader />
                         </tr>
                     </thead>
                     <tbody>
                         {loading && (
                             <tr>
-                                <td colSpan="5" className="muted" style={{ textAlign: 'center', padding: '2rem' }}>Loading parameters…</td>
+                                <td colSpan="6" className="muted" style={{ textAlign: 'center', padding: '2rem' }}>Loading parameters…</td>
                             </tr>
                         )}
                         {parameters.map(parameter => {
@@ -61,6 +67,9 @@ function AssignedParameterList() {
                                     <td className="muted hide-mobile">
                                         {parameter.complete_languages}/{parameter.total_languages} languages
                                     </td>
+                                    <td className="col-fit">
+                                        <FavoriteStar isFavorite={favorites.favoriteIds.has(parameter.id)} onToggle={() => favorites.toggle(parameter)} />
+                                    </td>
                                     <ActionsCell>
                                         <Link to={`/parameters/${parameter.id}/data`} className="btn btn--primary">Data</Link>
                                     </ActionsCell>
@@ -69,7 +78,7 @@ function AssignedParameterList() {
                         })}
                         {parameters.length === 0 && !loading && (
                             <tr>
-                                <td colSpan="5" style={{ textAlign: 'center', padding: '2rem' }}>No parameters assigned.</td>
+                                <td colSpan="6" style={{ textAlign: 'center', padding: '2rem' }}>No parameters assigned.</td>
                             </tr>
                         )}
                     </tbody>

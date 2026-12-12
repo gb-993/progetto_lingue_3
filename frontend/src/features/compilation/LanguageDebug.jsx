@@ -4,6 +4,7 @@ import api from '../../api';
 import { ConflictMark, UncertainMark } from '../../components/Notice';
 import { NOTICE_KINDS } from '../../components/notices';
 import { languageDataPath } from '../../utils/languageLinks';
+import { quickScrollTo } from '../../utils/quickScroll';
 
 const SHOW_INACTIVE_KEY = 'language-debug.show-inactive-questions';
 
@@ -52,7 +53,7 @@ export default function LanguageDebug() {
     useEffect(() => {
         if (!debugData || !linkedParam || linkedScrollDoneRef.current) return;
         linkedScrollDoneRef.current = true;
-        document.getElementById(`p-${linkedParam}`)?.scrollIntoView({ block: 'center' });
+        quickScrollTo(document.getElementById(`p-${linkedParam}`), 'center');
     }, [debugData, linkedParam]);
 
     const handleRunDag = async () => {

@@ -305,6 +305,20 @@ class UserParameterAssignment(Base):
     __table_args__ = (UniqueConstraint('user_id', 'parameter_id', name='uq_user_parameter_assignment'),)
 
 
+class FavoriteLanguage(Base):
+    __tablename__ = "favorite_languages"
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    language_id = Column(String(10), ForeignKey("languages.id", onupdate="CASCADE", ondelete="CASCADE"), primary_key=True)
+    created_at = Column(DateTime, default=utc_now, nullable=False)
+
+
+class FavoriteParameter(Base):
+    __tablename__ = "favorite_parameters"
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    parameter_id = Column(String(10), ForeignKey("parameter_defs.id", onupdate="CASCADE", ondelete="CASCADE"), primary_key=True)
+    created_at = Column(DateTime, default=utc_now, nullable=False)
+
+
 class Question(Base):
     __tablename__ = "questions"
     id = Column(String(40), primary_key=True)

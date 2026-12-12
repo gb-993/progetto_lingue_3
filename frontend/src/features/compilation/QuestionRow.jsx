@@ -6,6 +6,7 @@ import useExampleClipboard from '../../utils/exampleClipboard';
 import { NOTICE_KINDS } from '../../components/notices';
 import { PresenceDot } from '../../components/Presence';
 import { NoticeIcon, NoticeToggle } from '../../components/Notice';
+import { quickScrollTo } from '../../utils/quickScroll';
 
 const exampleSelectStyles = {
     ...reactSelectStyles,
@@ -83,7 +84,7 @@ export default function QuestionRow({ question, value, onChange, currentLangId, 
     const cardRef = useRef(null);
     useEffect(() => {
         if (!isHighlighted && !scrollRequest) return;
-        cardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        quickScrollTo(cardRef.current, 'center');
     }, [isHighlighted, scrollRequest]);
 
     const { copied, copy: copyToClipboard, clear: clearClipboard } = useExampleClipboard();
@@ -286,33 +287,15 @@ export default function QuestionRow({ question, value, onChange, currentLangId, 
                 )}
             </div>
 
-            {(question.instruction || question.example_yes
-                || (value.response_text === 'no' && question.instruction_no)
-                || (['yes', 'unsure', 'missing'].includes(value.response_text) && question.instruction_yes)) && (
+            {(question.instruction || question.example_yes || question.instruction_yes || question.instruction_no) && (
                 <div className="qguide">
-                    {question.instruction && (
-                        <div className="qguide__item">
-                            <div className="qguide__label">Instructions</div>
-                            <div className="qguide__text">{question.instruction}</div>
-                        </div>
+                    <GuideItem label="Instructions" text={question.instruction} />
+                    <GuideItem label="Example YES" text={question.example_yes} />
+                    {['yes', 'unsure', 'missing'].includes(value.response_text) && (
+                        <GuideItem label="Instructions (YES)" text={question.instruction_yes} tone="yes" />
                     )}
-                    {question.example_yes && (
-                        <div className="qguide__item qguide__item--example">
-                            <div className="qguide__label">Example YES</div>
-                            <div className="qguide__text">{question.example_yes}</div>
-                        </div>
-                    )}
-                    {['yes', 'unsure', 'missing'].includes(value.response_text) && question.instruction_yes && (
-                        <div className="qguide__item qguide__item--yes">
-                            <div className="qguide__label">Instructions (YES)</div>
-                            <div className="qguide__text">{question.instruction_yes}</div>
-                        </div>
-                    )}
-                    {value.response_text === 'no' && question.instruction_no && (
-                        <div className="qguide__item qguide__item--no">
-                            <div className="qguide__label">Instructions (NO)</div>
-                            <div className="qguide__text">{question.instruction_no}</div>
-                        </div>
+                    {value.response_text === 'no' && (
+                        <GuideItem label="Instructions (NO)" text={question.instruction_no} tone="no" />
                     )}
                 </div>
             )}
@@ -576,6 +559,16 @@ export default function QuestionRow({ question, value, onChange, currentLangId, 
                     style={{ width: '100%', minHeight: 'auto', padding: 'var(--form-input-pad, 0.5rem)', resize: 'vertical' }}
                 />
             </section>
+        </div>
+    );
+}
+
+function GuideItem({ label, text, tone }) {
+    if (!text) return <div />;
+    return (
+        <div className={`qguide__item${tone ? ` qguide__item--${tone}` : ''}`}>
+            <div className="qguide__label">{label}</div>
+            <div className="qguide__text">{text}</div>
         </div>
     );
 }

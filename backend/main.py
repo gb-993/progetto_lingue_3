@@ -43,6 +43,7 @@ from routers import (auth,
                      archived_questions,
                      whats_new,
                      email,
+                     favorites,
                      presence)
 
 logger = logging.getLogger(__name__)
@@ -117,6 +118,7 @@ app.include_router(consents.router)
 app.include_router(parameters_graph.router)
 app.include_router(parameters.router)
 app.include_router(languages.router)
+app.include_router(favorites.router)
 app.include_router(questions.router)
 app.include_router(users.router)
 app.include_router(motivations.router)

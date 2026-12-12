@@ -234,7 +234,7 @@ export default function ParameterBlock({
                 paddingBottom: '0.5rem',
                 ...(presence.others > 0 ? {
                     position: 'sticky',
-                    top: 'var(--topbar-height)',
+                    top: 'calc(var(--topbar-height) + var(--ld-sticky-h, 0px))',
                     zIndex: 5,
                     paddingTop: '0.5rem',
                     background: 'var(--bg)',
@@ -254,11 +254,6 @@ export default function ParameterBlock({
                     <div className="qsec-title">
                         <span>Admin notes</span>
                         <PresenceDot presence={presence.at('admin-note')} />
-                        {savedAdminNote && !adminNoteDirty && (
-                            <span className="status ok" style={{ padding: '0.1rem 0.45rem' }}>
-                                saved
-                            </span>
-                        )}
                         {adminNoteDirty && (
                             <span className="status warn" style={{ padding: '0.1rem 0.45rem' }}>
                                 unsaved

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, useRef } from 'react';
 import {
     createBrowserRouter,
     RouterProvider,
@@ -56,14 +56,19 @@ import BackupRestore from './features/admin/BackupRestore';
 import WhatsNew from './features/admin/WhatsNew';
 import History from './features/history/History';
 import Taxonomy from './features/taxonomy/Taxonomy';
+import { quickScrollToTop } from './utils/quickScroll';
 
 const ParameterGraph = lazy(() => import('./features/parameters/ParameterGraph'));
 
 function ScrollToTop() {
-    const { pathname } = useLocation();
+    const { pathname, state } = useLocation();
+    const keepScroll = !!state?.keepScroll;
+    const lastPathnameRef = useRef(null);
     useEffect(() => {
-        window.scrollTo(0, 0);
-    }, [pathname]);
+        if (lastPathnameRef.current === pathname) return;
+        lastPathnameRef.current = pathname;
+        if (!keepScroll) quickScrollToTop();
+    }, [pathname, keepScroll]);
     return null;
 }
 

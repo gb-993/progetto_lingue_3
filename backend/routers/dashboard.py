@@ -154,35 +154,6 @@ def _user_name(user: models.User) -> str:
     return _user_label(user)["name"]
 
 
-def _add_who_and_when(db: Session, languages: list[dict], parameters: list[dict]) -> None:
-    language_users = {
-        lang_id: _user_name(user)
-        for lang_id, user in db.query(models.Language.id, models.User).join(
-            models.User, models.User.id == models.Language.assigned_user_id,
-        )
-    }
-    language_last = dict(
-        db.query(models.Answer.language_id, func.max(models.Answer.updated_at)).group_by(models.Answer.language_id)
-    )
-    for row in languages:
-        row["assigned"] = [language_users[row["id"]]] if row["id"] in language_users else []
-        row["last_change"] = _iso(language_last.get(row["id"]))
-
-    parameter_users: dict[str, list[str]] = {}
-    for param_id, user in db.query(models.UserParameterAssignment.parameter_id, models.User).join(
-        models.User, models.User.id == models.UserParameterAssignment.user_id,
-    ):
-        parameter_users.setdefault(param_id, []).append(_user_name(user))
-    parameter_last = dict(
-        db.query(models.Question.parameter_id, func.max(models.Answer.updated_at))
-        .join(models.Answer, models.Answer.question_id == models.Question.id)
-        .group_by(models.Question.parameter_id)
-    )
-    for row in parameters:
-        row["assigned"] = sorted(parameter_users.get(row["id"], []))
-        row["last_change"] = _iso(parameter_last.get(row["id"]))
-
-
 TEAM_ACTIVITY_DAYS = 7
 TEAM_ACTIVITY_LIMIT = 10
 TEAM_ACTIVITY_LANGUAGES = 3
@@ -287,15 +258,6 @@ def get_admin_dashboard(db: Session = Depends(get_db), current_user: models.User
         "assigned_user": _user_label(l.assigned_user),
     } for l in to_review_rows]
 
-    answerable_questions = _answerable_questions(db)
-    all_languages = db.query(models.Language).order_by(func.lower(models.Language.name_full)).all()
-    active_params = db.query(models.ParameterDef).filter(
-        models.ParameterDef.id.in_(list(answerable_questions)),
-    ).order_by(func.lower(models.ParameterDef.id)).all()
-    languages_progress = _language_progress(db, all_languages, answerable_questions)
-    parameters_progress = _parameter_progress(db, active_params, answerable_questions)
-    _add_who_and_when(db, languages_progress, parameters_progress)
-
     status_counts_rows = db.query(
         models.Language.status,
         func.count(models.Language.id),
@@ -340,8 +302,6 @@ def get_admin_dashboard(db: Session = Depends(get_db), current_user: models.User
         "last_worked_on": last_worked_on(db, current_user.id),
         "team_activity": team_activity(db),
         "to_review": to_review,
-        "languages_progress": languages_progress,
-        "parameters_progress": parameters_progress,
         "recent_changes": recent_changes,
         "languages_by_status": languages_by_status,
         "stats": {

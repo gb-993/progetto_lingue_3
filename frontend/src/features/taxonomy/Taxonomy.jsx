@@ -5,6 +5,7 @@ import ConfirmDialog from '../../components/ConfirmDialog';
 import NoticeToast from '../../components/NoticeToast';
 import usePersistentState from '../../utils/usePersistentState';
 import { compareText } from '../../utils/search';
+import { quickScrollTo } from '../../utils/quickScroll';
 
 const UNASSIGNED = 'unassigned';
 const KIND_LABEL = { top: 'top-family', family: 'subfamily', group: 'group' };
@@ -426,7 +427,7 @@ function Row({
     const languageCount = languages?.length ?? 0;
 
     useEffect(() => {
-        if (highlighted) rowRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        if (highlighted) quickScrollTo(rowRef.current, 'nearest');
     }, [highlighted]);
 
     const handleDragStart = (e) => {

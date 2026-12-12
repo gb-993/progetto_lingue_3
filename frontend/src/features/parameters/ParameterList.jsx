@@ -9,7 +9,10 @@ import ConfirmDialog from '../../components/ConfirmDialog';
 import NoticeToast from '../../components/NoticeToast';
 import { RowActionsMenu, DropdownItem, MenuButton, ActionsHeader, ActionsCell } from '../../components/ActionsMenu';
 import { downloadBlob } from '../../utils/download';
+import { downloadParameterPdf, downloadParameterDataXlsx } from './parameterDownloads';
 import { ActiveLabel } from '../../components/ActiveStatus';
+import { FavoriteStar } from '../../components/FavoriteNav';
+import { PARAMETER_FAVORITES, useFavoriteToggle } from '../../utils/favorites';
 
 const INITIAL_FILTERS = {
     schema: '',
@@ -41,6 +44,7 @@ export default function ParameterList() {
     const [notice, setNotice] = useState(null);
     const dismissNotice = useCallback(() => setNotice(null), []);
     const notify = (type, text) => setNotice({ type, text });
+    const favorites = useFavoriteToggle(PARAMETER_FAVORITES, (text) => notify('error', text));
 
     useEffect(() => {
         const load = async () => {
@@ -171,10 +175,7 @@ export default function ParameterList() {
 
     const onDownloadPdf = async (param) => {
         try {
-            await downloadBlob(
-                api.get(`/api/admin/parameters/${param.id}/pdf`, { responseType: 'blob' }),
-                `Parameter_${param.id}.pdf`
-            );
+            await downloadParameterPdf(param.id);
         } catch {
             notify('error', 'Error while downloading the PDF.');
         }
@@ -182,10 +183,7 @@ export default function ParameterList() {
 
     const onDownloadDataXlsx = async (param) => {
         try {
-            await downloadBlob(
-                api.get(`/api/admin/parameters/${param.id}/data-xlsx`, { responseType: 'blob' }),
-                `Parameter_${param.id}_data.xlsx`
-            );
+            await downloadParameterDataXlsx(param.id);
         } catch {
             notify('error', 'Error while downloading the data Excel.');
         }
@@ -404,13 +402,16 @@ export default function ParameterList() {
                             <th className="hide-mobile col-fit" title="Number of non-stop questions">#Q</th>
                             <th className="hide-mobile col-fit" title="Number of stop questions">#QS</th>
                             <th className="hide-mobile col-fit">Status</th>
+                            <th className="col-fit">
+                                <FavoriteStar all isFavorite={favorites.allFavorite(filteredParams)} onToggle={() => favorites.toggleAll(filteredParams)} />
+                            </th>
                             <ActionsHeader />
                         </tr>
                     </thead>
                     <tbody>
                         {loading && (
                             <tr>
-                                <td colSpan={canReorder ? 12 : 11} className="muted" style={{ textAlign: 'center', padding: '2rem' }}>Loading parameters…</td>
+                                <td colSpan={canReorder ? 13 : 12} className="muted" style={{ textAlign: 'center', padding: '2rem' }}>Loading parameters…</td>
                             </tr>
                         )}
                         {!loading && filteredParams.map(param => {
@@ -483,6 +484,9 @@ export default function ParameterList() {
                                     <td className="hide-mobile col-fit">
                                         <ActiveLabel isActive={param.is_active} />
                                     </td>
+                                    <td className="col-fit">
+                                        <FavoriteStar isFavorite={favorites.favoriteIds.has(param.id)} onToggle={() => favorites.toggle(param)} />
+                                    </td>
                                     <ActionsCell>
                                             <Link
                                                 to={`/parameters/${param.id}/data`}
@@ -507,7 +511,7 @@ export default function ParameterList() {
                         })}
                         {filteredParams.length === 0 && !loading && (
                             <tr>
-                                <td colSpan={canReorder ? 12 : 11} style={{ textAlign: 'center', padding: '2rem' }}>No parameter found.</td>
+                                <td colSpan={canReorder ? 13 : 12} style={{ textAlign: 'center', padding: '2rem' }}>No parameter found.</td>
                             </tr>
                         )}
                     </tbody>

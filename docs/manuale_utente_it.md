@@ -180,7 +180,7 @@ Una finestra **What's New** può comparire dopo il login per presentare le novit
 
 ![Dashboard amministratore con i pannelli riassuntivi](img/manuale/dashboard-admin.png)
 
-La dashboard è fatta di **pannelli**: cose da sistemare (**To fix**), ultimi elementi su cui hai lavorato, attività del gruppo, lingue in attesa di revisione, lingue per stato, avanzamento di lingue e parametri, ultime modifiche. Con **Customize dashboard** scegli quali pannelli vedere e dove metterli (trascinandoli). Quasi ogni voce è un link all'elemento corrispondente.
+La dashboard è fatta di **pannelli**: cose da sistemare (**To fix**), ultimi elementi su cui hai lavorato, attività del gruppo, lingue in attesa di revisione, lingue per stato, preferiti, ultime modifiche. Con **Customize dashboard** scegli quali pannelli vedere e dove metterli (trascinandoli). Quasi ogni voce è un link all'elemento corrispondente.
 
 ---
 
@@ -326,7 +326,7 @@ Sotto l'intestazione ci sono lo stato di revisione e il completamento.
 
 ![Griglia dei quadratini, uno per parametro](img/manuale/compilation-wizard.png)
 
-C'è un quadratino per ogni parametro attivo: cliccandolo apri il suo blocco di domande. La casella di ricerca porta direttamente a un parametro.
+C'è un quadratino per ogni parametro attivo: cliccandolo apri il suo blocco di domande. La casella di ricerca filtra i quadratini mentre digiti.
 
 Il colore dice quanto è compilato il parametro, e dei piccoli segni possono avvisare di cose da controllare (conflitti tra risposte, domande modificate, internal variation). Il pulsante **Legend** spiega colori e segni; passando su un quadratino vedi i dettagli e puoi andare alla domanda interessata.
 

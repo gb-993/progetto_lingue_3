@@ -722,7 +722,7 @@ Query analitiche Q1-Q13 (Q4-Q6, Q8-Q9 e Q12-Q13 condividono endpoint). Vedi [Que
 
 ### `/api/admin/dashboard`, `/api/user/dashboard` ([routers/dashboard.py](backend/routers/dashboard.py))
 
-Aggregati per il widget Dashboard (admin: cose da sistemare, lingue da revisionare, avanzamento, ultime modifiche; user: lingue e parametri assegnati).
+Aggregati per il widget Dashboard (admin: cose da sistemare, lingue da revisionare, lingue per stato, ultime modifiche; user: lingue e parametri assegnati).
 
 ### `/api/admin/backups`, `/api/admin/backups/parameters` ([routers/backup.py](backend/routers/backup.py), [routers/parameters_backup.py](backend/routers/parameters_backup.py))
 

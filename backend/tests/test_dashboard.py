@@ -145,32 +145,6 @@ def test_parametri_needs_work(db_session):
     assert _to_fix(db_session, admin)["needs_work"] == [{"id": "P1", "sections": ["questions"]}]
 
 
-def test_avanzamento_per_lingua_e_per_parametro(db_session):
-    admin = _seed_admin(db_session)
-    db_session.add(models.Language(id="BUL", name_full="Bulgarian", position=2))
-    db_session.commit()
-    _answer(db_session, "P1_01", "no")
-    _answer(db_session, "P1_02", "no")
-
-    data = get_admin_dashboard(db=db_session, current_user=admin)
-    languages = [(row["id"], row["complete_params"], row["total_params"]) for row in data["languages_progress"]]
-    assert languages == [("BUL", 0, 1), ("ITA", 1, 1)]
-    assert [(row["id"], row["complete_languages"], row["total_languages"]) for row in data["parameters_progress"]] == [
-        ("P1", 1, 2),
-    ]
-
-
-def test_parametri_spenti_fuori_dall_avanzamento(db_session):
-    admin = _seed_admin(db_session)
-    db_session.add(models.ParameterDef(id="OFF", position=2, name="OFF", is_active=False))
-    db_session.add(models.Question(id="OFF_01", parameter_id="OFF", text="q", is_active=True))
-    db_session.commit()
-
-    data = get_admin_dashboard(db=db_session, current_user=admin)
-    assert [row["id"] for row in data["parameters_progress"]] == ["P1"]
-    assert data["languages_progress"][0]["total_params"] == 1
-
-
 def test_last_worked_on_una_riga_per_blocco_dalla_piu_recente(db_session):
     from datetime import timedelta
     from time_utils import utc_now
@@ -217,25 +191,6 @@ def test_last_worked_on_fino_al_limite(db_session):
 
     items = get_admin_dashboard(db=db_session, current_user=admin)["last_worked_on"]
     assert [i["id"] for i in items] == [f"P{i}" for i in range(LAST_WORKED_ON_LIMIT)]
-
-
-def test_assegnatari_e_ultima_modifica(db_session):
-    admin = _seed_admin(db_session)
-    linguist = models.User(email="ross@example.com", hashed_password="x", role="user", name="Anna", surname="Rossi")
-    db_session.add(linguist)
-    db_session.flush()
-    db_session.get(models.Language, "ITA").assigned_user_id = linguist.id
-    db_session.add(models.UserParameterAssignment(user_id=linguist.id, parameter_id="P1"))
-    db_session.commit()
-    _answer(db_session, "P1_01", "no")
-
-    data = get_admin_dashboard(db=db_session, current_user=admin)
-    language = data["languages_progress"][0]
-    parameter = data["parameters_progress"][0]
-    assert language["assigned"] == ["Anna Rossi"]
-    assert parameter["assigned"] == ["Anna Rossi"]
-    assert language["last_change"] is not None
-    assert parameter["last_change"] == language["last_change"]
 
 
 def test_team_activity_per_persona(db_session):

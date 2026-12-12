@@ -639,3 +639,144 @@ def test_online_flag_in_accounts_only_for_super_admin(site):
     assert online[site.linguist.id] is True
     assert online[site.other_linguist.id] is False
     assert all("online" not in a for a in as_admin)
+
+
+def _set_favorites(site, kind, ids, favorite, user):
+    return site.call("PATCH", f"/api/me/favorite-{kind}", user=user, json={"ids": ids, "favorite": favorite})
+
+
+def _favorite_ids(site, user):
+    return [lang["id"] for lang in site.call("GET", "/api/me/favorite-languages", user=user).json()]
+
+
+def test_favorite_languages_are_added_listed_and_removed(site):
+    assert _set_favorites(site, "languages", ["ITA"], True, user=site.linguist).status_code == 200
+    assert _set_favorites(site, "languages", ["ITA"], True, user=site.linguist).status_code == 200
+
+    assert site.call("GET", "/api/me/favorite-languages", user=site.linguist).json() == [{"id": "ITA", "name_full": "Italian"}]
+
+    assert _set_favorites(site, "languages", ["ITA"], False, user=site.linguist).status_code == 200
+    assert _set_favorites(site, "languages", ["ITA"], False, user=site.linguist).status_code == 200
+    assert _favorite_ids(site, site.linguist) == []
+
+
+def test_favorite_languages_belong_to_each_user(site):
+    _set_favorites(site, "languages", ["ENG"], True, user=site.admin)
+    _set_favorites(site, "languages", ["ITA"], True, user=site.super_admin)
+
+    assert _favorite_ids(site, site.admin) == ["ENG"]
+    assert _favorite_ids(site, site.super_admin) == ["ITA"]
+
+
+def test_favorite_languages_are_sorted_by_id(site):
+    site.db.add(models.Language(id="abc", name_full="Abc", position=3, status="draft"))
+    site.db.commit()
+    for lang_id in ("ITA", "abc", "ENG"):
+        _set_favorites(site, "languages", [lang_id], True, user=site.admin)
+
+    assert _favorite_ids(site, site.admin) == ["abc", "ENG", "ITA"]
+
+
+def test_linguist_cannot_favorite_a_language_of_someone_else(site):
+    assert _set_favorites(site, "languages", ["ENG"], True, user=site.linguist).status_code == 403
+    assert _set_favorites(site, "languages", ["NOPE"], True, user=site.linguist).status_code == 404
+    assert _favorite_ids(site, site.linguist) == []
+
+
+def test_favorite_of_a_language_no_longer_assigned_is_hidden(site):
+    _set_favorites(site, "languages", ["ITA"], True, user=site.linguist)
+    site.db.query(models.Language).filter_by(id="ITA").update({"assigned_user_id": site.other_linguist.id})
+    site.db.commit()
+
+    assert _favorite_ids(site, site.linguist) == []
+
+
+def test_deleting_an_account_removes_its_favorite_languages(site):
+    _set_favorites(site, "languages", ["ENG"], True, user=site.other_linguist)
+
+    assert site.call("DELETE", f"/api/admin/accounts/{site.other_linguist.id}", user=site.admin).status_code == 200
+    assert site.db.query(models.FavoriteLanguage).count() == 0
+
+
+def _favorite_parameter_ids(site, user):
+    return [param["id"] for param in site.call("GET", "/api/me/favorite-parameters", user=user).json()]
+
+
+def test_favorite_parameters_are_added_listed_and_removed(site):
+    _assign_parameter(site, site.linguist)
+    assert _set_favorites(site, "parameters", ["P1"], True, user=site.linguist).status_code == 200
+    assert _set_favorites(site, "parameters", ["P1"], True, user=site.linguist).status_code == 200
+
+    assert site.call("GET", "/api/me/favorite-parameters", user=site.linguist).json() == [{"id": "P1", "name": "P1"}]
+
+    assert _set_favorites(site, "parameters", ["P1"], False, user=site.linguist).status_code == 200
+    assert _set_favorites(site, "parameters", ["P1"], False, user=site.linguist).status_code == 200
+    assert _favorite_parameter_ids(site, site.linguist) == []
+
+
+def test_favorite_parameters_belong_to_each_user_and_are_sorted_by_id(site):
+    _add_second_parameter(site)
+    for param_id in ("P2", "P1"):
+        _set_favorites(site, "parameters", [param_id], True, user=site.admin)
+    _set_favorites(site, "parameters", ["P2"], True, user=site.super_admin)
+
+    assert _favorite_parameter_ids(site, site.admin) == ["P1", "P2"]
+    assert _favorite_parameter_ids(site, site.super_admin) == ["P2"]
+
+
+def test_linguist_cannot_favorite_a_parameter_not_assigned(site):
+    assert _set_favorites(site, "parameters", ["P1"], True, user=site.linguist).status_code == 403
+    assert _set_favorites(site, "parameters", ["NOPE"], True, user=site.linguist).status_code == 404
+    assert _favorite_parameter_ids(site, site.linguist) == []
+
+
+def test_favorite_of_a_parameter_no_longer_assigned_is_hidden(site):
+    _assign_parameter(site, site.linguist)
+    _set_favorites(site, "parameters", ["P1"], True, user=site.linguist)
+    site.db.query(models.UserParameterAssignment).delete()
+    site.db.commit()
+
+    assert _favorite_parameter_ids(site, site.linguist) == []
+
+
+def test_my_parameters_lists_only_accessible_parameters(site):
+    _add_second_parameter(site)
+    _assign_parameter(site, site.linguist, "P2")
+
+    assert site.call("GET", "/api/me/parameters", user=site.linguist).json() == [{"id": "P2", "name": "P2"}]
+    assert [p["id"] for p in site.call("GET", "/api/me/parameters", user=site.admin).json()] == ["P1", "P2"]
+    assert site.call("GET", "/api/me/parameters").status_code == 401
+
+
+def test_deleting_an_account_removes_its_favorite_parameters(site):
+    _assign_parameter(site, site.other_linguist)
+    _set_favorites(site, "parameters", ["P1"], True, user=site.other_linguist)
+
+    assert site.call("DELETE", f"/api/admin/accounts/{site.other_linguist.id}", user=site.admin).status_code == 200
+    assert site.db.query(models.FavoriteParameter).count() == 0
+
+
+def test_many_favorites_are_added_and_removed_at_once(site):
+    _add_second_parameter(site)
+
+    assert _set_favorites(site, "parameters", ["P2", "P1"], True, user=site.admin).status_code == 200
+    assert _set_favorites(site, "parameters", ["P1", "P2"], True, user=site.admin).status_code == 200
+    assert _favorite_parameter_ids(site, site.admin) == ["P1", "P2"]
+    assert _set_favorites(site, "languages", ["ITA", "ENG"], True, user=site.admin).status_code == 200
+    assert _favorite_ids(site, site.admin) == ["ENG", "ITA"]
+
+    assert _set_favorites(site, "parameters", ["P1", "P2"], False, user=site.admin).status_code == 200
+    assert _set_favorites(site, "languages", ["ENG"], False, user=site.admin).status_code == 200
+    assert _favorite_parameter_ids(site, site.admin) == []
+    assert _favorite_ids(site, site.admin) == ["ITA"]
+
+
+def test_adding_many_favorites_is_all_or_nothing(site):
+    assert _set_favorites(site, "languages", ["ITA", "ENG"], True, user=site.linguist).status_code == 403
+    assert _set_favorites(site, "languages", ["ITA", "NOPE"], True, user=site.linguist).status_code == 404
+    assert _favorite_ids(site, site.linguist) == []
+
+
+def test_favorites_update_requires_login(site):
+    assert site.call("PATCH", "/api/me/favorite-languages", json={"ids": ["ITA"], "favorite": True}).status_code == 401
+    assert site.call("PATCH", "/api/me/favorite-parameters", json={"ids": ["P1"], "favorite": True}).status_code == 401

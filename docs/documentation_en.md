@@ -730,7 +730,7 @@ Analytic queries Q1-Q13 (Q4-Q6, Q8-Q9 and Q12-Q13 share endpoints). See [Queries
 
 ### `/api/admin/dashboard`, `/api/user/dashboard` ([routers/dashboard.py](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/routers/dashboard.py))
 
-Aggregates for the Dashboard widget (admin: things to fix, languages awaiting review, progress, latest changes; user: assigned languages and parameters).
+Aggregates for the Dashboard widget (admin: things to fix, languages awaiting review, languages by status, latest changes; user: assigned languages and parameters).
 
 ### `/api/admin/backups`, `/api/admin/backups/parameters` ([routers/backup.py](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/routers/backup.py), [routers/parameters_backup.py](https://github.com/gb-993/progetto_lingue_3/blob/main/backend/routers/parameters_backup.py))
 

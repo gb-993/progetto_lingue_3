@@ -8,6 +8,7 @@ import { MenuButton } from '../../components/ActionsMenu';
 import { needsWorkLabels, firstNeedsWorkSection } from '../parameters/needsWork';
 import { formatBackendDate, parseBackendDate } from '../../utils/dateFormat';
 import { languageDataPath } from '../../utils/languageLinks';
+import { useFavorites, LANGUAGE_FAVORITES, PARAMETER_FAVORITES } from '../../utils/favorites';
 
 // Asse B (review): senza colori
 const STATUS_BADGE = {
@@ -66,11 +67,10 @@ export default function Dashboard() {
 const WIDGETS = [
     { key: 'to-fix', label: 'To fix' },
     { key: 'last-worked-on', label: 'Last worked on' },
+    { key: 'favorites', label: 'Favorites' },
     { key: 'team-activity', label: 'Team activity' },
     { key: 'awaiting-review', label: 'Awaiting Review' },
     { key: 'languages-by-status', label: 'Languages by Status' },
-    { key: 'languages-progress', label: 'Languages' },
-    { key: 'parameters-progress', label: 'Parameters' },
     { key: 'latest-changes', label: 'Latest Changes' },
 ];
 const LATEST_CHANGES = 'latest-changes';
@@ -81,11 +81,10 @@ const DEFAULT_LAYOUT = {
         'last-worked-on': [1, 1],
         'to-fix': [1, 2],
         [LATEST_CHANGES]: [2, 1],
-        'languages-progress': [1, 3],
-        'parameters-progress': [2, 3],
-        'team-activity': [1, 4],
-        'awaiting-review': [2, 4],
-        'languages-by-status': [1, 5],
+        'team-activity': [1, 3],
+        'awaiting-review': [2, 3],
+        'languages-by-status': [1, 4],
+        favorites: [2, 4],
     },
 };
 const WIDGETS_STORAGE_KEY = 'pcm-dashboard-widgets';
@@ -195,7 +194,6 @@ function withExpansion(positions, expanded) {
 
 const PanelContext = createContext(null);
 const SELF_EXPANDING_WIDGETS = ['to-fix'];
-const SCROLLING_WIDGETS = ['languages-progress', 'parameters-progress'];
 
 const labelOf = (key) => WIDGETS.find(w => w.key === key).label;
 
@@ -220,8 +218,7 @@ function EditablePanel({ placement, editing, expanded, onExpand, dragging, dropT
     const { key: panelKey, column, row, span } = placement;
     const panelRef = useRef(null);
     const [overflowing, setOverflowing] = useState(false);
-    const scrolling = SCROLLING_WIDGETS.includes(panelKey);
-    const ownToggle = scrolling || SELF_EXPANDING_WIDGETS.includes(panelKey);
+    const ownToggle = SELF_EXPANDING_WIDGETS.includes(panelKey);
 
     useEffect(() => {
         const list = panelRef.current?.querySelector('.counter-list');
@@ -244,7 +241,7 @@ function EditablePanel({ placement, editing, expanded, onExpand, dragging, dropT
 
     const showToggle = !editing && !ownToggle && (expanded || overflowing);
     const classes = ['dashboard-panel'];
-    if (scrolling || expanded) classes.push('is-scrollable');
+    if (expanded) classes.push('is-scrollable');
     if (showToggle) classes.push('has-toggle');
     if (editing) classes.push('is-editing');
     if (dragging === panelKey) classes.push('is-dragging');
@@ -322,30 +319,16 @@ function AdminDashboard() {
     if (error) return <div className="container alert alert-error">{error}</div>;
     if (!data) return null;
 
-    const { to_fix, last_worked_on, team_activity, to_review, languages_progress, parameters_progress, languages_by_status, stats, recent_changes } = data;
+    const { to_fix, last_worked_on, team_activity, to_review, languages_by_status, stats, recent_changes } = data;
     const cards = {
         'to-fix': <ToFixCard key="to-fix" data={to_fix} />,
         [LATEST_CHANGES]: <LatestChangesCard key={LATEST_CHANGES} items={recent_changes} />,
         'last-worked-on': <LastWorkedOnCard key="last-worked-on" items={last_worked_on} />,
+        favorites: <FavoritesCard key="favorites" />,
         'team-activity': <TeamActivityCard key="team-activity" people={team_activity} />,
         'awaiting-review': <PendingApprovalsCard key="awaiting-review" items={to_review} />,
         'languages-by-status': (
             <LanguagesByStatusCard key="languages-by-status" byStatus={stats.by_status} byStatusList={languages_by_status} />
-        ),
-        'languages-progress': (
-            <ProgressCard key="languages-progress" title="Languages" rows={languages_progress.map(l => ({
-                id: l.id, shown: l.name_full, name: `${l.name_full} (${l.id})`, to: `/languages/${l.id}/data`,
-                label: `${l.complete_params}/${l.total_params}`, pct: l.progress_pct,
-                completion: l.completion, forced: l.completion_forced,
-                who: l.assigned, when: l.last_change,
-            }))} />
-        ),
-        'parameters-progress': (
-            <ProgressCard key="parameters-progress" title="Parameters" rows={parameters_progress.map(p => ({
-                id: p.id, shown: p.id, name: `${p.id} – ${p.name}`, to: `/parameters/${p.id}/data`,
-                label: `${p.complete_languages}/${p.total_languages}`, pct: p.progress_pct, completion: p.completion,
-                who: p.assigned, when: p.last_change,
-            }))} />
         ),
     };
     const { positions } = layout;
@@ -450,6 +433,7 @@ function PendingApprovalsCard({ items }) {
 }
 
 function LanguagesByStatusCard({ byStatus, byStatusList }) {
+    const panel = useContext(PanelContext);
     const safe = byStatus || {};
     const lists = byStatusList || {};
     const [expanded, setExpanded] = useState(null);
@@ -460,78 +444,46 @@ function LanguagesByStatusCard({ byStatus, byStatusList }) {
         { key: 'validated', label: 'Validated', color: 'var(--text)' },
     ];
 
-    const toggle = (key) => setExpanded(prev => (prev === key ? null : key));
+    const close = () => {
+        setExpanded(null);
+        panel?.collapse();
+    };
     const expandedCell = cells.find(c => c.key === expanded);
     const expandedList = expanded ? (lists[expanded] || []) : [];
 
     return (
         <div className="card counter-card">
             <h3 className="admin-label">Languages by Status</h3>
-            <div className="counter-list">
-                <div className="status-grid">
-                    {cells.map(c => {
-                        const isActive = expanded === c.key;
-                        return (
+            <div className="counter-list status-card">
+                {expanded ? (
+                    <>
+                        <div className="status-list__head">
+                            <span>{expandedCell.label} ({expandedList.length})</span>
+                            <button type="button" className="status-list__close" onClick={close} title="Close" aria-label="Close">×</button>
+                        </div>
+                        {expandedList.length === 0 ? (
+                            <p className="muted" style={{ margin: 0 }}>No languages with this status.</p>
+                        ) : expandedList.map(l => (
+                            <Link key={l.id} to={`/languages/${l.id}/data`} title={l.name_full} className="worked-row hover-row">
+                                <span className="row-main">{l.name_full}</span>
+                                <span className="muted">{l.id}</span>
+                            </Link>
+                        ))}
+                    </>
+                ) : (
+                    <div className="status-grid">
+                        {cells.map(c => (
                             <button
                                 key={c.key}
                                 type="button"
-                                onClick={() => toggle(c.key)}
-                                className={`status-cell${isActive ? ' is-active' : ''}`}
+                                onClick={() => setExpanded(c.key)}
+                                className="status-cell"
                                 title={`Show ${c.label.toLowerCase()} languages`}
                             >
-                                <div className="status-num" style={{ color: c.color }}>
-                                    {safe[c.key] || 0}
-                                </div>
-                                <div className="status-lab">{c.label}</div>
+                                <span className="status-num" style={{ color: c.color }}>{safe[c.key] || 0}</span>
+                                <span className="status-lab">{c.label}</span>
                             </button>
-                        );
-                    })}
-                </div>
-
-                {expanded && (
-                    <div style={{
-                        marginTop: '0.4rem',
-                        border: '1px solid var(--border)',
-                        borderRadius: '5px',
-                        background: 'var(--surface)',
-                        color: 'var(--text)',
-                    }}>
-                        <div style={{
-                            display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                            padding: '0.25rem 0.5rem', borderBottom: '1px solid var(--border)',
-                            fontSize: 'var(--fs-sm)', fontWeight: 'var(--fw-semibold)', color: 'var(--text-muted)',
-                        }}>
-                            <span>{expandedCell?.label} ({expandedList.length})</span>
-                            <button
-                                type="button"
-                                onClick={() => setExpanded(null)}
-                                style={{
-                                    background: 'none', border: 'none', cursor: 'pointer',
-                                    color: 'var(--text-muted)', fontSize: '0.95rem', lineHeight: 1, padding: '0 0.2rem',
-                                }}
-                                title="Close"
-                                aria-label="Close"
-                            >
-                                ×
-                            </button>
-                        </div>
-                        {expandedList.length === 0 ? (
-                            <p className="muted" style={{ margin: 0, padding: '0.4rem 0.5rem' }}>
-                                No languages with this status.
-                            </p>
-                        ) : (
-                            <div style={{ padding: '0.2rem 0.5rem' }}>
-                                {expandedList.map(l => (
-                                    <Link key={l.id} to={`/languages/${l.id}/data`} title={l.name_full} className="hover-row" style={{
-                                        display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                                        fontSize: 'var(--fs-md)', paddingBlock: '0.15rem',
-                                    }}>
-                                        <span className="row-main">{l.name_full}</span>
-                                        <span className="muted">{l.id}</span>
-                                    </Link>
-                                ))}
-                            </div>
-                        )}
+                        ))}
                     </div>
                 )}
             </div>
@@ -575,6 +527,42 @@ function LastWorkedOnCard({ items }) {
     );
 }
 
+function FavoritesCard() {
+    const [languages] = useFavorites(LANGUAGE_FAVORITES);
+    const [parameters] = useFavorites(PARAMETER_FAVORITES);
+    const groups = [
+        {
+            label: 'Languages',
+            rows: languages.map(l => ({ id: l.id, main: l.name_full, side: l.id, to: languageDataPath(l.id) })),
+        },
+        {
+            label: 'Parameters',
+            rows: parameters.map(p => ({ id: p.id, main: p.id, side: p.name, to: `/parameters/${encodeURIComponent(p.id)}/data` })),
+        },
+    ].filter(group => group.rows.length > 0);
+
+    return (
+        <div className="card counter-card">
+            <h3 className="admin-label">Favorites</h3>
+            <div className="counter-list">
+                {groups.length === 0 ? (
+                    <p className="muted" style={{ margin: '0.25rem 0 0' }}>No favorites yet.</p>
+                ) : groups.map(group => (
+                    <div key={group.label} className="favorite-group">
+                        <div className="favorite-group__label muted">{group.label}</div>
+                        {group.rows.map(row => (
+                            <Link key={row.id} to={row.to} title={`${row.main} — ${row.side}`} className="worked-row favorite-row hover-row">
+                                <span className="row-main">{row.main}</span>
+                                <span className="muted">{row.side}</span>
+                            </Link>
+                        ))}
+                    </div>
+                ))}
+            </div>
+        </div>
+    );
+}
+
 function teamActivityText(person) {
     const parts = [];
     if (person.answers) {
@@ -598,32 +586,6 @@ function TeamActivityCard({ people }) {
                         <span className="team-row__what">{teamActivityText(person)}</span>
                         <span className="muted" title={formatBackendDate(person.last_at)}>{fmtAgo(person.last_at)}</span>
                     </div>
-                ))}
-            </div>
-        </div>
-    );
-}
-
-function ProgressCard({ title, rows }) {
-    return (
-        <div className="card counter-card">
-            <h3 className="admin-label">{title}</h3>
-            <div className="counter-list" style={{ marginTop: '0.25rem' }}>
-                {rows.map(row => (
-                    <Link
-                        key={row.id}
-                        to={row.to}
-                        className="progress-row hover-row"
-                        title={`${row.name} · ${row.pct}% · ${completionMeta(row.completion).label}${row.forced ? ' (forced by a super-admin)' : ''}`}
-                    >
-                        <span className="progress-row__name row-main">{row.shown}</span>
-                        <span className="assignment-row__bar">
-                            <span style={{ width: `${row.pct}%`, background: completionMeta(row.completion).color }} />
-                        </span>
-                        <span className="progress-row__label">{row.label}</span>
-                        <span className="progress-row__who" title={row.who.join(', ')}>{row.who.join(', ') || '—'}</span>
-                        <span className="progress-row__when" title={formatBackendDate(row.when)}>{fmtAgo(row.when)}</span>
-                    </Link>
                 ))}
             </div>
         </div>

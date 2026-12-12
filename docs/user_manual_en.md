@@ -178,7 +178,7 @@ A **What's New** window may appear after login to present new features: you see 
 
 ![Admin dashboard with its summary panels](img/manuale/dashboard-admin.png)
 
-The dashboard is made of **panels**: things to fix (**To fix**), the items you worked on last, team activity, languages awaiting review, languages by status, progress of languages and parameters, latest changes. **Customize dashboard** lets you choose which panels to show and drag them into place. Almost every entry links to the item itself.
+The dashboard is made of **panels**: things to fix (**To fix**), the items you worked on last, team activity, languages awaiting review, languages by status, favorites, latest changes. **Customize dashboard** lets you choose which panels to show and drag them into place. Almost every entry links to the item itself.
 
 ---
 
@@ -324,7 +324,7 @@ Below the header are the review status and the completion.
 
 ![Grid of squares, one per parameter](img/manuale/compilation-wizard.png)
 
-There is one square for each active parameter: click it to open its block of questions. The search box jumps to a parameter.
+There is one square for each active parameter: click it to open its block of questions. The search box filters the squares as you type.
 
 The colour tells how far the parameter is compiled, and small marks may warn about things to check (conflicting answers, modified questions, internal variation). The **Legend** button explains colours and marks; hover a square to see details and jump to the question concerned.
 

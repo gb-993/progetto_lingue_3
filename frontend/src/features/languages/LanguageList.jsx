@@ -12,6 +12,8 @@ import LanguageMap from './LanguageMap';
 import { downloadBlob, saveBlob, saveResponse } from '../../utils/download';
 import useJobPolling from '../../utils/useJobPolling';
 import { COMPLETION_META } from '../../utils/completion';
+import { FavoriteStar } from '../../components/FavoriteNav';
+import { LANGUAGE_FAVORITES, useFavoriteToggle } from '../../utils/favorites';
 
 // Asse B (review): senza colori
 const STATUS_BADGE = {
@@ -80,6 +82,7 @@ export default function LanguageList() {
     // funzione stabile per il timer del toast
     const dismissNotice = useCallback(() => setNotice(null), []);
     const notify = (type, text) => setNotice({ type, text });
+    const favorites = useFavoriteToggle(LANGUAGE_FAVORITES, (text) => notify('error', text));
 
     const reloadLanguages = async () => {
         const res = await api.get('/api/admin/languages');
@@ -665,13 +668,16 @@ export default function LanguageList() {
                             <th className="hide-mobile">Top family</th>
                             <th className="hide-mobile">Subfamily</th>
                             <th className="hide-mobile">Group</th>
+                            <th className="col-fit">
+                                <FavoriteStar all isFavorite={favorites.allFavorite(filteredLanguages)} onToggle={() => favorites.toggleAll(filteredLanguages)} />
+                            </th>
                             <ActionsHeader />
                         </tr>
                     </thead>
                     <tbody>
                         {loading && (
                             <tr>
-                                <td colSpan="9" className="muted" style={{ textAlign: 'center', padding: '2rem' }}>Loading languages…</td>
+                                <td colSpan="10" className="muted" style={{ textAlign: 'center', padding: '2rem' }}>Loading languages…</td>
                             </tr>
                         )}
                         {!loading && filteredLanguages.map(lang => (
@@ -691,6 +697,9 @@ export default function LanguageList() {
                                 <td className="muted hide-mobile">{lang.top_level_family || '—'}</td>
                                 <td className="muted hide-mobile">{lang.family || '—'}</td>
                                 <td className="muted hide-mobile">{lang.grp || '—'}</td>
+                                <td className="col-fit">
+                                    <FavoriteStar isFavorite={favorites.favoriteIds.has(lang.id)} onToggle={() => favorites.toggle(lang)} />
+                                </td>
                                 <ActionsCell>
                                         <Link to={`/languages/${lang.id}/data`} className="btn btn--primary">Data</Link>
                                         {isAdmin && (
@@ -708,7 +717,7 @@ export default function LanguageList() {
                         ))}
                         {filteredLanguages.length === 0 && !loading && (
                             <tr>
-                                <td colSpan="9" style={{ textAlign: 'center', padding: '2rem' }}>No language found.</td>
+                                <td colSpan="10" style={{ textAlign: 'center', padding: '2rem' }}>No language found.</td>
                             </tr>
                         )}
                     </tbody>

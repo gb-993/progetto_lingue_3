@@ -212,6 +212,8 @@ def delete_account(user_id: int, db: Session = Depends(get_db), current_user: mo
 
     db.query(models.Language).filter(models.Language.assigned_user_id == user_id).update({"assigned_user_id": None})
     db.query(models.UserParameterAssignment).filter(models.UserParameterAssignment.user_id == user_id).delete()
+    db.query(models.FavoriteLanguage).filter(models.FavoriteLanguage.user_id == user_id).delete()
+    db.query(models.FavoriteParameter).filter(models.FavoriteParameter.user_id == user_id).delete()
 
     deleted_role = target_user.role
     db.delete(target_user)

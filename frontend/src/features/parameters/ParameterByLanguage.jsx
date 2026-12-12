@@ -1,6 +1,11 @@
-import { useState, useEffect, useMemo, useRef } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import api from '../../api';
+import { fetchCached, freshCached, prefetchCached } from '../../utils/pageCache';
+import FavoriteNav, { FavoriteFlash } from '../../components/FavoriteNav';
+import { PARAMETER_FAVORITES, favoriteNeighbors, useFavorites } from '../../utils/favorites';
+import { MenuButton, DropdownItem } from '../../components/ActionsMenu';
+import { downloadParameterPdf, downloadParameterDataXlsx } from './parameterDownloads';
 import { useAuth } from '../../context/AuthContext';
 import ParameterBlock from '../compilation/ParameterBlock';
 import useUnsavedChangesGuard from '../../utils/useUnsavedChangesGuard';
@@ -12,6 +17,9 @@ import WizardLegend from '../../components/WizardLegend';
 import { blockNotices, noticesAriaText, COLOR_CLASS } from '../../components/notices';
 import SquarePopover from '../compilation/SquarePopover';
 import useSquarePopover from '../compilation/useSquarePopover';
+import { quickScrollTo } from '../../utils/quickScroll';
+import WhereBox from '../compilation/WhereBox';
+import { useReadingQuestion, useStickyHeadHeight } from '../compilation/useStickyHead';
 
 // un parametro, un quadratino per lingua
 
@@ -30,12 +38,18 @@ const INITIAL_FILTERS = {
 
 export default function ParameterByLanguage() {
     const { id: paramId } = useParams();
-    const { isAdmin } = useAuth();
+    const { user, isAdmin } = useAuth();
+    const navigate = useNavigate();
 
     const [meta, setMeta] = useState(null);
     const [languages, setLanguages] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [switching, setSwitching] = useState(false);
     const [error, setError] = useState('');
+    const [favorites, setFavorites] = useFavorites(PARAMETER_FAVORITES);
+    const [slide, setSlide] = useState(null);
+    const latestIdRef = useRef(paramId);
+    const latestBlockRef = useRef(null);
 
     const [search, setSearch] = usePersistentState('paramByLang:search', '');
     const [filters, setFilters] = usePersistentState('paramByLang:filters', INITIAL_FILTERS);
@@ -56,30 +70,56 @@ export default function ParameterByLanguage() {
         'You have unsaved changes for this language. If you leave now they will be lost. Continue?'
     );
 
-    const fetchSummary = async () => {
-        const res = await api.get(`/api/admin/parameters/${paramId}/by-language`);
-        setMeta(res.data.parameter);
-        setLanguages(res.data.languages || []);
-        return res.data;
+    const showSummary = (data) => {
+        setMeta(data.parameter);
+        setLanguages(data.languages || []);
+        setError('');
     };
 
-    useEffect(() => {
-        let cancelled = false;
-        (async () => {
-            try {
-                setLoading(true);
-                await fetchSummary();
-                if (!cancelled) setError('');
-            } catch (err) {
-                console.error(err);
-                if (!cancelled) setError('Could not load the parameter data.');
-            } finally {
-                if (!cancelled) setLoading(false);
+    const fetchSummary = async () => {
+        const data = await fetchCached(user?.id, summaryUrl(paramId));
+        showSummary(data);
+        return data;
+    };
+
+    const loadParameter = async (id) => {
+        const cached = freshCached(user?.id, summaryUrl(id));
+        if (cached) {
+            showSummary(cached);
+            setLoading(false);
+            setSwitching(false);
+            return;
+        }
+        setSwitching(true);
+        try {
+            const data = await fetchCached(user?.id, summaryUrl(id));
+            if (id !== latestIdRef.current) return;
+            showSummary(data);
+        } catch (err) {
+            if (id !== latestIdRef.current) return;
+            console.error(err);
+            setError('Could not load the parameter data.');
+        } finally {
+            if (id === latestIdRef.current) {
+                setLoading(false);
+                setSwitching(false);
             }
-        })();
-        return () => { cancelled = true; };
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [paramId]);
+        }
+    };
+
+    const neighbors = meta ? favoriteNeighbors(favorites, meta) : null;
+    const prevId = neighbors?.prev.id;
+    const nextId = neighbors?.next.id;
+    useEffect(() => {
+        if (!meta || switching) return;
+        if (prevId) prefetchCached(user?.id, summaryUrl(prevId));
+        if (nextId && nextId !== prevId) prefetchCached(user?.id, summaryUrl(nextId));
+    }, [meta, switching, prevId, nextId, user?.id]);
+
+    const goToParameter = useCallback((target, direction) => {
+        setSlide({ to: target.id, direction });
+        navigate(`/parameters/${target.id}/data`, { state: { keepScroll: true } });
+    }, [navigate]);
 
     const total = meta?.total_questions ?? 0;
 
@@ -116,10 +156,7 @@ export default function ParameterByLanguage() {
         });
     };
 
-    const resetAll = () => {
-        setFilters(INITIAL_FILTERS);
-        setSearch('');
-    };
+    const resetFilters = () => setFilters(INITIAL_FILTERS);
 
     const filteredLanguages = useMemo(() => {
         return languages.filter(lang => {
@@ -143,6 +180,11 @@ export default function ParameterByLanguage() {
         if (clipboard && clipboard.langId !== selectedId) clearExampleClipboard();
     }, [selectedId]);
 
+    const mainRef = useRef(null);
+    const stickyRef = useRef(null);
+    useStickyHeadHeight(mainRef, stickyRef, loading ? null : meta?.id);
+    const [whereQuestionId] = useReadingQuestion(mainRef, stickyRef, block);
+
     const blockTopRef = useRef(null);
     const skipInitialScrollRef = useRef(true);
     const skipNextTopScrollRef = useRef(false);
@@ -150,7 +192,7 @@ export default function ParameterByLanguage() {
         if (skipInitialScrollRef.current) { skipInitialScrollRef.current = false; return; }
         if (skipNextTopScrollRef.current) { skipNextTopScrollRef.current = false; return; }
         if (selectedId && blockTopRef.current) {
-            blockTopRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            quickScrollTo(blockTopRef.current);
         }
     }, [selectedId]);
 
@@ -158,8 +200,7 @@ export default function ParameterByLanguage() {
         (filters.top_family ? 1 : 0) +
         (filters.family ? 1 : 0) +
         (filters.status ? 1 : 0) +
-        (filters.completion ? 1 : 0) +
-        (search ? 1 : 0);
+        (filters.completion ? 1 : 0);
 
     const confirmDiscard = () => {
         if (!anyDirty) return true;
@@ -169,6 +210,8 @@ export default function ParameterByLanguage() {
     };
 
     const loadBlock = async (langId) => {
+        const requested = `${langId}:${paramId}`;
+        latestBlockRef.current = requested;
         setBlock(null);
         setBlockError('');
         setBlockLoading(true);
@@ -176,14 +219,21 @@ export default function ParameterByLanguage() {
         setBlockDirty(false);
         try {
             const res = await api.get(`/api/languages/${langId}/parameters/${paramId}/block`);
-            setBlock(res.data);
+            if (latestBlockRef.current === requested) setBlock(res.data);
         } catch (err) {
             console.error(err);
-            setBlockError('Could not load this language. Try again.');
+            if (latestBlockRef.current === requested) setBlockError('Could not load this language. Try again.');
         } finally {
-            setBlockLoading(false);
+            if (latestBlockRef.current === requested) setBlockLoading(false);
         }
     };
+
+    useEffect(() => {
+        latestIdRef.current = paramId;
+        loadParameter(paramId);
+        if (selectedId) loadBlock(selectedId);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [paramId]);
 
     const selectLanguage = (langId) => {
         if (langId === selectedId) return;
@@ -223,6 +273,8 @@ export default function ParameterByLanguage() {
         }
     };
 
+    const exportWith = (download) => download(paramId).catch(() => alert('Error during export.'));
+
     const handleReload = () => {
         setFocusRequest(null);
         fetchSummary().catch(err => console.error(err));
@@ -248,89 +300,103 @@ export default function ParameterByLanguage() {
     };
 
     return (
-        <div className="container" style={{ paddingBottom: '8rem' }}>
-            <header className="dashboard-hero" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
-                <div>
-                    <h1 style={{ marginBottom: '0.25rem' }}>
-                        {meta?.id} — {meta?.name}
-                    </h1>
-                    {meta?.short_description && (
-                        <p className="muted" style={{ margin: 0, maxWidth: '70ch', whiteSpace: 'pre-wrap' }}>
-                            {meta.short_description}
-                        </p>
-                    )}
-                    {meta && !meta.is_active && (
-                        <p className="muted" style={{ marginTop: '0.4rem' }}>
-                            <span className="status bad">parameter disabled</span>
-                        </p>
-                    )}
-                </div>
-                {isAdmin && (
-                    <div style={{ display: 'flex', gap: '0.5rem' }}>
-                        <Link to={`/admin/parameters/${paramId}/edit`} className="btn">Edit definition</Link>
-                        <Link to="/admin/parameters" className="btn">← Parameters</Link>
-                    </div>
-                )}
-            </header>
-
-            <div className="card" style={{
-                padding: 'var(--filter-card-pad, 1rem 1.25rem)',
-                marginBottom: '1rem',
-                border: '1px solid var(--border)',
-                position: 'sticky',
-                top: 'var(--topbar-height)',
-                zIndex: 10,
-                background: 'color-mix(in oklab, var(--surface) 75%, transparent)',
-                backdropFilter: 'blur(10px)',
-                WebkitBackdropFilter: 'blur(10px)',
-            }}>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 'var(--filter-card-gap, 0.75rem)', alignItems: 'end' }}>
-                    <FilterField label="Search">
-                        <input
-                            type="search"
-                            placeholder="Language id or name..."
-                            title={ID_LIST_SEARCH_TITLE}
-                            value={search}
-                            onChange={(e) => setSearch(e.target.value)}
-                            style={inputStyle}
+        <main ref={mainRef} className="container" style={{ marginTop: 'var(--form-page-top, 2rem)', paddingBottom: '8rem' }}>
+            <FavoriteFlash kind={PARAMETER_FAVORITES} current={meta} slide={slide} onDone={() => setSlide(null)} />
+            <div className={`fav-switch${switching ? ' is-switching' : ''}`}>
+            <div
+                key={meta.id}
+                className={`fav-switch__body${slide?.to === meta.id ? ` is-from-${slide.direction}` : ''}`}
+            >
+            <div ref={stickyRef} className="card sticky-head">
+                <div className="sticky-head__row">
+                    <FavoriteNav
+                        kind={PARAMETER_FAVORITES}
+                        current={meta}
+                        favorites={favorites}
+                        setFavorites={setFavorites}
+                        neighbors={neighbors}
+                        onGo={goToParameter}
+                    />
+                    {selectedLang ? (
+                        <WhereBox
+                            color={languages.find((lang) => lang.id === selectedLang.id)?.color}
+                            label={selectedLang.id}
+                            title={`${selectedLang.id} — ${selectedLang.name_full}`}
+                            questionId={whereQuestionId}
                         />
-                    </FilterField>
-                    <FilterField label="Top family">
-                        <select name="top_family" value={filters.top_family} onChange={handleFilter} style={inputStyle}>
-                            <option value="">All</option>
-                            {topFamilyOptions.map(topFamily => <option key={topFamily} value={topFamily}>{topFamily}</option>)}
-                        </select>
-                    </FilterField>
-                    <FilterField label="Subfamily">
-                        <select name="family" value={filters.family} onChange={handleFilter} style={inputStyle}>
-                            <option value="">All</option>
-                            {familyOptions.map(family => <option key={family} value={family}>{family}</option>)}
-                        </select>
-                    </FilterField>
-                    <FilterField label="Status">
-                        <select name="status" value={filters.status} onChange={handleFilter} style={inputStyle}>
-                            <option value="">All</option>
-                            {Object.entries(STATUS_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                        </select>
-                    </FilterField>
-                    <FilterField label="Data">
-                        <select name="completion" value={filters.completion} onChange={handleFilter} style={inputStyle}>
-                            <option value="">All</option>
-                            <option value="empty">Empty</option>
-                            <option value="partial">Partial</option>
-                            <option value="complete">Complete</option>
-                        </select>
-                    </FilterField>
+                    ) : <span />}
+                    <div className="sticky-head__actions">
+                        {isAdmin && (
+                            <>
+                                <Link to={`/admin/parameters/${paramId}/edit`} className="btn">Edit</Link>
+                                <MenuButton label="Export">
+                                    <DropdownItem onClick={() => exportWith(downloadParameterPdf)}>Download PDF</DropdownItem>
+                                    <DropdownItem onClick={() => exportWith(downloadParameterDataXlsx)}>Download Data (.xlsx)</DropdownItem>
+                                </MenuButton>
+                            </>
+                        )}
+                    </div>
                 </div>
+            </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 'var(--filter-card-actions-top, 0.85rem)', flexWrap: 'wrap', gap: '0.5rem' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-                        <button onClick={resetAll} className="btn">Reset filters</button>
-                        <div className="muted">
-                            {filteredLanguages.length} of {languages.length} languages
-                            {activeFilterCount > 0 && <span> · {activeFilterCount} active filters</span>}
+            <div className="card" style={{ marginTop: 0, marginBottom: '1rem', padding: 'var(--ld-header-pad, 1.5rem 2rem)' }}>
+                <p style={{ margin: 0, fontWeight: 'var(--fw-semibold)' }}>{meta.name}</p>
+                {meta.short_description && (
+                    <p className="muted" style={{ margin: '0.4rem 0 0', maxWidth: '70ch', whiteSpace: 'pre-wrap' }}>
+                        {meta.short_description}
+                    </p>
+                )}
+                {!meta.is_active && (
+                    <p className="muted" style={{ marginTop: '0.4rem' }}>
+                        <span className="status bad">parameter disabled</span>
+                    </p>
+                )}
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.75rem' }}>
+                <input
+                    type="search"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Search language by id or name…"
+                    aria-label="Search language"
+                    title={ID_LIST_SEARCH_TITLE}
+                    style={{ flex: '0 1 260px', padding: 'var(--form-input-pad, 0.5rem)' }}
+                />
+                <MenuButton label={`Filters${activeFilterCount ? ` (${activeFilterCount})` : ''}`}>
+                    <div className="filters-panel">
+                        <FilterField label="Top family">
+                            <select name="top_family" value={filters.top_family} onChange={handleFilter} style={inputStyle}>
+                                <option value="">All</option>
+                                {topFamilyOptions.map(topFamily => <option key={topFamily} value={topFamily}>{topFamily}</option>)}
+                            </select>
+                        </FilterField>
+                        <FilterField label="Subfamily">
+                            <select name="family" value={filters.family} onChange={handleFilter} style={inputStyle}>
+                                <option value="">All</option>
+                                {familyOptions.map(family => <option key={family} value={family}>{family}</option>)}
+                            </select>
+                        </FilterField>
+                        <FilterField label="Status">
+                            <select name="status" value={filters.status} onChange={handleFilter} style={inputStyle}>
+                                <option value="">All</option>
+                                {Object.entries(STATUS_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                            </select>
+                        </FilterField>
+                        <FilterField label="Data">
+                            <select name="completion" value={filters.completion} onChange={handleFilter} style={inputStyle}>
+                                <option value="">All</option>
+                                <option value="empty">Empty</option>
+                                <option value="partial">Partial</option>
+                                <option value="complete">Complete</option>
+                            </select>
+                        </FilterField>
+                        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                            <button type="button" onClick={resetFilters} className="btn">Reset filters</button>
                         </div>
                     </div>
+                </MenuButton>
+                <div style={{ marginLeft: 'auto' }}>
                     <WizardLegend />
                 </div>
             </div>
@@ -361,7 +427,7 @@ export default function ParameterByLanguage() {
             )}
             <SquarePopover popover={popover} param={popoverLanguage} kind="language" onPick={goToIssue} />
 
-            <div ref={blockTopRef} style={{ scrollMarginTop: '1rem' }}>
+            <div ref={blockTopRef} style={{ scrollMarginTop: 'calc(var(--ld-sticky-h, 0px) + 1rem)' }}>
                 {!selectedId && filteredLanguages.length > 0 && (
                     <div className="card" style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-muted)' }}>
                         Select a language above to view and edit this parameter for it.
@@ -371,16 +437,9 @@ export default function ParameterByLanguage() {
                 {selectedId && (
                     <>
                         {selectedLang && (
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '0.6rem' }}>
-                                <h3 style={{ margin: 0 }}>
-                                    {selectedLang.id} <span className="muted" style={{ fontWeight: 'var(--fw-regular)' }}>— {selectedLang.name_full}</span>
-                                </h3>
-                                {isAdmin && (
-                                    <Link to={`/languages/${selectedLang.id}/data`} className="btn" title="Open the full compilation page of this language">
-                                        Open full language ↗
-                                    </Link>
-                                )}
-                            </div>
+                            <h3 style={{ margin: '0 0 0.6rem' }}>
+                                {selectedLang.id} <span className="muted" style={{ fontWeight: 'var(--fw-regular)' }}>— {selectedLang.name_full}</span>
+                            </h3>
                         )}
                         {blockLoading && <div className="card muted" style={{ padding: '1.5rem' }}>Loading block…</div>}
                         {blockError && <div className="alert alert-error">{blockError}</div>}
@@ -401,9 +460,13 @@ export default function ParameterByLanguage() {
                     </>
                 )}
             </div>
-        </div>
+            </div>
+            </div>
+        </main>
     );
 }
+
+const summaryUrl = (paramId) => `/api/admin/parameters/${paramId}/by-language`;
 
 const inputStyle = { width: '100%', padding: 'var(--filter-card-input-pad, 0.45rem)', fontSize: 'var(--fs-md)' };
 

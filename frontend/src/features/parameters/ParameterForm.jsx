@@ -16,6 +16,7 @@ import { isStaleEditError, mergeDialogHeading, saveWithMerge, staleEditDialog } 
 import { changedLabels } from '../../utils/changedFields';
 import { downloadBlob } from '../../utils/download';
 import EntityHistoryButton from '../history/EntityHistoryButton';
+import { quickScrollTo } from '../../utils/quickScroll';
 
 const PARAMETER_DRAFT_FIELDS = [
     'name', 'short_description', 'long_description', 'admin_remarks',
@@ -418,7 +419,7 @@ export default function ParameterForm() {
         focusedRef.current = true;
         const section = document.querySelector(`[data-needs-work-section="${CSS.escape(focusSection)}"]`);
         if (!section) return;
-        section.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        quickScrollTo(section, 'center');
         section.querySelector('textarea, input[type="text"]')?.focus({ preventScroll: true });
     }, [initialData, focusSection]);
 

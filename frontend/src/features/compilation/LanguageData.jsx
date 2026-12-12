@@ -1,6 +1,9 @@
-import { useState, useEffect, useRef } from 'react';
-import { useParams, useSearchParams, Link } from 'react-router-dom';
+import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
+import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import api from '../../api';
+import { fetchCached, freshCached, prefetchCached } from '../../utils/pageCache';
+import FavoriteNav, { FavoriteFlash } from '../../components/FavoriteNav';
+import { LANGUAGE_FAVORITES, favoriteNeighbors, useFavorites } from '../../utils/favorites';
 import { useAuth } from '../../context/AuthContext';
 import ParameterBlock from './ParameterBlock';
 import useUnsavedChangesGuard from '../../utils/useUnsavedChangesGuard';
@@ -11,14 +14,11 @@ import { blockNotices, noticesAriaText, COLOR_CLASS, COLOR_TITLE } from '../../c
 import SquarePopover from './SquarePopover';
 import useSquarePopover from './useSquarePopover';
 import { saveResponse } from '../../utils/download';
-import { COMPLETION_META } from '../../utils/completion';
-
-// Asse B (review): senza colori
-const STATUS_META = {
-    draft: { label: 'Draft' },
-    submitted: { label: 'Under review' },
-    validated: { label: 'Validated' },
-};
+import { quickScrollTo } from '../../utils/quickScroll';
+import usePersistentState from '../../utils/usePersistentState';
+import { searchMatchesOrIdList, ID_LIST_SEARCH_TITLE } from '../../utils/search';
+import WhereBox from './WhereBox';
+import { questionCard, useReadingQuestion, useStickyHeadHeight } from './useStickyHead';
 
 export default function LanguageData() {
     const { id } = useParams();
@@ -29,9 +29,14 @@ export default function LanguageData() {
             : null
     );
     const { user } = useAuth();
+    const navigate = useNavigate();
     const [data, setData] = useState(null);
     const [activeIndex, setActiveIndex] = useState(0);
     const [loading, setLoading] = useState(true);
+    const [switching, setSwitching] = useState(false);
+    const [favorites, setFavorites] = useFavorites(LANGUAGE_FAVORITES);
+    const [slide, setSlide] = useState(null);
+    const latestIdRef = useRef(id);
     const [error, setError] = useState('');
     const [actionInProgress, setActionInProgress] = useState(false);
     const [showSendBackModal, setShowSendBackModal] = useState(false);
@@ -39,26 +44,9 @@ export default function LanguageData() {
     const [adminNoteDirty, setAdminNoteDirty] = useState(false);
     const [blockDirty, setBlockDirty] = useState(false);
     const anyDirty = adminNoteDirty || blockDirty;
-    const [overrideMenuOpen, setOverrideMenuOpen] = useState(false);
-    const overrideMenuRef = useRef(null);
     const popover = useSquarePopover();
 
-    const [searchTerm, setSearchTerm] = useState('');
-    const [foundId, setFoundId] = useState(null);
-    const [searchMsg, setSearchMsg] = useState('');
-    const foundTimerRef = useRef(null);
-    useEffect(() => () => { if (foundTimerRef.current) clearTimeout(foundTimerRef.current); }, []);
-
-    useEffect(() => {
-        if (!overrideMenuOpen) return;
-        const onDocClick = (e) => {
-            if (overrideMenuRef.current && !overrideMenuRef.current.contains(e.target)) {
-                setOverrideMenuOpen(false);
-            }
-        };
-        document.addEventListener('mousedown', onDocClick);
-        return () => document.removeEventListener('mousedown', onDocClick);
-    }, [overrideMenuOpen]);
+    const [search, setSearch] = usePersistentState('languageData:search', '');
 
     useUnsavedChangesGuard(
         anyDirty,
@@ -86,30 +74,37 @@ export default function LanguageData() {
             return;
         }
         if (wizardTopRef.current) {
-            wizardTopRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            quickScrollTo(wizardTopRef.current);
         }
     }, [activeIndex]);
 
+    const showData = (payload) => {
+        setData(payload);
+        setError('');
+        setActiveIndex((index) => Math.min(index, Math.max(payload.parameters.length - 1, 0)));
+        const linked = linkedTargetRef.current;
+        if (linked) {
+            linkedTargetRef.current = null;
+            const linkedIndex = payload.parameters.findIndex((p) =>
+                p.id === linked.param || p.questions.some((q) => q.id === linked.question)
+            );
+            if (linkedIndex >= 0) {
+                if (linked.question) {
+                    skipNextTopScrollRef.current = linkedIndex !== activeIndex;
+                    setFocusRequest({ questionId: linked.question });
+                }
+                setActiveIndex(linkedIndex);
+            }
+        }
+    };
+
     const fetchCompilationData = async () => {
+        const requestedId = id;
         try {
             setLoading(true);
-            const res = await api.get(`/api/languages/${id}/compilation`);
-            setData(res.data);
-            setError('');
-            const linked = linkedTargetRef.current;
-            if (linked) {
-                linkedTargetRef.current = null;
-                const linkedIndex = res.data.parameters.findIndex((p) =>
-                    p.id === linked.param || p.questions.some((q) => q.id === linked.question)
-                );
-                if (linkedIndex >= 0) {
-                    if (linked.question) {
-                        skipNextTopScrollRef.current = linkedIndex !== activeIndex;
-                        setFocusRequest({ questionId: linked.question });
-                    }
-                    setActiveIndex(linkedIndex);
-                }
-            }
+            const payload = await fetchCached(user?.id, compilationUrl(requestedId));
+            if (requestedId !== latestIdRef.current) return;
+            showData(payload);
         } catch (err) {
             console.error(err);
             setError('Could not load the language data.');
@@ -118,7 +113,67 @@ export default function LanguageData() {
         }
     };
 
-    useEffect(() => { fetchCompilationData(); }, [id]);
+    const loadLanguage = async (langId) => {
+        setFocusRequest(null);
+        const cached = freshCached(user?.id, compilationUrl(langId));
+        if (cached) {
+            showData(cached);
+            setLoading(false);
+            setSwitching(false);
+            return;
+        }
+        setSwitching(true);
+        try {
+            const payload = await fetchCached(user?.id, compilationUrl(langId));
+            if (langId !== latestIdRef.current) return;
+            showData(payload);
+        } catch (err) {
+            if (langId !== latestIdRef.current) return;
+            console.error(err);
+            setError('Could not load the language data.');
+        } finally {
+            if (langId === latestIdRef.current) {
+                setLoading(false);
+                setSwitching(false);
+            }
+        }
+    };
+
+    useEffect(() => {
+        latestIdRef.current = id;
+        loadLanguage(id);
+    }, [id]);
+
+    const neighbors = data ? favoriteNeighbors(favorites, data.language) : null;
+    const prevId = neighbors?.prev.id;
+    const nextId = neighbors?.next.id;
+    useEffect(() => {
+        if (!data || switching) return;
+        if (prevId) prefetchCached(user?.id, compilationUrl(prevId));
+        if (nextId && nextId !== prevId) prefetchCached(user?.id, compilationUrl(nextId));
+    }, [data, switching, prevId, nextId, user?.id]);
+
+    const mainRef = useRef(null);
+    const stickyRef = useRef(null);
+    useStickyHeadHeight(mainRef, stickyRef, loading ? null : data?.language.id);
+    const [whereQuestionId, whereQuestionRef] = useReadingQuestion(mainRef, stickyRef, data?.parameters[activeIndex]);
+
+    const anchorRef = useRef(null);
+    useLayoutEffect(() => {
+        const anchor = anchorRef.current;
+        if (!anchor || anchor.langId !== data?.language.id) return;
+        anchorRef.current = null;
+        const card = questionCard(mainRef.current, anchor.questionId);
+        if (card) window.scrollBy({ top: card.getBoundingClientRect().top - anchor.top, behavior: 'instant' });
+    }, [data]);
+
+    const goToLanguage = useCallback((target, direction) => {
+        const questionId = whereQuestionRef.current;
+        const card = questionId && questionCard(mainRef.current, questionId);
+        anchorRef.current = card ? { langId: target.id, questionId, top: card.getBoundingClientRect().top } : null;
+        setSlide({ to: target.id, direction });
+        navigate(`/languages/${target.id}/data`, { state: { keepScroll: true } });
+    }, [navigate, whereQuestionRef]);
 
     useEffect(() => {
         const clipboard = readExampleClipboard();
@@ -160,44 +215,6 @@ export default function LanguageData() {
         setShowSendBackModal(false);
     };
 
-    // super-admin: null = calcolo automatico
-    const handleSetCompletionOverride = async (value) => {
-        setOverrideMenuOpen(false);
-        try {
-            setActionInProgress(true);
-            await api.put(`/api/languages/${id}/completion-override`, { override: value });
-            await fetchCompilationData();
-        } catch (err) {
-            alert(err.response?.data?.detail || 'Error updating the completion override.');
-        } finally {
-            setActionInProgress(false);
-        }
-    };
-
-    const handleParamSearch = (e) => {
-        if (e) e.preventDefault();
-        const term = searchTerm.trim().toLowerCase();
-        if (!term) return;
-        const list = (data && data.parameters) || [];
-        const match =
-            list.find(param => (param.id || '').toLowerCase() === term) ||
-            list.find(param => (param.id || '').toLowerCase().includes(term)) ||
-            list.find(param => (param.name || '').toLowerCase().includes(term));
-        if (!match) {
-            setFoundId(null);
-            setSearchMsg('No parameter found.');
-            return;
-        }
-        setSearchMsg('');
-        if (foundTimerRef.current) clearTimeout(foundTimerRef.current);
-        // così l'animazione riparte ogni volta
-        setFoundId(null);
-        requestAnimationFrame(() => {
-            setFoundId(match.id);
-            foundTimerRef.current = setTimeout(() => setFoundId(null), 2500);
-        });
-    };
-
     if (loading) return <div className="container" style={{ marginTop: 'var(--form-page-top, 2rem)' }}>Loading...</div>;
     if (error) return <div className="container alert alert-error" style={{ marginTop: 'var(--form-page-top, 2rem)' }}>{error}</div>;
     if (!data) return null;
@@ -205,6 +222,9 @@ export default function LanguageData() {
     const { language, parameters } = data;
     const currentParam = parameters[activeIndex];
     const isAdmin = user?.role === 'admin';
+
+    const matchesSearch = (param) => searchMatchesOrIdList(param, search, ['id', 'name']);
+    const visibleCount = parameters.filter(matchesSearch).length;
 
     const hoveredParam = popover.target && parameters.find((p) => p.id === popover.target.key);
 
@@ -221,69 +241,52 @@ export default function LanguageData() {
         }
         if (questionId) setFocusRequest({ questionId });
     };
-    const isSuperAdmin = !!user?.is_super_admin;
+
+    const selectParam = (idx) => {
+        if (idx === activeIndex) return;
+        if (!confirmDiscardCurrentBlock()) return;
+        setAdminNoteDirty(false);
+        setBlockDirty(false);
+        setFocusRequest(null);
+        setActiveIndex(idx);
+    };
 
     const status = language.status || 'draft';
-    const meta = STATUS_META[status] || STATUS_META.draft;
-    const completion = language.completion || 'empty';
-    const completionMeta = COMPLETION_META[completion] || COMPLETION_META.empty;
-    const hasOverride = !!language.completion_override;
+    const rejectionNote = status === 'draft' ? language.rejection_note : null;
 
     return (
-        <main className="container" style={{ marginTop: 'var(--form-page-top, 2rem)', paddingBottom: '10rem' }}>
-
-            <div className="card lang-header-card" style={{ marginBottom: '1rem', padding: 'var(--ld-header-pad, 1.5rem 2rem)' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: 'var(--form-col-gap, 1.5rem)' }}>
-                    <h1 style={{ margin: 0 }}>
-                        {language.name_full} <span className="muted" style={{ fontWeight: 'var(--fw-regular)', fontSize: '0.7em' }}>({language.id})</span>
-                    </h1>
-                    <ExportParametricButton languageId={language.id} isAdmin={isAdmin} />
-                </div>
-
-                <LanguageMetaGrid language={language} isAdmin={isAdmin} />
-            </div>
-
-            <div className={`status-banner is-${status}`} style={{
-                padding: 'var(--ld-banner-pad, 1rem 1.25rem)',
-                borderRadius: '8px',
-                marginBottom: 'var(--ld-banner-mb, 1rem)',
-                display: 'flex',
-                gap: 'var(--ld-banner-gap, 1rem)',
-                alignItems: 'center',
-                flexWrap: 'wrap',
-            }}>
-                <div style={{ flex: '1 1 300px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
-                        <span style={{ fontWeight: 'var(--fw-bold)', fontSize: 'var(--ld-banner-title-fs, var(--fs-1))' }}>{meta.label}</span>
-                        <span
-                            className={`status ${completionMeta.cls}`}
-                            style={{ padding: '0.1rem 0.5rem' }}
-                            title={hasOverride ? 'Completion forced by a super-admin' : 'Computed from the parameter squares'}
-                        >
-                            {completionMeta.label}{hasOverride ? ' (forced)' : ''}
-                        </span>
-                    </div>
-                    {status === 'draft' && language.rejection_note && (
-                        <div className="status-banner__note">
-                            <strong>Admin feedback:</strong> {language.rejection_note}
-                        </div>
-                    )}
-                </div>
-
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', alignItems: 'flex-end' }}>
-                    {!isAdmin && status === 'draft' && (
-                        <button className="btn btn--primary" disabled={actionInProgress} onClick={handleSubmit}>
-                            {actionInProgress ? '...' : 'Confirm'}
-                        </button>
-                    )}
-
-                    {isAdmin && (
-                        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'center' }}>
-                            <div style={{ display: 'contents' }}>
-                                <Link to={`/languages/${language.id}/debug`} className="btn">
-                                    Apply implicational condition(s)
-                                </Link>
-                                {status === 'submitted' && (
+        <main ref={mainRef} className="container" style={{ marginTop: 'var(--form-page-top, 2rem)', paddingBottom: '10rem' }}>
+            <FavoriteFlash kind={LANGUAGE_FAVORITES} current={language} slide={slide} onDone={() => setSlide(null)} />
+            <div className={`fav-switch${switching ? ' is-switching' : ''}`}>
+                <div
+                    key={language.id}
+                    className={`fav-switch__body${slide?.to === language.id ? ` is-from-${slide.direction}` : ''}`}
+                >
+                    <div ref={stickyRef} className="card sticky-head">
+                        <div className="sticky-head__row">
+                            <FavoriteNav
+                                kind={LANGUAGE_FAVORITES}
+                                current={language}
+                                favorites={favorites}
+                                setFavorites={setFavorites}
+                                neighbors={neighbors}
+                                onGo={goToLanguage}
+                            />
+                            {currentParam ? (
+                                <WhereBox
+                                    color={currentParam.color}
+                                    label={currentParam.id}
+                                    title={`${currentParam.id} — ${currentParam.name}`}
+                                    questionId={whereQuestionId}
+                                />
+                            ) : <span />}
+                            <div className="sticky-head__actions">
+                                {!isAdmin && status === 'draft' && (
+                                    <button className="btn btn--primary" disabled={actionInProgress} onClick={handleSubmit}>
+                                        {actionInProgress ? '...' : 'Confirm'}
+                                    </button>
+                                )}
+                                {isAdmin && status === 'submitted' && (
                                     <>
                                         <button
                                             className="btn"
@@ -303,156 +306,128 @@ export default function LanguageData() {
                                         </button>
                                     </>
                                 )}
+                                <ExportParametricButton languageId={language.id} isAdmin={isAdmin} />
                             </div>
-
-                            {isSuperAdmin && (
-                                <div ref={overrideMenuRef} style={{ position: 'relative' }}>
-                                    <button
-                                        type="button"
-                                        className="btn"
-                                        disabled={actionInProgress}
-                                        onClick={() => setOverrideMenuOpen(open => !open)}
-                                        title="Force or reset the completion (super-admin only)"
-                                    >
-                                        {actionInProgress ? '...' : `Completion: ${hasOverride ? completionMeta.label + ' (forced)' : 'Auto'} ▾`}
-                                    </button>
-                                    {overrideMenuOpen && (
-                                        <div style={{
-                                            position: 'absolute',
-                                            right: 0,
-                                            top: 'calc(100% + 4px)',
-                                            background: 'var(--surface)',
-                                            border: '1px solid var(--border)',
-                                            borderRadius: '6px',
-                                            boxShadow: 'var(--shadow)',
-                                            zIndex: 100,
-                                            minWidth: '210px',
-                                            padding: '0.4rem',
-                                            display: 'flex',
-                                            flexDirection: 'column',
-                                            gap: '0.3rem',
-                                        }}>
-                                            <span className="muted" style={{ padding: '0 0.2rem' }}>Force completion (super-admin)</span>
-                                            <button className="btn" style={{ width: '100%' }} disabled={actionInProgress} onClick={() => handleSetCompletionOverride('empty')}>Empty</button>
-                                            <button className="btn" style={{ width: '100%' }} disabled={actionInProgress} onClick={() => handleSetCompletionOverride('incomplete')}>Incomplete</button>
-                                            <button className="btn" style={{ width: '100%' }} disabled={actionInProgress} onClick={() => handleSetCompletionOverride('complete')}>Complete</button>
-                                            <button className="btn" style={{ width: '100%' }} disabled={actionInProgress || !hasOverride} onClick={() => handleSetCompletionOverride(null)}>Reset to automatic</button>
-                                        </div>
-                                    )}
-                                </div>
-                            )}
                         </div>
+                    </div>
+
+                    <div className="card" style={{ marginTop: 0, marginBottom: '1rem', padding: 'var(--ld-header-pad, 1.5rem 2rem)' }}>
+                        {rejectionNote && (
+                            <div className="lang-rejection-note" style={{ marginTop: 0, marginBottom: 'var(--form-col-gap, 1.5rem)' }}>
+                                <strong>Admin feedback:</strong> {rejectionNote}
+                            </div>
+                        )}
+                        <LanguageMetaGrid language={language} isAdmin={isAdmin} />
+                    </div>
+
+                    {showSendBackModal && (
+                        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000 }}>
+                            <div className="card" style={{ width: '500px', maxWidth: '92vw', padding: 'var(--form-box-pad-lg, 1.5rem)' }}>
+                                <h3 style={{ marginTop: 0, color: 'var(--bad)' }}>Send back to the user</h3>
+                                <p className="muted">The language goes back to draft and the user can edit it again. Enter a note (optional) that will be shown to them.</p>
+                                <textarea
+                                    rows="4"
+                                    value={sendBackNote}
+                                    onChange={e => setSendBackNote(e.target.value)}
+                                    placeholder="E.g.: section X is incomplete, please review the answers for parameters Y..."
+                                    style={{ width: '100%', padding: 'var(--form-input-pad, 0.5rem)', resize: 'vertical' }}
+                                />
+                                <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end', marginTop: '1rem' }}>
+                                    <button className="btn" onClick={() => setShowSendBackModal(false)}>Cancel</button>
+                                    <button
+                                        className="btn"
+                                        style={{ background: 'var(--brand)', color: '#fff', borderColor: 'color-mix(in oklab, var(--brand) 75%, black)' }}
+                                        disabled={actionInProgress}
+                                        onClick={submitSendBack}
+                                    >
+                                        {actionInProgress ? '...' : 'Confirm send back'}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.75rem' }}>
+                        <input
+                            type="search"
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            placeholder="Search parameter by id or name…"
+                            aria-label="Search parameter"
+                            title={ID_LIST_SEARCH_TITLE}
+                            style={{ flex: '0 1 260px', padding: 'var(--form-input-pad, 0.5rem)' }}
+                        />
+                        <div style={{ marginLeft: 'auto' }}>
+                            <WizardLegend />
+                        </div>
+                    </div>
+
+                    {visibleCount === 0 && (
+                        <div className="card" style={{ textAlign: 'center', padding: '2rem' }}>
+                            No parameter matches the search.
+                        </div>
+                    )}
+
+                    <div ref={wizardTopRef} className="param-nav" style={{ scrollMarginTop: 'calc(var(--ld-sticky-h, 0px) + 1rem)' }}>
+                        {parameters.map((param, idx) => {
+                            if (!matchesSearch(param)) return null;
+                            const { answered = 0, total = 0 } = param.stats || {};
+                            const stateClass = COLOR_CLASS[param.color] || 'is-empty';
+
+                            const isActive = idx === activeIndex;
+
+                            return (
+                                <button
+                                    key={param.id}
+                                    onClick={() => selectParam(idx)}
+                                    className={`param-btn ${stateClass}${isActive ? ' is-active' : ''}`}
+                                    aria-label={`${param.id}: ${COLOR_TITLE[param.color] || ''} — ${answered}/${total} answered${noticesAriaText(param.notices, ' — ')}`}
+                                    {...popover.triggerProps(param.id)}
+                                >
+                                    {param.id}
+                                    <ParamBadges notices={param.notices} />
+                                </button>
+                            );
+                        })}
+                    </div>
+                    <SquarePopover popover={popover} param={hoveredParam} onPick={goToIssue} />
+
+                    {currentParam && (
+                        <ParameterBlock
+                            key={`${language.id}:${currentParam.id}`}
+                            parameter={currentParam}
+                            notices={blockNotices(currentParam)}
+                            focusRequest={focusRequest}
+                            langId={language.id}
+                            isAdmin={isAdmin}
+                            onAdminNoteDirtyChange={setAdminNoteDirty}
+                            onBlockDirtyChange={setBlockDirty}
+                            onSaved={async () => {
+                                // prima ricarica, poi avanza
+                                await fetchCompilationData();
+                                const nextIndex = parameters.findIndex((param, idx) => idx > activeIndex && matchesSearch(param));
+                                if (nextIndex >= 0) {
+                                    setFocusRequest(null);
+                                    setAdminNoteDirty(false);
+                                    setBlockDirty(false);
+                                    setActiveIndex(nextIndex);
+                                }
+                            }}
+                            onReload={() => {
+                                setFocusRequest(null);
+                                setAdminNoteDirty(false);
+                                setBlockDirty(false);
+                                fetchCompilationData();
+                            }}
+                        />
                     )}
                 </div>
             </div>
-
-            {showSendBackModal && (
-                <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000 }}>
-                    <div className="card" style={{ width: '500px', maxWidth: '92vw', padding: 'var(--form-box-pad-lg, 1.5rem)' }}>
-                        <h3 style={{ marginTop: 0, color: 'var(--bad)' }}>Send back to the user</h3>
-                        <p className="muted">The language goes back to draft and the user can edit it again. Enter a note (optional) that will be shown to them.</p>
-                        <textarea
-                            rows="4"
-                            value={sendBackNote}
-                            onChange={e => setSendBackNote(e.target.value)}
-                            placeholder="E.g.: section X is incomplete, please review the answers for parameters Y..."
-                            style={{ width: '100%', padding: 'var(--form-input-pad, 0.5rem)', resize: 'vertical' }}
-                        />
-                        <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end', marginTop: '1rem' }}>
-                            <button className="btn" onClick={() => setShowSendBackModal(false)}>Cancel</button>
-                            <button
-                                className="btn"
-                                style={{ background: 'var(--brand)', color: '#fff', borderColor: 'color-mix(in oklab, var(--brand) 75%, black)' }}
-                                disabled={actionInProgress}
-                                onClick={submitSendBack}
-                            >
-                                {actionInProgress ? '...' : 'Confirm send back'}
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
-
-            <form
-                onSubmit={handleParamSearch}
-                style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap', marginBottom: '0.75rem' }}
-            >
-                <input
-                    type="text"
-                    value={searchTerm}
-                    onChange={(e) => { setSearchTerm(e.target.value); if (searchMsg) setSearchMsg(''); }}
-                    placeholder="Search parameter by id or name…"
-                    aria-label="Search parameter"
-                    style={{ flex: '0 1 260px', padding: 'var(--form-input-pad, 0.5rem)' }}
-                />
-                <button type="submit" className="btn">Search</button>
-                {searchMsg && <span className="muted">{searchMsg}</span>}
-                <div style={{ marginLeft: 'auto' }}>
-                    <WizardLegend />
-                </div>
-            </form>
-
-            <div ref={wizardTopRef} className="param-nav" style={{ scrollMarginTop: '1rem' }}>
-                {parameters.map((param, idx) => {
-                    const { answered = 0, total = 0 } = param.stats || {};
-                    const stateClass = COLOR_CLASS[param.color] || 'is-empty';
-
-                    const isActive = idx === activeIndex;
-
-                    return (
-                        <button
-                            key={param.id}
-                            onClick={() => {
-                                if (idx === activeIndex) return;
-                                if (!confirmDiscardCurrentBlock()) return;
-                                setAdminNoteDirty(false);
-                                setBlockDirty(false);
-                                setFocusRequest(null);
-                                setActiveIndex(idx);
-                            }}
-                            className={`param-btn ${stateClass}${isActive ? ' is-active' : ''}${param.id === foundId ? ' is-found' : ''}`}
-                            aria-label={`${param.id}: ${COLOR_TITLE[param.color] || ''} — ${answered}/${total} answered${noticesAriaText(param.notices, ' — ')}`}
-                            {...popover.triggerProps(param.id)}
-                        >
-                            {param.id}
-                            <ParamBadges notices={param.notices} />
-                        </button>
-                    );
-                })}
-            </div>
-            <SquarePopover popover={popover} param={hoveredParam} onPick={goToIssue} />
-
-            {currentParam && (
-                <ParameterBlock
-                    key={currentParam.id}
-                    parameter={currentParam}
-                    notices={blockNotices(currentParam)}
-                    focusRequest={focusRequest}
-                    langId={language.id}
-                    isAdmin={isAdmin}
-                    onAdminNoteDirtyChange={setAdminNoteDirty}
-                    onBlockDirtyChange={setBlockDirty}
-                    onSaved={async () => {
-                        // prima ricarica, poi avanza
-                        await fetchCompilationData();
-                        if (activeIndex < parameters.length - 1) {
-                            setFocusRequest(null);
-                            setAdminNoteDirty(false);
-                            setBlockDirty(false);
-                            setActiveIndex(activeIndex + 1);
-                        }
-                    }}
-                    onReload={() => {
-                        setFocusRequest(null);
-                        setAdminNoteDirty(false);
-                        setBlockDirty(false);
-                        fetchCompilationData();
-                    }}
-                />
-            )}
         </main>
     );
 }
+
+const compilationUrl = (langId) => `/api/languages/${langId}/compilation`;
 
 function MetaRow({ label, value }) {
     const display = value === null || value === undefined || value === '' ? <span className="muted">—</span> : value;

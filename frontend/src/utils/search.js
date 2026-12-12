@@ -12,6 +12,8 @@ const flattenToStrings = (value, strings = []) => {
 
 export const compareText = (a, b) => (a || '').localeCompare(b || '', undefined, { sensitivity: 'base' });
 
+export const sortById = (items) => [...items].sort((a, b) => compareText(a.id, b.id));
+
 export function searchMatches(item, query, fields = null) {
     const normalizedQuery = (query || '').trim().toLowerCase();
     if (!normalizedQuery) return true;
